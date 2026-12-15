@@ -19,6 +19,7 @@
 4. Ejecutar verificación en motor (**Godot 4.7.2-stable** recomendado, `--rendering-method gl_compatibility`):
    ```bash
    godot --headless --path . --editor --quit --verbose
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_streaming.gd
    godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd
    godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/pasto_verify
    godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- car /tmp/pasto_car
@@ -27,15 +28,15 @@
    godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/pasto_bench 11 3 0 0
    ```
 
-## Medición Real de Referencia (Fase 6.1 — Headless CPU/Física)
+## Medición Real de Referencia (Fase 6.3 — Streaming + Caché, Headless)
 
 - **Entorno:** Godot `4.7.2.stable.official.ed1daf0bf`, Linux x86_64, 2 vCPU, 9,6 GiB RAM, `--headless --rendering-method gl_compatibility` (sin GPU/ventana).
-- **Perfil `BAJO` (`bench.gd`):**
-  - Tiempo de carga: `30.156 ms` (~30,2 s).
-  - Simulación CPU/física/IA: `6.68–6.94 ms/frame` (`avg_fps = 144.1–149.7`, `min_fps = 64.7–109.8`).
-  - RAM estática Godot: `942.9–944.9 MB`.
-  - Escena activa: `2.857 MeshInstances`, `10 MultiMesh`, `3 CPUParticles3D`, `562 farolas`, `12 SpotLight3D`, `2 OmniLight3D`.
-- **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), esta medición valida el presupuesto de CPU y RAM, pero los FPS finales de renderizado deben medirse en un equipo con GPU real y pantalla.
+- **Evolución de carga y RAM:**
+  - Fase 6.1 (monolítico): carga `30.156 ms`, RAM estática `944 MB`.
+  - Fase 6.2 (optimización CPU/CityBuilder): carga `15.508 ms`, RAM estática `936–944 MB`.
+  - Fase 6.3 (streaming 250×250 m + `WorldCache`): carga **`11.240 ms` frío / `7.959 ms` caliente** (`8.195 ms` en `bench.gd`, **-72,8 %** vs. Fase 6.1), RAM estática **`678,3 MB`** en spawn (`709–799 MB` atravesando 3 sectores lejanos).
+  - Costo por sector urbano (162 edificios): **`287,7 ms` frío → `38,5 ms` caliente (7,5×)**; descarga: **`0,02 ms`**.
+- **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), los FPS finales con renderizado real deben medirse en un equipo con GPU y sesión gráfica activa.
 
 ## Exportación por Línea de Comandos (CI / Local)
 

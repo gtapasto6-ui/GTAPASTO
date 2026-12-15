@@ -79,6 +79,14 @@
 - [x] Regresión completa aprobada (0 errores): `test_phase6.gd`, `verify.gd`, `play_test.gd` (`car`, `police`, `mission`), `bench.gd` y `validate_project.py`.
 - [ ] Validación visual interactiva y medición de FPS con GPU real (requiere sesión gráfica X11/Wayland activa).
 
+### Fase 6.3 — World Streaming, Chunk Builder y Caché Persistente (Completada en headless)
+- [x] Auditoría real del dataset: envolvente `1.441,8 m × 2.174,0 m` = **`3,135 km²`** (53 sectores 250×250 m con edificios; 6.817 edificios únicos).
+- [x] `scripts/world_cache.gd`: caché persistente en `user://pasto_world_cache/` con cabecera mágica `PSEC`, `GENERATOR_VERSION`, huella SHA-256 del dataset, escritura atómica y recuperación ante corrupción.
+- [x] `scripts/city_builder.gd`: construcción progresiva por sectores 250×250 m con cola de prioridades, presupuesto por frame, descarga limpia (`0,02 ms`) e integración de histéresis y pinning con `SectorManager`, `SaveSystem` y `GraphicsProfiles`.
+- [x] `tools/test_streaming.gd`: **15/15 PASS** (sector vacío/urbano, vecinos, cruces de calles, 0 duplicados, frío `287,7 ms` → caliente `38,5 ms`, invalidación, corrupción, movimiento rápido, pinning de misiones, tráfico/peatones, guardado, idempotencia y 0 fugas tras 5 ciclos `854→854` nodos).
+- [x] Métricas reales en Godot 4.7.2: arranque **`30,2 s` → `11,24 s` frío / `7,96 s` caliente** (`8,20 s` en `bench.gd`), RAM estática **`944 MB` → `678,3 MB`** en spawn (`709–799 MB` en recorrido multi-sector).
+- [x] Regresión completa **7/7 suites en Godot 4.7.2** con **0 errores**.
+
 ### Fase 7 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
 - Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
 - Presets de exportación reproducibles para Windows, Linux y Android (`docs/BUILD_AND_EXPORT.md`) y pruebas de rendimiento con `tools/bench.gd` en hardware real con GPU.

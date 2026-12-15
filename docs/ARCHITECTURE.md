@@ -7,9 +7,9 @@ GTA PASTO es un videojuego de mundo abierto construido en **Godot 4** (`GL Compa
 ```
 Main (scripts/world.gd)
 ├── TerrainBuilder (terrain_builder.gd + Ground + Horizon / Volcán Galeras)
-├── CityBuilder (city_builder.gd + city_roads.gd + landmarks.gd)
+├── CityBuilder (city_builder.gd + city_roads.gd + landmarks.gd + world_cache.gd)
 ├── PropsBuilder (props_builder.gd)
-├── SectorManager (sector_manager.gd)        # Partición espacial 48 km² y descubrimiento
+├── SectorManager (sector_manager.gd)        # Partición 250×250 m, histéresis, pinning y telemetría
 ├── InteriorManager (interior_manager.gd)    # Interiores 3D instanciados bajo demanda
 ├── PlayerChar (player.gd) + PlayerStats (player_stats.gd)
 ├── PlayerCar (car.gd + car_damage.gd + rider.gd)
@@ -46,9 +46,17 @@ Main (scripts/world.gd)
 - **Restricciones respetadas:** Sin SSAO, SSR, SDFGI ni Glow dependientes de Forward+; la oclusión ambiental se calcula en shaders y sombras direccionales, y la humedad usa los parámetros globales `wetness` y `rain_amount`.
 - **Perfiles gráficos (`GraphicsProfiles`):** `BAJO`, `MEDIO`, `ALTO`, `ULTRA` ajustan atlas de sombras, cascadas, MSAA, anisotrópico, LOD de mallas, distancia de ciudad, densidad de árboles, farolas activas y partículas de lluvia.
 
+## World Streaming y Caché Persistente (Fase 6.3)
+
+- **Cuadrícula unificada:** `250 m × 250 m` (`CityBuilder.CHUNK == SectorManager.SECTOR_SIZE == 250.0`).
+- **Dataset actual auditado:** Envolvente geográfica de `1.441,8 m × 2.174,0 m` = **`3,135 km²`** (53 sectores de 250×250 m con edificios; 6.817 edificios únicos asignados determinísticamente por centroide).
+- **Streaming progresivo:** Arranque inicial carga únicamente el anillo `3×3` alrededor del jugador (`9` sectores); el resto se construye por cola de prioridad con presupuesto por frame (`frame_budget_ms = 6/8/10/14 ms` según perfil `BAJO..ULTRA`) e histéresis (`unload_ring = active_ring + 1`).
+- **Protección (Pinning):** Nunca se descargan el sector del jugador, interiores ocupados ni sectores objetivo de misiones/trabajos activos.
+- **Caché persistente (`scripts/world_cache.gd`):** Almacena mallas, LOD lejano, colisiones y letreros en `user://pasto_world_cache/sec_<x>_<z>.psec` con cabecera mágica `PSEC`, `GENERATOR_VERSION`, huella SHA-256 del dataset (`data_hash`), escritura atómica `.tmp` y recuperación automática ante archivos corruptos.
+
 ## Pipeline de Datos y Validación
 
 - `tools/convert_osm.py`: Convierte extractos OpenStreetMap de Pasto a `data/map_raw.json`.
 - `tools/build_terrain.py`: Aplica elevación SRTM y genera `data/terrain.bin`, `data/splat.png` y `data/map.json`.
 - `tools/validate_project.py`: Valida sintaxis GDScript, referencias `res://`, integración cruzada de los 15 sistemas, acciones táctiles, los 6 interiores, contrato defensivo de `SaveSystem`, coherencia geográfica de Pasto, configuración de `project.godot` y shaders.
-- `tools/test_phase6.gd`, `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd`, `tools/profile_load.gd`: Pruebas automatizadas de integración, perfilado de carga por etapa y benchmark ejecutables en Godot 4.7.2.
+- `tools/test_streaming.gd`, `tools/test_phase6.gd`, `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd`, `tools/profile_load.gd`: Suites automatizadas ejecutables en Godot 4.7.2.
