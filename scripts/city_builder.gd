@@ -36,6 +36,8 @@ var loaded_sectors: Dictionary = {}       # Vector2i -> {node, far_node, buildin
 var _blds_by_sec: Dictionary = {}         # Vector2i -> Array[int] (edificios regulares)
 var _lm_blds_by_sec: Dictionary = {}      # Vector2i -> Array[int] (edificios landmark)
 var _walls_by_sec: Dictionary = {}        # Vector2i -> Array[Dictionary] (hero walls)
+var _places_by_sec: Dictionary = {}       # Vector2i -> Array[Dictionary] (places/POIs 3D)
+var _lines_by_sec: Dictionary = {}        # Vector2i -> Array[Dictionary] (muros/rejas/rios)
 var _load_queue: Array = []               # Array[Vector2i] ordenada por prioridad
 var _queued_set: Dictionary = {}          # Vector2i -> true
 var _pending_signs: Array = []            # captura temporal de letreros por sector
@@ -52,19 +54,19 @@ func build(d: Dictionary, initial_pos := Vector2.INF) -> void:
 	data = d
 	roads = CityRoads.new()
 	roads.prepare(d)
-	roads.build(self)
-	roads.build_labels(self)
+	roads.init_materials()
 	segments = roads.segments
 	median_pts = roads.median_pts
-	build_profile["01_roads"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
+	build_profile["01_roads_prepare"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	_index_roads()
 	_index_buildings()
 	_index_sector_content()
 	build_profile["02_index"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	_init_materials()
 	cache.setup(data)
-	_build_global_landmarks()
-	build_profile["03_global_landmarks"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
+	var lm_init := Landmarks.new(self, data, {})
+	lm_init.find_hospital_exit()
+	build_profile["03_hospital_index"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	var start_pos := initial_pos
 	if start_pos == Vector2.INF:
 		start_pos = _default_start_pos()
@@ -99,6 +101,8 @@ func _index_sector_content() -> void:
 	_blds_by_sec.clear()
 	_lm_blds_by_sec.clear()
 	_walls_by_sec.clear()
+	_places_by_sec.clear()
+	_lines_by_sec.clear()
 	var blds: Array = data.get("buildings", [])
 	for i in blds.size():
 		var poly: PackedVector2Array = _bpolys[i]
@@ -127,6 +131,27 @@ func _index_sector_content() -> void:
 		if not _walls_by_sec.has(sec):
 			_walls_by_sec[sec] = []
 		(_walls_by_sec[sec] as Array).append(w)
+	for pl in data.get("places", []):
+		var pts: Array = pl.get("pts", [])
+		if pts.is_empty():
+			continue
+		var c := Vector2.ZERO
+		for q in pts:
+			c += _v2(q)
+		c /= float(pts.size())
+		var sec := Vector2i(floori(c.x / CHUNK), floori(c.y / CHUNK))
+		if not _places_by_sec.has(sec):
+			_places_by_sec[sec] = []
+		(_places_by_sec[sec] as Array).append(pl)
+	for ln in data.get("lines", []):
+		var pts: Array = ln.get("pts", [])
+		if pts.size() < 2:
+			continue
+		var pm := _v2(pts[pts.size() / 2])
+		var sec := Vector2i(floori(pm.x / CHUNK), floori(pm.y / CHUNK))
+		if not _lines_by_sec.has(sec):
+			_lines_by_sec[sec] = []
+		(_lines_by_sec[sec] as Array).append(ln)
 
 func _v2(p) -> Vector2:
 	return Vector2(p[0], p[1])
@@ -503,7 +528,10 @@ func ensure_sector_loaded(sec: Vector2i) -> bool:
 	var t0 := Time.get_ticks_usec()
 	var bcount := sector_building_count(sec)
 	var walls: Array = _walls_by_sec.get(sec, [])
-	if bcount == 0 and walls.is_empty():
+	var rchains: Array = roads.chains_by_sector.get(sec, []) if roads != null else []
+	var s_places: Array = _places_by_sec.get(sec, [])
+	var s_lines: Array = _lines_by_sec.get(sec, [])
+	if bcount == 0 and walls.is_empty() and rchains.is_empty() and s_places.is_empty() and s_lines.is_empty():
 		loaded_sectors[sec] = {
 			"node": null,
 			"far_node": null,
@@ -534,14 +562,21 @@ func _build_sector_payload(sec: Vector2i) -> Dictionary:
 	for w in _walls_by_sec.get(sec, []):
 		_hero_wall(chunks, w)
 	var lm_ids: Array = _lm_blds_by_sec.get(sec, [])
-	if not lm_ids.is_empty():
+	var s_places: Array = _places_by_sec.get(sec, [])
+	var s_lines: Array = _lines_by_sec.get(sec, [])
+	if not lm_ids.is_empty() or not s_places.is_empty() or not s_lines.is_empty():
 		var lm := Landmarks.new(self, data, chunks)
 		for idx in lm_ids:
 			var i: int = idx
 			lm.building(blds[i], _bpolys[i], i)
+		for pl in s_places:
+			lm.build_place(pl)
+		for ln in s_lines:
+			lm.build_line(ln)
 	_collecting_signs = false
 	var signs_copy := _pending_signs.duplicate()
 	_pending_signs = []
+	var road_surfaces: Dictionary = roads.build_sector_surfaces(sec) if roads != null else {}
 
 	# Consolidar superficies de cualquier sub-chunk generado en este sector
 	var surf_arrays: Dictionary = {}
@@ -578,6 +613,7 @@ func _build_sector_payload(sec: Vector2i) -> Dictionary:
 
 	return {
 		"surfaces": surf_arrays,
+		"road_surfaces": road_surfaces,
 		"far_arrays": far_arrays,
 		"faces": all_faces,
 		"signs": signs_copy,
@@ -606,6 +642,23 @@ func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_c
 		mi.visibility_range_end_margin = 40.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		holder.add_child(mi)
+
+	var road_dict: Dictionary = payload.get("road_surfaces", {})
+	if not road_dict.is_empty() and roads != null:
+		var rmesh := ArrayMesh.new()
+		for rname in road_dict:
+			var rmat: Material = roads.road_mats.get(rname)
+			if rmat == null:
+				continue
+			var r_idx := rmesh.get_surface_count()
+			rmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, road_dict[rname])
+			rmesh.surface_set_material(r_idx, rmat)
+		if rmesh.get_surface_count() > 0:
+			var rmi := MeshInstance3D.new()
+			rmi.name = "Roads"
+			rmi.mesh = rmesh
+			rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(rmi)
 
 	var fi: MeshInstance3D = null
 	var far_arr: Array = payload.get("far_arrays", [])

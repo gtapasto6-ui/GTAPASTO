@@ -314,30 +314,55 @@ func _roof_court(bd: Dictionary, poly: PackedVector2Array) -> void:
 	sign_text(bd.get("label", ""), _v3(ctr + v * (hw + 0.2), y + h - 0.4), v, 0.5)
 
 # ------------------------------------------------------------ lugares al aire libre
+func find_hospital_exit() -> void:
+	for p in data.get("places", []):
+		if String(p.get("kind", "")) != "hospital":
+			continue
+		if not String(p.get("name", "")).to_lower().contains("civil"):
+			continue
+		var poly := poly_of(p["pts"])
+		if poly.size() < 3:
+			continue
+		var c := Vector2.ZERO
+		for q in poly:
+			c += q
+		c /= float(poly.size())
+		var dr: Array = city._dist_to_road(c)
+		var rp: Vector2 = dr[1]
+		var out_v := (rp - c).normalized()
+		city.hospital_exit = rp
+		city.hospital_out = out_v if out_v.length() > 0.01 else Vector2(0, 1)
+		return
+
+func build_place(p: Dictionary) -> void:
+	var poly := poly_of(p["pts"])
+	if poly.is_empty():
+		return
+	if p["kind"] == "cross":
+		_monument_cross(poly[0], p["name"])
+		return
+	if p["kind"] == "shrine":
+		var s := Vector2.ZERO
+		for q in poly:
+			s += q
+		_shrine(s / poly.size(), p["name"])
+		return
+	if p["node"] or poly.size() < 3:
+		return
+	match p["kind"]:
+		"pitch": _pitch(p, poly)
+		"playground": _playground(p, poly)
+		"school": _compound(poly, p["name"], 1.0, CREAM, true)
+		"hospital": _compound(poly, p["name"], 0.8, WHITE, true)
+		"prison": _prison(poly)
+		"cemetery": _cemetery(poly, p["name"])
+		"park": _park(p, poly)
+		"pool": _water(poly, p, true)
+		"water": _water(poly, p, false)
+
 func build_places() -> void:
 	for p in data.get("places", []):
-		var poly := poly_of(p["pts"])
-		if p["kind"] == "cross":
-			_monument_cross(poly[0], p["name"])
-			continue
-		if p["kind"] == "shrine":
-			var s := Vector2.ZERO
-			for q in poly:
-				s += q
-			_shrine(s / poly.size(), p["name"])
-			continue
-		if p["node"] or poly.size() < 3:
-			continue
-		match p["kind"]:
-			"pitch": _pitch(p, poly)
-			"playground": _playground(p, poly)
-			"school": _compound(poly, p["name"], 1.0, CREAM, true)
-			"hospital": _compound(poly, p["name"], 0.8, WHITE, true)
-			"prison": _prison(poly)
-			"cemetery": _cemetery(poly, p["name"])
-			"park": _park(p, poly)
-			"pool": _water(poly, p, true)
-			"water": _water(poly, p, false)
+		build_place(p)
 
 func _monument_cross(p: Vector2, name: String) -> void:
 	var y := Ground.h(p.x, p.y)
@@ -625,15 +650,18 @@ func _cemetery(poly: PackedVector2Array, name: String) -> void:
 		row += 1
 
 # ------------------------------------------------------------ lineas: muros, rejas y rio
+func build_line(l: Dictionary) -> void:
+	var pts := poly_of(l["pts"])
+	if pts.size() < 2:
+		return
+	match l["kind"]:
+		"wall": fence(pts, 2.4, Color(0.78, 0.74, 0.66), false)
+		"fence": fence(pts, 2.2, Color(0.70, 0.70, 0.68), true)
+		"river": _river(l["pts"])
+
 func build_lines() -> void:
 	for l in data.get("lines", []):
-		var pts := poly_of(l["pts"])
-		if pts.size() < 2:
-			continue
-		match l["kind"]:
-			"wall": fence(pts, 2.4, Color(0.78, 0.74, 0.66), false)
-			"fence": fence(pts, 2.2, Color(0.70, 0.70, 0.68), true)
-			"river": _river(l["pts"])
+		build_line(l)
 
 func _river(pts: Array) -> void:
 	for i in pts.size() - 1:
@@ -650,18 +678,27 @@ func _river(pts: Array) -> void:
 			for s: float in [-1.0, 1.0]:
 				var r: Vector2 = a + n * s * (0.9 + 0.15 * sin(i * 3.7))
 				box(r, ya - 0.3, (b - a).normalized(), 1.4, 0.6 + 0.4 * absf(sin(i * 1.3)), 1.0, GRAY.darkened(0.25))
-		# barandas del puente donde una calle cruza el rio
-		for road: CityRoads.Chain in city.roads.chains:
-			for j in road.P.size() - 1:
-				var hit = Geometry2D.segment_intersects_segment(a, b, road.P[j], road.P[j + 1])
-				if hit == null:
+		# barandas del puente donde una calle cruza el rio (consulta O(1) via _seggrid)
+		var mid_r := (a + b) * 0.5
+		var rc: Vector2i = city._cell(mid_r, 40.0)
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var gk := Vector2i(rc.x + dx, rc.y + dy)
+				if not city._seggrid.has(gk):
 					continue
-				var d := (road.P[j + 1] - road.P[j]).normalized()
-				for s: float in [-1.0, 1.0]:
-					var m: Vector2 = (hit as Vector2) + d.orthogonal() * s * (road.hw + 1.7)
-					var y := Ground.h((hit as Vector2).x, (hit as Vector2).y)
-					box(m, y + 1.0, d, 13.0, 0.14, 0.14, YELLOW)
-					box(m, y - 0.8, d, 13.0, 0.9, 0.5, GRAY)
-					for k in 9:
-						box(m + d * (k * 1.6 - 6.4), y, d, 0.14, 1.05, 0.14, YELLOW)
-					solid_wall(m - d * 6.5, m + d * 6.5, y, y, 1.2)
+				for sseg in city._seggrid[gk]:
+					var sa: Vector2 = sseg[0]
+					var sb: Vector2 = sseg[1]
+					var hit = Geometry2D.segment_intersects_segment(a, b, sa, sb)
+					if hit == null:
+						continue
+					var d := (sb - sa).normalized()
+					var shw: float = float(sseg[2])
+					for s: float in [-1.0, 1.0]:
+						var m: Vector2 = (hit as Vector2) + d.orthogonal() * s * (shw + 0.4)
+						var y := Ground.h((hit as Vector2).x, (hit as Vector2).y)
+						box(m, y + 1.0, d, 13.0, 0.14, 0.14, YELLOW)
+						box(m, y - 0.8, d, 13.0, 0.9, 0.5, GRAY)
+						for k in 9:
+							box(m + d * (k * 1.6 - 6.4), y, d, 0.14, 1.05, 0.14, YELLOW)
+						solid_wall(m - d * 6.5, m + d * 6.5, y, y, 1.2)

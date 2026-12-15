@@ -5,7 +5,7 @@ extends RefCounted
 ## con versionado de generador, huella del dataset, escritura atomica y recuperacion ante corrupcion.
 
 const DEFAULT_DIR := "user://pasto_world_cache"
-const GENERATOR_VERSION := 1
+const GENERATOR_VERSION := 2
 const MAGIC := 0x43455350   # "PSEC" little-endian magic header
 
 var cache_dir := DEFAULT_DIR
@@ -65,6 +65,7 @@ func save_sector(sec: Vector2i, payload: Dictionary) -> bool:
 		"data_hash": data_hash,
 		"sector": sec,
 		"surfaces": payload.get("surfaces", {}),
+		"road_surfaces": payload.get("road_surfaces", {}),
 		"far_arrays": payload.get("far_arrays", []),
 		"faces": payload.get("faces", PackedVector3Array()),
 		"signs": payload.get("signs", []),

@@ -27,6 +27,8 @@ class Chain:
 	var medy := PackedFloat32Array()
 
 var chains: Array = []
+var chains_by_sector: Dictionary = {}  # Vector2i -> Array[Chain]
+var road_mats: Dictionary = {}
 var junctions: Dictionary = {}        # key -> {"p": Vector2, "y": float, "r": float}
 var median_pts: Array = []            # [Vector2 pos, float y]
 var segments: Array = []              # para el minimapa y nombres: [a, b, nombre]
@@ -76,7 +78,7 @@ func prepare(data: Dictionary) -> void:
 			if q.distance_to(last) < 0.05:
 				continue
 			c.P.append(q)
-			c.Y.append(float(p[2]) if p.size() > 2 else 0.0)
+			c.Y.append(float(p[2]) if p.size() > 2 else Ground.h(q.x, q.y) + 0.06)
 			last = q
 		if c.P.size() < 2:
 			continue
@@ -112,6 +114,11 @@ func prepare(data: Dictionary) -> void:
 		for i in range(n):
 			c.jd[i] = 999.0
 		chains.append(c)
+		var mid_p := c.P[c.P.size() / 2]
+		var csec := SectorManager.world_to_sector(mid_p)
+		if not chains_by_sector.has(csec):
+			chains_by_sector[csec] = []
+		(chains_by_sector[csec] as Array).append(c)
 		for i in range(c.P.size()):
 			segments.append([c.P[i], c.P[mini(i + 1, c.P.size() - 1)], c.name])
 		if kind in PATH_TYPES:
@@ -213,8 +220,10 @@ func _find_medians() -> void:
 				c.medq[i] = bq
 				c.medy[i] = by
 
-# ------------------------------------------------------------ mallas
-func build(parent: Node3D) -> void:
+# ------------------------------------------------------------ mallas (por sector + compatibilidad)
+func init_materials() -> void:
+	if not road_mats.is_empty():
+		return
 	var m_road := WeatherSystem.surface_mat("road_concrete.png", Color.WHITE, 0.9, "road_concrete_n.png", 1.1, 1.0)
 	var m_curb := WeatherSystem.surface_mat("sidewalk_conc.png", Color(0.80, 0.80, 0.78), 0.9, "sidewalk_conc_n.png", 1.0, 0.0)
 	var m_walk := WeatherSystem.surface_mat("sidewalk_conc.png", Color(0.84, 0.83, 0.80), 0.9, "sidewalk_conc_n.png", 1.0, 0.5)
@@ -225,8 +234,48 @@ func build(parent: Node3D) -> void:
 	WeatherSystem.register(paint_w, 0.8, 0.45)
 	WeatherSystem.register(paint_x, 0.8, 0.45)
 	WeatherSystem.register(m_grass, 0.82, 0.75)
-	for k in [["road", m_road], ["curb", m_curb], ["walk", m_walk], ["path", m_path], ["grass", m_grass], ["paint", paint_w], ["paintx", paint_x]]:
-		_sb(k[0], k[1])
+	road_mats = {
+		"road": m_road, "curb": m_curb, "walk": m_walk, "path": m_path,
+		"grass": m_grass, "paint": paint_w, "paintx": paint_x,
+	}
+
+func build_sector_surfaces(sec: Vector2i) -> Dictionary:
+	init_materials()
+	var sec_chains: Array = chains_by_sector.get(sec, [])
+	if sec_chains.is_empty():
+		return {}
+	_st = {}
+	for k in road_mats:
+		_sb(k, road_mats[k])
+	for c: Chain in sec_chains:
+		if c.type in PATH_TYPES:
+			_path_ribbon(c)
+		else:
+			_road(c)
+	for c: Chain in sec_chains:
+		if c.type in PATH_TYPES:
+			continue
+		_paint(c)
+	var out: Dictionary = {}
+	for sname in ["road", "curb", "walk", "path", "grass", "paint", "paintx"]:
+		var st: SurfaceTool = _st[sname]
+		var probe := st.commit_to_arrays()
+		if probe.is_empty() or probe[Mesh.ARRAY_VERTEX] == null or (probe[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			continue
+		var tmp := ArrayMesh.new()
+		if sname in ["road", "curb", "walk", "path", "grass"]:
+			st.generate_tangents()
+		st.commit(tmp)
+		if tmp.get_surface_count() > 0:
+			out[sname] = tmp.surface_get_arrays(0)
+	_st = {}
+	return out
+
+func build(parent: Node3D) -> void:
+	init_materials()
+	_st = {}
+	for k in road_mats:
+		_sb(k, road_mats[k])
 	for c: Chain in chains:
 		if c.type in PATH_TYPES:
 			_path_ribbon(c)
