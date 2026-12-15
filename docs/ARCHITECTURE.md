@@ -51,4 +51,4 @@ Main (scripts/world.gd)
 - `tools/convert_osm.py`: Convierte extractos OpenStreetMap de Pasto a `data/map_raw.json`.
 - `tools/build_terrain.py`: Aplica elevación SRTM y genera `data/terrain.bin`, `data/splat.png` y `data/map.json`.
 - `tools/validate_project.py`: Valida sintaxis GDScript, referencias `res://`, integración cruzada de los 15 sistemas, acciones táctiles, los 6 interiores, contrato defensivo de `SaveSystem`, coherencia geográfica de Pasto, configuración de `project.godot` y shaders.
-- `tools/test_phase6.gd`, `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd`: Pruebas automatizadas de integración y benchmark ejecutables en Godot 4.3+.
+- `tools/test_phase6.gd`, `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd`, `tools/profile_load.gd`: Pruebas automatizadas de integración, perfilado de carga por etapa y benchmark ejecutables en Godot 4.7.2.

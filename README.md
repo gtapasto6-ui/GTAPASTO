@@ -48,6 +48,10 @@ godot --headless --path . --rendering-method gl_compatibility --script res://too
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/verify
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- car /tmp/car
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/bench 11 3 0 0
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/profile_load.gd
+
+# Ejecución gráfica real (requiere sesión X11/Wayland activa con GPU)
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility
 ```
 
 ## Documentación

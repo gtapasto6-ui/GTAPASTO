@@ -66,7 +66,18 @@
   - `tools/verify.gd` (95 pandillas / 421 integrantes / 38 barrios)
   - `tools/play_test.gd` (`car`, `police`, `mission`)
   - `tools/bench.gd` perfil `BAJO` (simulación CPU ~6,83 ms/frame, RAM estática ~944 MB, carga 30,2 s)
-- [ ] Prueba visual interactiva con ventana gráfica y medición de FPS con GPU real (pendiente de host con `DISPLAY`/GPU).
+### Fase 6.2 — Optimización de Rendimiento y Diagnóstico Gráfico (Completada en headless)
+- [x] Diagnóstico de entorno gráfico: GPU detectada (`amdgpu`, PCI `1002:15D8`), pero sin sesión gráfica activa (`DISPLAY=` y `WAYLAND_DISPLAY=` vacíos). No se simularon pruebas visuales.
+- [x] Perfilado real de arranque (`tools/profile_load.gd`): identificó que el **87,3 %** del tiempo de carga (`22.529 ms` de `25.795 ms`) estaba en `CityBuilder`.
+- [x] Optimizaciones implementadas sin pérdida visual ni funcional:
+  - `scripts/city_builder.gd` y `scripts/landmarks.gd`: desenrollado de `_tri`/`_quad3`/`_obox` (eliminando millones de arrays temporales), índice espacial O(1) `_major_grid` para `_near_major`, eliminación de Copy-On-Write en `PackedVector3Array` de `faces` y caché de `_signed_area`.
+  - `scripts/pedestrian.gd` y `scripts/traffic.gd`: actualización escalonada a 4 Hz para peatones y tráfico lejanos/invisibles (entidades cercanas mantienen 100 % de frecuencia).
+- [x] Resultados medidos en Godot 4.7.2 (`bench.gd` perfil `BAJO` headless):
+  - **Tiempo de carga:** `30.156 ms` → **`15.508 ms` (-48,6 %)**.
+  - **Frametime CPU:** `6.68–6.94 ms` → **`6.61–6.63 ms`** (`~151 FPS` simulación headless).
+  - **RAM estática:** `942.9–944.9 MB` → **`939.6–943.5 MB`** (`935.9 MB` en `profile_load.gd`).
+- [x] Regresión completa aprobada (0 errores): `test_phase6.gd`, `verify.gd`, `play_test.gd` (`car`, `police`, `mission`), `bench.gd` y `validate_project.py`.
+- [ ] Validación visual interactiva y medición de FPS con GPU real (requiere sesión gráfica X11/Wayland activa).
 
 ### Fase 7 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
 - Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
