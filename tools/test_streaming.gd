@@ -184,6 +184,9 @@ func _initialize() -> void:
 		"14. Ausencia de duplicacion de recursos y far_nodes")
 
 	# 15) Ausencia de fugas de memoria/nodos persistentes tras 5 ciclos carga/descarga
+	city._load_queue.clear()
+	city._queued_set.clear()
+	await process_frame
 	var nodes_before := _count_nodes(city)
 	var ram_before := OS.get_static_memory_usage() / 1048576.0
 	for _cy in range(5):
@@ -191,6 +194,7 @@ func _initialize() -> void:
 		await process_frame
 		city.unload_sector(urban_sec)
 		await process_frame
+	await process_frame
 	var nodes_after := _count_nodes(city)
 	var ram_after := OS.get_static_memory_usage() / 1048576.0
 	_check(nodes_after <= nodes_before + 2 and (ram_after - ram_before) < 25.0,

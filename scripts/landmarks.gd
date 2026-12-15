@@ -641,8 +641,8 @@ func _river(pts: Array) -> void:
 		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
 		if a.distance_to(b) < 0.05:
 			continue
-		var ya := float(pts[i][2])
-		var yb := float(pts[i + 1][2])
+		var ya: float = float(pts[i][2]) if (pts[i] as Array).size() > 2 else Ground.h(a.x, a.y) - 0.15
+		var yb: float = float(pts[i + 1][2]) if (pts[i + 1] as Array).size() > 2 else Ground.h(b.x, b.y) - 0.15
 		var n := (b - a).normalized().orthogonal() * 5.0
 		var det := _det(a)
 		city._quad3(det, _v3(a - n, ya), _v3(b - n, yb), _v3(b + n, yb), _v3(a + n, ya), Color(0.045, 0.085, 0.065))

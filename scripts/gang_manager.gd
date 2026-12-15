@@ -106,16 +106,19 @@ func build() -> void:
 		if Geometry2D.is_point_in_polygon(c, poly):
 			area_lists[_nearest(bpos, c)].append({"c": c, "kind": "cancha" if a["kind"] == "pitch" else "parque"})
 	var counter := 0
+	var large_map := barrios.size() > 60
 	for bi in barrios.size():
 		var nl: Array = lists[bi]
-		if nl.is_empty():                                  # barrio sin calles cerca: usa los nodos mas cercanos
+		if nl.is_empty():
+			if large_map:
+				continue                                   # en mapa de 48 km2 omitir sectores perifericos sin vias
 			var best: Array = []
 			for k in net.nodes:
 				best.append([net.pos(k).distance_squared_to(bpos[bi]), k])
 			best.sort_custom(func(a, b): return a[0] < b[0])
 			for j in mini(40, best.size()):
 				nl.append(best[j][1])
-		var want := clampi(roundi(sqrt(float(nl.size())) / 6.5), 1, 3)
+		var want := 1 if large_map else clampi(roundi(sqrt(float(nl.size())) / 6.5), 1, 3)
 		var made := 0
 		var al: Array = area_lists[bi]
 		if not al.is_empty() and _rng.randf() < 0.7:
