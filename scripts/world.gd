@@ -65,15 +65,17 @@ func _ready() -> void:
 	Ground.load_terrain()
 	load_profile["02_ground"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Levantando el terreno... 10%")
+	_load_stations()
+	var init_p := Vector2(float(stations[0]["x"]), float(stations[0]["z"])) if stations.size() > 0 else Vector2.INF
 	terrain = TerrainBuilder.new()
 	add_child(terrain)
-	terrain.build(data)
+	terrain.build(data, init_p)
 	load_profile["03_terrain"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trazando las calles... 20%")
 	city = CityBuilder.new()
 	add_child(city)
 	city.progreso = _aviso
-	await city.build(data)
+	await city.build(data, init_p)
 	load_profile["04_city"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Postes, arboles y carros... 85%")
 	props = PropsBuilder.new()
@@ -507,6 +509,8 @@ func _goto_station(step: int) -> void:
 	var s: Dictionary = stations[st_idx]
 	var x := float(s["x"])
 	var z := float(s["z"])
+	if terrain != null:
+		terrain.ensure_area_loaded(Vector2(x, z), 2)
 	if city != null:
 		city.ensure_area_loaded(Vector2(x, z), 1)
 	player.global_position = Vector3(x, Ground.h(x, z) + 1.0, z)
@@ -542,6 +546,8 @@ func _goto_place() -> void:
 		if d < bd and d > 14.0:
 			bd = d
 			best = q
+	if terrain != null:
+		terrain.ensure_area_loaded(best, 2)
 	if city != null:
 		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
@@ -695,6 +701,8 @@ func _on_plane_crashed(impact: float) -> void:
 		if d < bd:
 			bd = d
 			best = q
+	if terrain != null:
+		terrain.ensure_area_loaded(best, 2)
 	if city != null:
 		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
@@ -719,6 +727,8 @@ func _goto_plane() -> void:
 	if in_car:
 		_toggle_car()
 	var spot := _exit_spot(plane, 3.0, 5.5)
+	if terrain != null:
+		terrain.ensure_area_loaded(Vector2(spot.x, spot.z), 2)
 	if city != null:
 		city.ensure_area_loaded(Vector2(spot.x, spot.z), 1)
 	player.global_position = spot

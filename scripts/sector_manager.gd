@@ -127,8 +127,13 @@ func pinned_sectors() -> Dictionary:
 	return pin
 
 func _sync_city_streaming() -> void:
-	if w != null and w.city != null and current_sector.x != 999999:
-		w.city.request_sectors(current_sector, active_ring, unload_ring, pinned_sectors())
+	if w == null or current_sector.x == 999999:
+		return
+	var pin := pinned_sectors()
+	if w.terrain != null:
+		w.terrain.request_chunks(current_sector, active_ring + 1, unload_ring + 1, pin)
+	if w.city != null:
+		w.city.request_sectors(current_sector, active_ring, unload_ring, pin)
 
 func _rebuild_active_ring(center: Vector2i) -> void:
 	active_sectors.clear()

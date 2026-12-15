@@ -48,20 +48,37 @@ var _menu_vbox: VBoxContainer
 var _menu_open := false
 var _vis_t := 0.0
 
+var _walk_grid: Dictionary = {}   # Vector2i (120m cell) -> Array[Vector2]
+
 func setup(world: Node) -> void:
 	w = world
+	_index_walk_nodes()
 	_build_portals()
 	_build_service_menu()
 
-func _nearest_street_pos(target: Vector2, min_dist := 6.0) -> Vector2:
-	var best := target
-	var bd := 1e18
+func _index_walk_nodes() -> void:
+	_walk_grid.clear()
 	for k in w.net_walk.nodes:
 		var q: Vector2 = w.net_walk.pos(k)
-		var d := q.distance_to(target)
-		if d < bd and d >= min_dist:
-			bd = d
-			best = q
+		var ck := Vector2i(floori(q.x / 120.0), floori(q.y / 120.0))
+		if not _walk_grid.has(ck):
+			_walk_grid[ck] = []
+		(_walk_grid[ck] as Array).append(q)
+
+func _nearest_street_pos(target: Vector2, min_dist := 6.0) -> Vector2:
+	var ck := Vector2i(floori(target.x / 120.0), floori(target.y / 120.0))
+	var best := target
+	var bd := 1e18
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			var cell := Vector2i(ck.x + dx, ck.y + dy)
+			if not _walk_grid.has(cell):
+				continue
+			for q in _walk_grid[cell]:
+				var d := (q as Vector2).distance_squared_to(target)
+				if d < bd and d >= min_dist * min_dist:
+					bd = d
+					best = q
 	return best
 
 func _add_portal(id: String, pname: String, kind: String, pos2: Vector2) -> void:
