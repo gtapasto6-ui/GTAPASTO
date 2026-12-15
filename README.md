@@ -40,11 +40,13 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 ## Validación y Pruebas
 
 ```bash
-# Validación estática y cartográfica (48 km²)
+# Validación estática, cartográfica y auditoría EPSG:3115 (48 km²)
+python3 tools/audit_cartography_71.py
 python3 tools/validate_cartography.py
 python3 tools/validate_project.py
 
 # Pruebas en Godot 4.7.2-stable (GL Compatibility)
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase71.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_pasto_48km2.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_streaming.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd

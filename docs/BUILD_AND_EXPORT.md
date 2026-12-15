@@ -35,7 +35,19 @@
   - Fase 6.1 (monolítico): carga `30.156 ms`, RAM estática `944 MB`.
   - Fase 6.2 (optimización CPU/CityBuilder): carga `15.508 ms`, RAM estática `936–944 MB`.
   - Fase 6.3 (3,135 km², streaming 250×250 m + `WorldCache`): carga `11.240 ms` frío / `7.959 ms` caliente (`8.195 ms` en `bench.gd`), RAM `678,3–799 MB`.
-  - Fase 7 (**48,000 km²**, 31.260 edificios, 5.371 vías, 451 barrios, SRTM `1000×1013`): carga `31.209 ms` en `bench.gd`, RAM estática **`1.107–1.178 MB`** (estable al recorrer toda la ciudad), `3.112 MeshInstances`, sector urbano `71,7 ms` frío → `11,6 ms` caliente (`6,2×`), descarga `0,03 ms`.
+  - Fase 7 (48,000 km², sin streaming de vías/landmarks/terreno): carga `31.209 ms`, RAM `1.107–1.178 MB`.
+  - Fase 7.1 (**48,000 km²**, streaming total terreno + vías + landmarks + edificios + caché PSEC v2): carga **`12.547 ms`** en `bench.gd` (**-59,8 %**; `16.699 ms` frío / `12.989 ms` caliente en `profile_load.gd`), RAM estática **`590,5 MB`** en arranque (`626–699 MB` en recorrido, **-45 %**), sector `(0,0)` completo `145,4 ms` frío → `19,4 ms` caliente (`7,5×`).
+
+## Procedimiento de Validación Visual en Escritorio Linux Mint (con GPU AMD Radeon Vega)
+
+Desde una sesión gráfica activa (`DISPLAY` o `WAYLAND_DISPLAY` configurado):
+```bash
+cd /home/johanxinho/GTAPASTO
+# 1) Benchmark gráfico real en perfil BAJO (guarda capturas PNG y mide FPS/draw calls reales en GPU)
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/pasto_gpu_bajo 11 3 0 0
+# 2) Sesión interactiva jugable
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility
+```
 - **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), los FPS finales con renderizado real deben medirse en un equipo con GPU y sesión gráfica activa.
 
 ## Exportación por Línea de Comandos (CI / Local)

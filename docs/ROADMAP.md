@@ -94,4 +94,14 @@
   - OpenStreetMap (`overpass.osm.lat`): **5.371 vías**, **31.260 edificios reales** en **663 sectores (250×250 m)**, **958 POIs**, **511 áreas/parques/canchas** y **26 ríos/líneas**.
   - SRTM GL1 30 m (`tools/N01W078.hgt.gz`): terreno `1000×1013` (`CELL=8,0 m`, cabecera `TERR`, 0 NaN).
 - [x] Validación cartográfica (`tools/validate_cartography.py`) + recorrido real (`tools/test_pasto_48km2.gd`: Plaza de Nariño/Centro, Pandiaco, Torobajo/Udenar, Terminal de Transportes, Nueva Aranda — **10/10 PASS**, 76 sectores descargados) + regresión completa **8/8 suites en Godot 4.7.2** con **0 errores**.
-- [ ] Validación visual interactiva en sesión de escritorio con GPU (`amdgpu`) y presets de exportación Windows/Linux/Android.
+### Fase 7.1 — Consolidación Cartográfica, Streaming Total y Optimización (Completada en headless)
+- [x] Auditoría cartográfica independiente (`tools/audit_cartography_71.py`): verificación en **EPSG:3115 (`48,001 km²`)**, auditoría de capa oficial Geoportal (`444` registros / `435` nombres únicos / `14` comunas → `451` nombres distintos en `map.json`), conectividad vial (`97,9 %` en componente principal), precisión real del DEM SRTM (~30 m fuente vs. rejilla interpolada `8,0 m`), verificación de posición del Galeras (`8,73 km` oeste, fuera del polígono jugable) y mapa diagnóstico `docs/diagnostics/pasto_48km2_overview.svg`.
+- [x] **Streaming Total 250 × 250 m:**
+  - Terreno SRTM por chunks (`TerrainBuilder`) con bordes compartidos exactos (`0,005 m`) y `HeightMapShape3D` por chunk (`3.226 ms` → `628 ms`).
+  - Geometría vial por sector (`CityRoads.build_sector_surfaces`) + `places`/`lines` de `Landmarks` por sector + caché `WorldCache` PSEC v2 (`18.098 ms` → `1.794 ms` caliente).
+  - Índice espacial O(1) en `InteriorManager` y `_seggrid` en `Landmarks._river()`.
+- [x] **Resultados medidos sobre los 48,000 km² (Godot 4.7.2, perfil `BAJO` headless):**
+  - Arranque: **`31.209 ms` → `12.547 ms` (-59,8 %)** en `bench.gd` (`34.690 ms` → `16.699 ms` frío / `12.989 ms` caliente en `profile_load.gd`).
+  - RAM estática: **`1.143–1.178 MB` → `626–699 MB` (-45 %)** (`590,5 MB` en arranque).
+- [x] Suite de 17 pruebas (`tools/test_phase71.gd`) + regresión completa **9/9 suites en Godot 4.7.2** con **0 errores**.
+- [ ] Validación visual interactiva en sesión de escritorio Linux Mint con GPU (`amdgpu`) y presets de exportación Windows/Linux/Android.
