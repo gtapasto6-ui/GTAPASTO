@@ -31,7 +31,8 @@ const KIND_COLORS := {
 }
 
 var w: Node
-var portals: Array = []          # [{id, name, kind, barrio, pos: Vector2, marker: MeshInstance3D}]
+var portals: Array = []          # [{id, name, kind, barrio, pos: Vector2, sector: Vector2i, marker: MeshInstance3D}]
+var portals_by_sector: Dictionary = {}  # Vector2i -> Array[Dictionary]
 var in_interior := false
 var active_portal: Dictionary = {}
 var return_pos := Vector3.ZERO
@@ -87,14 +88,20 @@ func _add_portal(id: String, pname: String, kind: String, pos2: Vector2) -> void
 	mi.position = Vector3(pos2.x, Ground.h(pos2.x, pos2.y) + 1.2, pos2.y)
 	mi.visible = false
 	add_child(mi)
-	portals.append({
+	var sec := SectorManager.world_to_sector(pos2)
+	var pr := {
 		"id": id,
 		"name": pname,
 		"kind": kind,
 		"barrio": barrio,
 		"pos": pos2,
+		"sector": sec,
 		"marker": mi,
-	})
+	}
+	portals.append(pr)
+	if not portals_by_sector.has(sec):
+		portals_by_sector[sec] = []
+	(portals_by_sector[sec] as Array).append(pr)
 
 func _build_portals() -> void:
 	# 1) Portales basados en lugares reales de data/map.json
@@ -196,6 +203,7 @@ func enter_interior(portal: Dictionary) -> void:
 	if w.rig != null:
 		w.rig.yaw = 0.0
 		w.rig.elevation = 0.18
+		w.rig.snap_to_target(true)
 	if w.stats != null:
 		w.stats.interiors_entered += 1
 	w._show_toast("Entraste a %s   (acércate al mostrador y pulsa E)" % portal["name"])
@@ -215,6 +223,7 @@ func exit_interior(silent := false) -> void:
 	w.player.velocity = Vector3.ZERO
 	if w.rig != null:
 		w.rig.yaw = return_yaw
+		w.rig.snap_to_target(false)
 	if not silent:
 		w._show_toast("Saliste de %s" % old.get("name", "interior"))
 	exited_interior.emit(old)
@@ -275,8 +284,21 @@ func _build_room(kind: String) -> void:
 	# Estanterias laterales
 	_box(_room, Vector3(-4.2, 1.1, -1.0), Vector3(0.7, 2.2, 5.2), Color(0.45, 0.33, 0.22), true)
 	_box(_room, Vector3(4.2, 1.1, -1.0), Vector3(0.7, 2.2, 5.2), Color(0.45, 0.33, 0.22), true)
-	# Puerta de salida pintada en la pared sur (+Z)
+	# Puerta de salida pintada en la pared sur (+Z) + indicador visual
 	_box(_room, Vector3(0, 1.15, d_sz * 0.5 - 0.18), Vector3(1.6, 2.3, 0.12), Color(0.24, 0.16, 0.10), false)
+	_box(_room, Vector3(0, 2.48, d_sz * 0.5 - 0.20), Vector3(0.9, 0.22, 0.06), Color(0.18, 0.85, 0.35), false)
+	# Atendedor detras del mostrador (figura estilizada con delantal/uniforme segun local)
+	var npc_col := accent.lightened(0.15)
+	_box(_room, Vector3(0, 0.95, -3.35), Vector3(0.50, 0.85, 0.32), npc_col, true)
+	_box(_room, Vector3(0, 1.56, -3.35), Vector3(0.28, 0.28, 0.28), Color(0.84, 0.67, 0.54), false)
+	# Letrero interior sobre el mostrador
+	var sign_lbl := Label3D.new()
+	sign_lbl.text = String(active_portal.get("name", KIND_LABELS.get(kind, "Local")))
+	sign_lbl.font_size = 42
+	sign_lbl.pixel_size = 0.008
+	sign_lbl.modulate = Color(1.0, 0.96, 0.84)
+	sign_lbl.position = Vector3(0, 2.55, -4.75)
+	_room.add_child(sign_lbl)
 
 	# Iluminacion interior calida compatible con GL Compatibility
 	var light := OmniLight3D.new()
@@ -448,6 +470,11 @@ func _process(delta: float) -> void:
 		return
 	_vis_t = 0.4
 	var fp := Vector2(w.focus_node.global_position.x, w.focus_node.global_position.z)
+	var csec := SectorManager.world_to_sector(fp)
 	for pr in portals:
+		var psec: Vector2i = pr["sector"]
 		var mi: MeshInstance3D = pr["marker"]
-		mi.visible = fp.distance_to(pr["pos"] as Vector2) < MARKER_SHOW_DIST
+		if abs(psec.x - csec.x) > 1 or abs(psec.y - csec.y) > 1:
+			mi.visible = false
+		else:
+			mi.visible = fp.distance_to(pr["pos"] as Vector2) < MARKER_SHOW_DIST

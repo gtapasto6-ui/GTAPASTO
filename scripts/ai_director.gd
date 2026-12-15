@@ -9,6 +9,7 @@ var routine_name := "Mañana en Pasto"
 var ped_speed_mult := 1.0
 var traffic_speed_mult := 1.0
 var _tick_t := 0.0
+var _prune_t := 15.0
 var _ped_base_speeds: Dictionary = {}      # int (instance_id) -> float
 var _traffic_base_speeds: Dictionary = {}  # int (instance_id) -> float
 
@@ -18,12 +19,24 @@ func setup(world: Node) -> void:
 func _process(delta: float) -> void:
 	if w == null or not w.listo:
 		return
+	_prune_t -= delta
+	if _prune_t <= 0.0:
+		_prune_t = 15.0
+		_prune_dead_ids()
 	_tick_t -= delta
 	if _tick_t > 0.0:
 		return
 	_tick_t = 1.5
 	_evaluate_city_state()
 	_apply_to_agents()
+
+func _prune_dead_ids() -> void:
+	for id in _ped_base_speeds.keys():
+		if not is_instance_id_valid(int(id)):
+			_ped_base_speeds.erase(id)
+	for id in _traffic_base_speeds.keys():
+		if not is_instance_id_valid(int(id)):
+			_traffic_base_speeds.erase(id)
 
 func _evaluate_city_state() -> void:
 	var h: float = w.daynight.hour if w.daynight != null else 10.0

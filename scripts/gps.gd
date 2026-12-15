@@ -494,6 +494,10 @@ func _update_ribbon() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if w == null or not w.listo:
 		return
+	if w.pause_menu != null and w.pause_menu.is_open:
+		return
+	if w.interiors != null and w.interiors._menu_open:
+		return
 	if event.is_action_pressed("map"):
 		_toggle_map()
 		get_viewport().set_input_as_handled()

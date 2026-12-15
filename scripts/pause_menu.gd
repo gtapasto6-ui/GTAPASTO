@@ -16,7 +16,7 @@ var _vol_slider: HSlider
 
 func setup(world: Node) -> void:
 	w = world
-	layer = 20
+	layer = 25
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	visible = false
@@ -181,6 +181,8 @@ func toggle() -> void:
 
 func open_menu() -> void:
 	if is_open or w == null or not w.listo:
+		return
+	if w.gps != null and w.gps.is_map_open():
 		return
 	is_open = true
 	visible = true

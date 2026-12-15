@@ -238,6 +238,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("vehicle") and not in_plane:
 		_cycle_vehicle()
 	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+		if gps != null and gps.is_map_open():
+			return
 		if interiors != null and interiors._menu_open:
 			interiors.close_service_menu()
 		elif pause_menu != null:
@@ -483,6 +485,8 @@ func _load_stations() -> void:
 func _goto_station(step: int) -> void:
 	if stations.is_empty() or in_plane:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_car:
 		_toggle_car()
 	st_idx = posmod(st_idx + step, stations.size())
@@ -503,6 +507,8 @@ func _goto_place() -> void:
 	var list: Array = data.get("places", []).filter(func(p): return p["name"] != "")
 	if list.is_empty() or in_plane:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_car:
 		_toggle_car()
 	place_idx = (place_idx + 1) % list.size()
@@ -685,6 +691,8 @@ func _on_plane_crashed(impact: float) -> void:
 func _goto_plane() -> void:
 	if player == null or plane == null or player.dead:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_plane:
 		_show_toast("Ya estas en la avioneta")
 		return
@@ -724,7 +732,10 @@ func _show_toast(t: String) -> void:
 
 func _process(delta: float) -> void:
 	if focus_node != null and player != null:
-		focus_node.global_position = actor().global_position
+		if interiors != null and interiors.in_interior:
+			focus_node.global_position = interiors.return_pos
+		else:
+			focus_node.global_position = actor().global_position
 	if in_plane and plane != null:
 		player.global_position = plane.global_position      # el jugador va dentro: peatones y trafico lo siguen
 	if toast != null and toast.visible:
