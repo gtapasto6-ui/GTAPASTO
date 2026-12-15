@@ -192,7 +192,7 @@ func _complete_current() -> void:
 	if w.gps != null:
 		w.gps.clear_dest()
 	w.wallet.add_cash(reward)
-	var barrio := w.sectors.current_barrio if w.sectors != null else "Nueva Aranda"
+	var barrio: String = w.sectors.current_barrio if w.sectors != null else "Nueva Aranda"
 	if w.reputation != null:
 		w.reputation.record_story_milestone(barrio)
 	if w.dialogue != null:

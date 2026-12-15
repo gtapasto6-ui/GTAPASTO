@@ -107,8 +107,8 @@ func use_item(id: String) -> bool:
 
 func summary_lines() -> Array[String]:
 	var lines: Array[String] = []
-	var disc := w.sectors.discovered_count() if w != null and w.sectors != null else 0
-	var tot := w.sectors.total_barrios() if w != null and w.sectors != null else 38
+	var disc: int = w.sectors.discovered_count() if w != null and w.sectors != null else 0
+	var tot: int = w.sectors.total_barrios() if w != null and w.sectors != null else 38
 	lines.append("Barrios de Pasto descubiertos: %d / %d" % [disc, tot])
 	lines.append("Distancia a pie: %.2f km   |   En vehículo: %.2f km   |   En avioneta: %.2f km" % [dist_walked / 1000.0, dist_driven / 1000.0, dist_flown / 1000.0])
 	if w != null and w.missions != null:

@@ -236,7 +236,7 @@ func _delivered() -> void:
 		dmg_cut = clampf((100.0 - w.car.damage.health) / 100.0, 0.0, 0.6)
 		if dmg_cut > 0.05:
 			tip = 0
-	var barrio := w.sectors.current_barrio if w.sectors != null else ""
+	var barrio: String = w.sectors.current_barrio if w.sectors != null else ""
 	if tip > 0 and w.reputation != null:
 		tip = int(roundf(float(tip) * w.reputation.tip_multiplier(barrio)))
 	var total := int((pay + tip) * (1.0 - dmg_cut))

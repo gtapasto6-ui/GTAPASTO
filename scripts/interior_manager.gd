@@ -68,7 +68,7 @@ func _add_portal(id: String, pname: String, kind: String, pos2: Vector2) -> void
 	for ex in portals:
 		if (ex["pos"] as Vector2).distance_to(pos2) < 18.0:
 			return
-	var barrio := w.sectors.nearest_barrio(pos2) if w.sectors != null else "Pasto"
+	var barrio: String = w.sectors.nearest_barrio(pos2) if w.sectors != null else "Pasto"
 	var col: Color = KIND_COLORS.get(kind, Color(1, 0.85, 0.3))
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -368,7 +368,7 @@ func _open_service_menu() -> void:
 		c.queue_free()
 	var kind := String(active_portal.get("kind", "tienda"))
 	var barrio := String(active_portal.get("barrio", "Pasto"))
-	var mult := w.reputation.price_multiplier(barrio) if w.reputation != null else 1.0
+	var mult: float = w.reputation.price_multiplier(barrio) if w.reputation != null else 1.0
 	_menu_title.text = "%s  —  %s" % [active_portal.get("name", "Local"), barrio]
 	if w.dialogue != null:
 		_menu_dialogue.text = "\"%s\"" % w.dialogue.shop_greeting(kind, barrio)
@@ -398,7 +398,7 @@ func _open_service_menu() -> void:
 			_add_buy_option("cafe", mult)
 		"hospital":
 			var med_cost := int(roundf(15000.0 * mult))
-			_add_service_btn("Atención médica completa (100% vida)  —  %s" % Wallet.fmt(med_cost), func():
+			_add_service_btn("Atención médica completa (100%% vida)  —  %s" % Wallet.fmt(med_cost), func():
 				if w.wallet.cash >= med_cost:
 					w.wallet.add_cash(-med_cost)
 					w.stats.total_spent += med_cost

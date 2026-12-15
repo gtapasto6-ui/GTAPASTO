@@ -237,8 +237,8 @@ func _refresh_inventory() -> void:
 
 func _refresh_stats() -> void:
 	var lines: Array[String] = []
-	var barrio := w.sectors.current_barrio if w.sectors != null else "Pasto"
-	var rep_lbl := w.reputation.standing_label(barrio) if w.reputation != null else "Vecino"
+	var barrio: String = w.sectors.current_barrio if w.sectors != null else "Pasto"
+	var rep_lbl: String = w.reputation.standing_label(barrio) if w.reputation != null else "Vecino"
 	var rep_val := int(roundf(w.reputation.get_barrio(barrio))) if w.reputation != null else 0
 	lines.append("Barrio actual: %s   |   Reputación: %s (%+d)" % [barrio, rep_lbl, rep_val])
 	if w.ai_director != null:

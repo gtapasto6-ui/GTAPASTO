@@ -101,6 +101,8 @@ func _bake_map() -> void:
 	var t: Dictionary = w.data["terrain"]
 	map_origin = Vector2(float(t["x0"]), float(t["z0"]))
 	map_size_m = Vector2((int(t["nx"]) - 1) * float(t["cell"]), (int(t["nz"]) - 1) * float(t["cell"]))
+	if DisplayServer.get_name() == "headless":
+		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(ceili(map_size_m.x * map_scale), ceili(map_size_m.y * map_scale))
 	vp.disable_3d = true

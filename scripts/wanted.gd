@@ -106,7 +106,7 @@ func _report(kind: String, pos: Vector3, victim: Node) -> void:
 	if cop_victim:
 		floor_heat = HEAT_AT[1]            # pegarle a un policia: minimo 2 estrellas
 	if w != null and w.reputation != null:
-		var barrio := w.sectors.current_barrio if w.sectors != null else ""
+		var barrio: String = w.sectors.current_barrio if w.sectors != null else ""
 		w.reputation.record_crime(barrio, add * 0.5)
 	add_heat(add, floor_heat)
 

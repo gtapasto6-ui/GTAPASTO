@@ -25,9 +25,9 @@ func remember_event(summary: String) -> void:
 		recent_memories.pop_front()
 
 func shop_greeting(kind: String, barrio: String) -> String:
-	var rep := w.reputation.get_barrio(barrio) if w != null and w.reputation != null else 0.0
-	var rain := w.weather.rain if w != null and w.weather != null else 0.0
-	var h := w.daynight.hour if w != null and w.daynight != null else 10.0
+	var rep: float = w.reputation.get_barrio(barrio) if w != null and w.reputation != null else 0.0
+	var rain: float = w.weather.rain if w != null and w.weather != null else 0.0
+	var h: float = w.daynight.hour if w != null and w.daynight != null else 10.0
 
 	var greet := "¡Buenas noches!" if (h >= 19.0 or h < 5.0) else ("¡Buenos días!" if h < 12.0 else "¡Buenas tardes!")
 	var weather_note := ""
@@ -62,7 +62,7 @@ func shop_greeting(kind: String, barrio: String) -> String:
 	return "%s %s%s%s" % [greet, role_line, weather_note, rep_note]
 
 func street_chatter(barrio: String) -> String:
-	var rain := w.weather.rain if w != null and w.weather != null else 0.0
+	var rain: float = w.weather.rain if w != null and w.weather != null else 0.0
 	var pool: Array[String] = [
 		"¡Qué bonito se ve el Galeras hoy desde %s!" % barrio,
 		"Toca apurar el paso que ya refrescó en Pasto.",
