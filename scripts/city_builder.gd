@@ -2,7 +2,7 @@ class_name CityBuilder
 extends Node3D
 ## Ciudad de Nueva Aranda y alrededores: calles (CityRoads) + casas con estilo vernaculo de Pasto.
 
-const CHUNK := 160.0
+const CHUNK := 250.0         # unificado con SectorManager.SECTOR_SIZE (250x250 m)
 var far_nodes: Array = []   # casas lejanas (distancia de dibujado segun el perfil grafico)
 const NEAR_DIST := 420.0     # mas lejos se dibuja una version liviana de las casas
 const PAINTS := [Color(0.24, 0.45, 0.78), Color(0.90, 0.76, 0.22), Color(0.22, 0.60, 0.58), Color(0.58, 0.76, 0.64),
@@ -30,7 +30,24 @@ var build_profile: Dictionary = {}
 var median_pts: Array = []
 var fronts: Array = []     # [pos Vector2, y, dir Vector2, setback] frentes de casas (para rejas)
 
-func build(d: Dictionary) -> void:
+# --- streaming por sectores y cache persistente ---
+var cache := WorldCache.new()
+var loaded_sectors: Dictionary = {}       # Vector2i -> {node, far_node, building_count, empty, from_cache, build_ms}
+var _blds_by_sec: Dictionary = {}         # Vector2i -> Array[int] (edificios regulares)
+var _lm_blds_by_sec: Dictionary = {}      # Vector2i -> Array[int] (edificios landmark)
+var _walls_by_sec: Dictionary = {}        # Vector2i -> Array[Dictionary] (hero walls)
+var _load_queue: Array = []               # Array[Vector2i] ordenada por prioridad
+var _queued_set: Dictionary = {}          # Vector2i -> true
+var _pending_signs: Array = []            # captura temporal de letreros por sector
+var _collecting_signs := false
+var active_building_count := 0
+var unloaded_sector_count := 0
+var last_unload_ms := 0.0
+var frame_budget_ms := 8.0
+var _landmarks_holder: Node3D
+var _streaming_ready := false
+
+func build(d: Dictionary, initial_pos := Vector2.INF) -> void:
 	var t0 := Time.get_ticks_msec()
 	data = d
 	roads = CityRoads.new()
@@ -42,9 +59,74 @@ func build(d: Dictionary) -> void:
 	build_profile["01_roads"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	_index_roads()
 	_index_buildings()
+	_index_sector_content()
 	build_profile["02_index"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
-	await _build_buildings()
-	build_profile["03_buildings_total"] = Time.get_ticks_msec() - t0
+	_init_materials()
+	cache.setup(data)
+	_build_global_landmarks()
+	build_profile["03_global_landmarks"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
+	var start_pos := initial_pos
+	if start_pos == Vector2.INF:
+		start_pos = _default_start_pos()
+	var start_sec := SectorManager.world_to_sector(start_pos)
+	var init_list: Array = []
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			init_list.append(Vector2i(start_sec.x + dx, start_sec.y + dy))
+	init_list.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(start_sec) < b.distance_squared_to(start_sec))
+	var idx := 0
+	for sec in init_list:
+		idx += 1
+		ensure_sector_loaded(sec)
+		if progreso.is_valid() and idx % 3 == 0:
+			await progreso.call("Cargando sectores iniciales %d/%d... %d%%" % [idx, init_list.size(), 30 + 50 * idx / init_list.size()])
+	_streaming_ready = true
+	build_profile["04_initial_sectors"] = Time.get_ticks_msec() - t0
+
+func _default_start_pos() -> Vector2:
+	if FileAccess.file_exists("res://data/recorrido.json"):
+		var p = JSON.parse_string(FileAccess.get_file_as_string("res://data/recorrido.json"))
+		if typeof(p) == TYPE_ARRAY and not (p as Array).is_empty():
+			var s0: Dictionary = (p as Array)[0]
+			return Vector2(float(s0["x"]), float(s0["z"]))
+	for r in data.get("roads", []):
+		var pts: Array = r.get("pts", [])
+		if not pts.is_empty():
+			return _v2(pts[0])
+	return Vector2.ZERO
+
+func _index_sector_content() -> void:
+	_blds_by_sec.clear()
+	_lm_blds_by_sec.clear()
+	_walls_by_sec.clear()
+	var blds: Array = data.get("buildings", [])
+	for i in blds.size():
+		var poly: PackedVector2Array = _bpolys[i]
+		if poly.size() < 3:
+			continue
+		var cen := Vector2.ZERO
+		for q in poly:
+			cen += q
+		cen /= float(poly.size())
+		var sec := Vector2i(floori(cen.x / CHUNK), floori(cen.y / CHUNK))
+		var bd: Dictionary = blds[i]
+		if bd.has("use"):
+			if not _lm_blds_by_sec.has(sec):
+				_lm_blds_by_sec[sec] = []
+			(_lm_blds_by_sec[sec] as Array).append(i)
+		else:
+			if not _blds_by_sec.has(sec):
+				_blds_by_sec[sec] = []
+			(_blds_by_sec[sec] as Array).append(i)
+	for w in data.get("walls", []):
+		var pts: Array = w.get("pts", [])
+		if pts.is_empty():
+			continue
+		var p0 := _v2(pts[0])
+		var sec := Vector2i(floori(p0.x / CHUNK), floori(p0.y / CHUNK))
+		if not _walls_by_sec.has(sec):
+			_walls_by_sec[sec] = []
+		(_walls_by_sec[sec] as Array).append(w)
 
 func _v2(p) -> Vector2:
 	return Vector2(p[0], p[1])
@@ -288,8 +370,8 @@ func _signed_area(poly: PackedVector2Array) -> float:
 		s += p.x * q.y - q.x * p.y
 	return s * 0.5
 
-# ------------------------------------------------------------ edificios
-func _build_buildings() -> void:
+# ------------------------------------------------------------ materiales y landmarks globales
+func _init_materials() -> void:
 	_mats = {}
 	for k in ["brick_win", "brick_win2", "brick_blank", "plaster_win", "plaster_bigwin", "plaster_balcony", "plaster_blank",
 			"block_blank", "g_garage", "g_garage_wood", "g_door", "g_shop", "g_shop_open", "corrugated", "wall_whiteblue"]:
@@ -310,33 +392,15 @@ func _build_buildings() -> void:
 	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	fm.roughness = 0.6
 	_mats["fence"] = fm
+
+func _build_global_landmarks() -> void:
 	var chunks: Dictionary = {}
-	var tb := Time.get_ticks_msec()
-	var i := -1
-	for bd in data["buildings"]:
-		i += 1
-		var poly: PackedVector2Array = _bpolys[i]
-		var n := poly.size()
-		if n < 3 or bd.has("use"):
-			continue
-		_one_building(chunks, bd, poly, i)
-		if i % 400 == 0 and progreso.is_valid():
-			var total: int = data["buildings"].size()
-			await progreso.call("Construyendo casas %d de %d... %d%%" % [i, total, 25 + 55 * i / total])
-	build_profile["03a_one_building_loop"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
-	for w in data.get("walls", []):
-		_hero_wall(chunks, w)
 	var lm := Landmarks.new(self, data, chunks)
-	i = -1
-	for bd in data["buildings"]:
-		i += 1
-		if bd.has("use") and _bpolys[i].size() >= 3:
-			lm.building(bd, _bpolys[i], i)
 	lm.build_places()
 	lm.build_lines()
-	build_profile["03b_landmarks"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
-	var far := _build_far()
-	build_profile["03c_build_far"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
+	_landmarks_holder = Node3D.new()
+	_landmarks_holder.name = "GlobalLandmarks"
+	add_child(_landmarks_holder)
 	for key in chunks:
 		var c: Dictionary = chunks[key]
 		var mesh := ArrayMesh.new()
@@ -346,57 +410,266 @@ func _build_buildings() -> void:
 			if surf != "detail":
 				st.generate_tangents()
 			st.commit(mesh)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.visibility_range_end = NEAR_DIST
-		mi.visibility_range_end_margin = 40.0
-		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		add_child(mi)
-		if far.has(key):
-			var farst: SurfaceTool = far[key]
-			farst.set_material(_mats["detail"])
-			var fi := MeshInstance3D.new()
-			fi.mesh = farst.commit()
-			fi.visibility_range_begin = NEAR_DIST
-			fi.visibility_range_begin_margin = 40.0
-			fi.visibility_range_end = GraphicsProfiles.far_for(GraphicsProfiles.saved_level())
-			fi.visibility_range_end_margin = 120.0
-			fi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			far_nodes.append(fi)
-			fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(fi)
+		if mesh.get_surface_count() > 0:
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.visibility_range_end = NEAR_DIST + 120.0
+			_landmarks_holder.add_child(mi)
 		var faces_arr: Array = c["faces"]
 		if faces_arr.size() > 0:
 			var body := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
 			var shape := ConcavePolygonShape3D.new()
 			shape.set_faces(PackedVector3Array(faces_arr))
-			shape.backface_collision = true      # paredes solidas por las dos caras
+			shape.backface_collision = true
 			cs.shape = shape
 			body.add_child(cs)
-			add_child(body)
-		c["faces"] = []
-	build_profile["03d_commit_chunks"] = Time.get_ticks_msec() - tb
+			_landmarks_holder.add_child(body)
 
-## version liviana por bloque (solo paredes y tapa de color) para ver la ciudad de lejos
-func _build_far() -> Dictionary:
-	var far := {}
-	var i := -1
-	for bd in data["buildings"]:
-		i += 1
+# ------------------------------------------------------------ streaming por sectores
+func is_sector_loaded(sec: Vector2i) -> bool:
+	return loaded_sectors.has(sec)
+
+func sector_building_count(sec: Vector2i) -> int:
+	return (_blds_by_sec.get(sec, []) as Array).size() + (_lm_blds_by_sec.get(sec, []) as Array).size()
+
+func ensure_area_loaded(pos: Vector2, radius: int = 1) -> void:
+	var center := SectorManager.world_to_sector(pos)
+	for dx in range(-radius, radius + 1):
+		for dy in range(-radius, radius + 1):
+			ensure_sector_loaded(Vector2i(center.x + dx, center.y + dy))
+
+func request_sectors(center: Vector2i, load_r: int, unload_r: int, pinned: Dictionary = {}) -> void:
+	var to_unload: Array = []
+	for sec in loaded_sectors.keys():
+		var s: Vector2i = sec
+		if pinned.has(s):
+			continue
+		if maxi(absi(s.x - center.x), absi(s.y - center.y)) > unload_r:
+			to_unload.append(s)
+	for s in to_unload:
+		unload_sector(s)
+	var wanted: Array = []
+	for dx in range(-load_r, load_r + 1):
+		for dy in range(-load_r, load_r + 1):
+			var s := Vector2i(center.x + dx, center.y + dy)
+			if not loaded_sectors.has(s) and not _queued_set.has(s):
+				wanted.append(s)
+	for s in pinned.keys():
+		var ps: Vector2i = s
+		if not loaded_sectors.has(ps) and not _queued_set.has(ps):
+			wanted.append(ps)
+	if not wanted.is_empty():
+		for s in wanted:
+			_queued_set[s] = true
+			_load_queue.append(s)
+		_load_queue.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(center) < b.distance_squared_to(center))
+
+func _process(_delta: float) -> void:
+	if not _streaming_ready or _load_queue.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var built := 0
+	while not _load_queue.is_empty() and built < 2:
+		var sec: Vector2i = _load_queue.pop_front()
+		_queued_set.erase(sec)
+		if loaded_sectors.has(sec):
+			continue
+		ensure_sector_loaded(sec)
+		built += 1
+		if (Time.get_ticks_usec() - t0) / 1000.0 >= frame_budget_ms:
+			break
+
+func unload_sector(sec: Vector2i) -> bool:
+	if not loaded_sectors.has(sec):
+		return false
+	var t0 := Time.get_ticks_usec()
+	var rec: Dictionary = loaded_sectors[sec]
+	var fn: Node = rec.get("far_node")
+	if fn != null:
+		far_nodes.erase(fn)
+	var node: Node = rec.get("node")
+	if node != null and is_instance_valid(node):
+		node.queue_free()
+	active_building_count = maxi(0, active_building_count - int(rec.get("building_count", 0)))
+	loaded_sectors.erase(sec)
+	unloaded_sector_count += 1
+	last_unload_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	return true
+
+func ensure_sector_loaded(sec: Vector2i) -> bool:
+	if loaded_sectors.has(sec):
+		return true
+	var t0 := Time.get_ticks_usec()
+	var bcount := sector_building_count(sec)
+	var walls: Array = _walls_by_sec.get(sec, [])
+	if bcount == 0 and walls.is_empty():
+		loaded_sectors[sec] = {
+			"node": null,
+			"far_node": null,
+			"building_count": 0,
+			"empty": true,
+			"from_cache": false,
+			"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
+		}
+		return true
+	var cached := cache.load_sector(sec)
+	if not cached.is_empty():
+		_instantiate_sector_from_payload(sec, cached, true, (Time.get_ticks_usec() - t0) / 1000.0)
+		return true
+	var payload := _build_sector_payload(sec)
+	cache.save_sector(sec, payload)
+	_instantiate_sector_from_payload(sec, payload, false, (Time.get_ticks_usec() - t0) / 1000.0)
+	return true
+
+func _build_sector_payload(sec: Vector2i) -> Dictionary:
+	var chunks: Dictionary = {}
+	_pending_signs = []
+	_collecting_signs = true
+	var blds: Array = data.get("buildings", [])
+	var reg_ids: Array = _blds_by_sec.get(sec, [])
+	for idx in reg_ids:
+		var i: int = idx
+		_one_building(chunks, blds[i], _bpolys[i], i)
+	for w in _walls_by_sec.get(sec, []):
+		_hero_wall(chunks, w)
+	var lm_ids: Array = _lm_blds_by_sec.get(sec, [])
+	if not lm_ids.is_empty():
+		var lm := Landmarks.new(self, data, chunks)
+		for idx in lm_ids:
+			var i: int = idx
+			lm.building(blds[i], _bpolys[i], i)
+	_collecting_signs = false
+	var signs_copy := _pending_signs.duplicate()
+	_pending_signs = []
+
+	# Consolidar superficies de cualquier sub-chunk generado en este sector
+	var surf_arrays: Dictionary = {}
+	var all_faces := PackedVector3Array()
+	var merged_sts: Dictionary = {}
+	for k in chunks:
+		var c: Dictionary = chunks[k]
+		for sname in c["st"]:
+			if not merged_sts.has(sname):
+				merged_sts[sname] = []
+			(merged_sts[sname] as Array).append(c["st"][sname])
+		var farr: Array = c["faces"]
+		if not farr.is_empty():
+			all_faces.append_array(PackedVector3Array(farr))
+	for sname in merged_sts:
+		var tmp_mesh := ArrayMesh.new()
+		for st_obj in merged_sts[sname]:
+			var st: SurfaceTool = st_obj
+			if sname != "detail":
+				st.generate_tangents()
+			st.commit(tmp_mesh)
+		var arr_list: Array = []
+		for si in tmp_mesh.get_surface_count():
+			arr_list.append(tmp_mesh.surface_get_arrays(si))
+		if not arr_list.is_empty():
+			surf_arrays[sname] = arr_list
+
+	var far_st := _build_far_for_sector(reg_ids, lm_ids)
+	var far_arrays: Array = []
+	if far_st != null:
+		var fm := far_st.commit()
+		if fm != null and fm.get_surface_count() > 0:
+			far_arrays = fm.surface_get_arrays(0)
+
+	return {
+		"surfaces": surf_arrays,
+		"far_arrays": far_arrays,
+		"faces": all_faces,
+		"signs": signs_copy,
+		"building_count": reg_ids.size() + lm_ids.size(),
+	}
+
+func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_cache: bool, build_ms: float) -> void:
+	var holder := Node3D.new()
+	holder.name = "Sector_%d_%d" % [sec.x, sec.y]
+	add_child(holder)
+
+	var surf_dict: Dictionary = payload.get("surfaces", {})
+	var mesh := ArrayMesh.new()
+	for sname in surf_dict:
+		var mat: Material = _mats.get(sname)
+		if mat == null:
+			continue
+		for arr in surf_dict[sname]:
+			var s_idx := mesh.get_surface_count()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			mesh.surface_set_material(s_idx, mat)
+	if mesh.get_surface_count() > 0:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.visibility_range_end = NEAR_DIST
+		mi.visibility_range_end_margin = 40.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		holder.add_child(mi)
+
+	var fi: MeshInstance3D = null
+	var far_arr: Array = payload.get("far_arrays", [])
+	if not far_arr.is_empty():
+		var fmesh := ArrayMesh.new()
+		fmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, far_arr)
+		fmesh.surface_set_material(0, _mats["detail"])
+		fi = MeshInstance3D.new()
+		fi.mesh = fmesh
+		fi.visibility_range_begin = NEAR_DIST
+		fi.visibility_range_begin_margin = 40.0
+		fi.visibility_range_end = GraphicsProfiles.far_for(GraphicsProfiles.saved_level())
+		fi.visibility_range_end_margin = 120.0
+		fi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far_nodes.append(fi)
+		holder.add_child(fi)
+
+	var faces: PackedVector3Array = payload.get("faces", PackedVector3Array())
+	if faces.size() > 0:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces)
+		shape.backface_collision = true
+		cs.shape = shape
+		body.add_child(cs)
+		holder.add_child(body)
+
+	var signs: Array = payload.get("signs", [])
+	if not signs.is_empty():
+		var snode := Node3D.new()
+		snode.name = "Signs"
+		holder.add_child(snode)
+		for sd in signs:
+			_spawn_sign_node(snode, sd)
+
+	var bcnt := int(payload.get("building_count", 0))
+	active_building_count += bcnt
+	loaded_sectors[sec] = {
+		"node": holder,
+		"far_node": fi,
+		"building_count": bcnt,
+		"empty": false,
+		"from_cache": from_cache,
+		"build_ms": build_ms,
+	}
+
+## version liviana por sector (solo paredes y tapa de color) para ver la ciudad de lejos
+func _build_far_for_sector(reg_ids: Array, lm_ids: Array) -> SurfaceTool:
+	var all_ids: Array = []
+	all_ids.append_array(reg_ids)
+	all_ids.append_array(lm_ids)
+	if all_ids.is_empty():
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blds: Array = data.get("buildings", [])
+	for idx in all_ids:
+		var i: int = idx
+		var bd: Dictionary = blds[i]
 		var poly: PackedVector2Array = _bpolys[i]
 		if poly.size() < 3:
 			continue
-		var cen := Vector2.ZERO
-		for q in poly:
-			cen += q
-		cen /= float(poly.size())
-		var key := Vector2i(floori(cen.x / CHUNK), floori(cen.y / CHUNK))
-		if not far.has(key):
-			var ns := SurfaceTool.new()
-			ns.begin(Mesh.PRIMITIVE_TRIANGLES)
-			far[key] = ns
-		var st: SurfaceTool = far[key]
 		var y0 := float(bd.get("y0", 0.0))
 		var h := float(bd["h"]) if float(bd["h"]) > 0.0 else 3.0 * (1 + int(_rnd(i, 21) * 3.0))
 		var col: Color = BRICK if _rnd(i, 22) < 0.35 else PAINTS[int(_rnd(i, 23) * PAINTS.size()) % PAINTS.size()]
@@ -405,13 +678,13 @@ func _build_far() -> Dictionary:
 			var a := poly[k]
 			var b := poly[(k + 1) % poly.size()]
 			_quad3(st, Vector3(a.x, y0 - 1.0, a.y), Vector3(b.x, y0 - 1.0, b.y), Vector3(b.x, y0 + h, b.y), Vector3(a.x, y0 + h, a.y), col)
-		var idx := Geometry2D.triangulate_polygon(poly)
-		for t in range(0, idx.size(), 3):
-			var p0 := poly[idx[t]]
-			var p1 := poly[idx[t + 1]]
-			var p2 := poly[idx[t + 2]]
+		var tri_idx := Geometry2D.triangulate_polygon(poly)
+		for t in range(0, tri_idx.size(), 3):
+			var p0 := poly[tri_idx[t]]
+			var p1 := poly[tri_idx[t + 1]]
+			var p2 := poly[tri_idx[t + 2]]
 			_tri(st, Vector3(p0.x, y0 + h, p0.y), Vector3(p1.x, y0 + h, p1.y), Vector3(p2.x, y0 + h, p2.y), Vector2(), Vector2(), Vector2(), Color(0.55, 0.54, 0.52))
-	return far
+	return st
 
 ## muros largos (p. ej. el muro blanco con zocalo azul de la Cra 28A)
 func _hero_wall(chunks: Dictionary, w: Dictionary) -> void:
@@ -774,18 +1047,28 @@ const SHOPS := ["TIENDA DOÑA ROSA", "PANADERÍA EL GALERAS", "HELADOS DE PAILA"
 const GRAFFITI := ["¡QUE VIVA PASTO!", "GALERAS VIVE", "CARNAVAL 2027", "SUR REBELDE", "PASTO CITY", "NEGROS Y BLANCOS"]
 
 func _sign(text: String, pos: Vector3, out: Vector3, width: float, col: Color, edge: Color, tilt: float = 0.0) -> void:
+	var sd := {"text": text, "pos": pos, "out": out, "width": width, "col": col, "edge": edge, "tilt": tilt}
+	if _collecting_signs:
+		_pending_signs.append(sd)
+		return
+	_spawn_sign_node(self, sd)
+
+func _spawn_sign_node(parent: Node3D, sd: Dictionary) -> void:
+	var text: String = sd["text"]
+	var out: Vector3 = sd["out"]
+	var width: float = float(sd["width"])
 	var lb := Label3D.new()
 	lb.text = text
 	lb.font_size = 96
 	lb.outline_size = 22
-	lb.modulate = col
-	lb.outline_modulate = edge
-	lb.pixel_size = minf(0.0042, width / (text.length() * 66.0))
-	lb.position = pos
-	lb.rotation = Vector3(0, atan2(out.x, out.z), tilt)
+	lb.modulate = sd["col"]
+	lb.outline_modulate = sd["edge"]
+	lb.pixel_size = minf(0.0042, width / maxf(text.length() * 66.0, 1.0))
+	lb.position = sd["pos"]
+	lb.rotation = Vector3(0, atan2(out.x, out.z), float(sd["tilt"]))
 	lb.double_sided = false
-	lb.visibility_range_end = 60.0
-	add_child(lb)
+	lb.visibility_range_end = 55.0
+	parent.add_child(lb)
 
 ## Balcones, cornisas, columnas, aleros, toldos, letreros y grafitis en las fachadas que dan a la calle.
 func _decorate(c: Dictionary, a: Vector2, b: Vector2, d2: Vector2, out2: Vector2, y0: float, floors: int, paint: Color, seed_i: int, major: bool) -> void:
