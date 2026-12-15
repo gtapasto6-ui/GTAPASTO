@@ -13,6 +13,7 @@ const PRELOAD_RING := 3      # radio de precarga logica
 
 var w: Node
 var active_ring := ACTIVE_RING
+var unload_ring := ACTIVE_RING + 1
 var current_sector := Vector2i(999999, 999999)
 var current_barrio := ""
 var active_sectors: Dictionary = {}      # Vector2i -> true
@@ -100,12 +101,34 @@ func _process(delta: float) -> void:
 		current_sector = sec
 		current_barrio = barrio
 		_rebuild_active_ring(sec)
+		_sync_city_streaming()
 		sector_changed.emit(sec, barrio)
 
 func set_active_ring(r: int) -> void:
 	active_ring = clampi(r, 1, PRELOAD_RING)
+	unload_ring = active_ring + 1
 	if current_sector.x != 999999:
 		_rebuild_active_ring(current_sector)
+		_sync_city_streaming()
+
+func pinned_sectors() -> Dictionary:
+	var pin: Dictionary = {}
+	if current_sector.x != 999999:
+		pin[current_sector] = true
+	if w == null:
+		return pin
+	if w.interiors != null and w.interiors.in_interior:
+		var rp: Vector3 = w.interiors.return_pos
+		pin[world_to_sector(Vector2(rp.x, rp.z))] = true
+	if w.missions != null and w.missions.active():
+		pin[world_to_sector(w.missions.spot)] = true
+	if w.story != null and w.story.active:
+		pin[world_to_sector(w.story.target_pos)] = true
+	return pin
+
+func _sync_city_streaming() -> void:
+	if w != null and w.city != null and current_sector.x != 999999:
+		w.city.request_sectors(current_sector, active_ring, unload_ring, pinned_sectors())
 
 func _rebuild_active_ring(center: Vector2i) -> void:
 	active_sectors.clear()
@@ -114,11 +137,24 @@ func _rebuild_active_ring(center: Vector2i) -> void:
 			active_sectors[Vector2i(center.x + dx, center.y + dy)] = true
 
 func telemetry() -> Dictionary:
+	var loaded: int = w.city.loaded_sectors.size() if w != null and w.city != null else 0
+	var queued: int = w.city._load_queue.size() if w != null and w.city != null else 0
+	var blds: int = w.city.active_building_count if w != null and w.city != null else 0
+	var hits: int = w.city.cache.hits if w != null and w.city != null else 0
+	var misses: int = w.city.cache.misses if w != null and w.city != null else 0
+	var unloaded: int = w.city.unloaded_sector_count if w != null and w.city != null else 0
 	return {
 		"sector": current_sector,
 		"barrio": current_barrio,
 		"active_sectors": active_sectors.size(),
 		"active_ring": active_ring,
+		"unload_ring": unload_ring,
+		"loaded_sectors": loaded,
+		"queued_sectors": queued,
+		"active_buildings": blds,
+		"cache_hits": hits,
+		"cache_misses": misses,
+		"unloaded_sectors": unloaded,
 		"discovered": discovered_barrios.size(),
 		"total_barrios": barrios_data.size(),
 	}

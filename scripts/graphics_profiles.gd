@@ -53,8 +53,11 @@ static func apply(w: Node, lv: int) -> void:
 	if w.weather != null:
 		w.weather.set_quality(level)
 	if w.city != null:
+		var budgets := [6.0, 8.0, 10.0, 14.0]
+		w.city.frame_budget_ms = budgets[level]
 		for fi in w.city.far_nodes:
-			(fi as MeshInstance3D).visibility_range_end = p["far"]
+			if is_instance_valid(fi):
+				(fi as MeshInstance3D).visibility_range_end = p["far"]
 	if w.props != null:
 		for mm in w.props.tree_mms:
 			var m := (mm as MultiMeshInstance3D).multimesh

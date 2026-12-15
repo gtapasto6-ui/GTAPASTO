@@ -507,6 +507,8 @@ func _goto_station(step: int) -> void:
 	var s: Dictionary = stations[st_idx]
 	var x := float(s["x"])
 	var z := float(s["z"])
+	if city != null:
+		city.ensure_area_loaded(Vector2(x, z), 1)
 	player.global_position = Vector3(x, Ground.h(x, z) + 1.0, z)
 	player.velocity = Vector3.ZERO
 	rig.yaw = deg_to_rad(float(s["yaw_deg"]))
@@ -540,6 +542,8 @@ func _goto_place() -> void:
 		if d < bd and d > 14.0:
 			bd = d
 			best = q
+	if city != null:
+		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
 	player.velocity = Vector3.ZERO
 	var to := (c - best).normalized()
@@ -691,6 +695,8 @@ func _on_plane_crashed(impact: float) -> void:
 		if d < bd:
 			bd = d
 			best = q
+	if city != null:
+		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
 	player.velocity = Vector3.ZERO
 	player.visible = true
@@ -713,6 +719,8 @@ func _goto_plane() -> void:
 	if in_car:
 		_toggle_car()
 	var spot := _exit_spot(plane, 3.0, 5.5)
+	if city != null:
+		city.ensure_area_loaded(Vector2(spot.x, spot.z), 1)
 	player.global_position = spot
 	player.velocity = Vector3.ZERO
 	var to := plane.global_position - spot

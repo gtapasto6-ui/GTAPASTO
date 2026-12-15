@@ -146,6 +146,8 @@ static func load_game(w: Node, path := SAVE_PATH) -> bool:
 				best = q
 		p2 = best
 	var py := maxf(float(pd.get("y", Ground.h(p2.x, p2.y) + 1.0)), Ground.h(p2.x, p2.y) + 0.8)
+	if w.city != null:
+		w.city.ensure_area_loaded(p2, 1)
 	w.player.revive()
 	w.player.global_position = Vector3(p2.x, py, p2.y)
 	w.player.velocity = Vector3.ZERO
