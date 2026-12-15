@@ -1,0 +1,13 @@
+MUSICA DE LAS RADIOS (carpeta audio/)
+
+Radio 1 - LOS SONIDOS DEL SUR  (audio/radio_sonidos_del_sur/)
+  01  MIX RUMBA PASTUSA #1 - DJ JhoX (Nariño, Colombia)
+  02  AMO A PASTO - Jan Beat, El Charlon & El Joven Pirry (Carnavales de Pasto 2027) - Guaracha pastusa
+  03  RUMBA PASTUSA MIX - DJ Oquendo
+
+Radio 2 - DICIEMBRE EN EL SUR  (audio/radio_diciembre_en_el_sur/)
+  01  Mix Diciembre / Mix Navidad (Pastor Lopez, Los 50 de Joselito, Rodolfo Aicardi) - DJ Jordan
+
+IMPORTANTE: son mezclas de DJ con canciones de otros artistas. Antes de publicar el juego
+(YouTube, itch.io, etc.) pide permiso por escrito a cada DJ/artista o cambia las pistas
+por musica con licencia libre. Anota aqui la fuente y la licencia de cada una.

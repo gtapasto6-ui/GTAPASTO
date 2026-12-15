@@ -1,0 +1,172 @@
+PASTO v31 - ACTUALIZACION GRAFICA REALISTA (GL Compatibility, Godot 4.3)
+- Renderizador: se mantiene GL Compatibility. Ahi NO existen SSAO, SSR ni SDFGI; la oclusion ambiental es falsa (AO en shaders) y los reflejos son los del cielo.
+- ILUMINACION (daynight.gd, street_lamps.gd): colores de cielo/ambiente mas neutros y menos saturados, niebla y tonemap nuevos, luna mas clara. Farolas con luz real: un grupo de SpotLight3D sin sombras que se asigna cada 0,4 s a las farolas mas cercanas (2/4/6/8 segun perfil). project.godot: limits/opengl/max_lights_per_object=16 y max_renderable_lights=48 (con 8 las farolas no iluminaban las calles).
+- MATERIALES: shaders/wet_surface.gdshader (calles y andenes: oscurecen, bajan la rugosidad, charcos solo en zonas casi planas y ondas de gotas); building, terrain y foliage reaccionan a la humedad; techos, pintura de calles, pasto, pintura y vidrios de carros se registran en WeatherSystem.register().
+- CLIMA (weather.gd): Nublado, Lluvia ligera, Lluvia intensa, Niebla, Parcialmente despejado. Transiciones graduales. Tecla C = siguiente estado (10 min manual; luego vuelve el clima automatico, que prefiere nublado y lluvia). Lluvia = un solo GPUParticles3D que sigue la camara (600/1200/2200/3400 segun perfil). Globales de shader: wetness y rain_amount (project.godot [shader_globals]).
+- TERRENO: mezcla de suelo por pendiente y variacion de tono a gran escala (terrain.gdshader). Alturas y Galeras sin cambios.
+- VEGETACION: 3 formas de copa nuevas + la alta, colores mas andinos, luz trasera en hojas. Mismos arboles y posiciones.
+- VEHICULOS: barniz y reflejos al mojarse. No se toco fisica ni conduccion.
+- DISTANCIA DE DIBUJADO: casas con fundido de visibilidad y alcance lejano segun perfil (750/1100/1500/2000 m).
+- PERFILES (graphics_profiles.gd): F9 cambia BAJO/MEDIO/ALTO/ULTRA (se guarda en user://graficos.cfg; por defecto MEDIO). Cambian atlas y cascadas de sombra, filtro de sombra, MSAA, anisotropico, LOD de mallas, reflejos, vegetacion visible, farolas y lluvia.
+- MEDICION (render por software, sin GPU; Calle 30 / Cra 29 / Cra 28A): antes 1354/725/902 draw calls y 5,87/5,12/5,78 M primitivas; MEDIO nublado 1235/876/1062 y 5,16/4,52/5,25 M. Calle 30 con lluvia ligera: BAJO 965 y 3,54 M; ALTO 1379 y 5,68 M; ULTRA 2028 y 8,77 M. Los FPS reales hay que medirlos en tu equipo.
+- PRUEBAS: tools/bench.gd (benchmark y capturas), tools/verify.gd (juego completo, OK) y tools/play_test.gd car (OK: choque, humo, fuego y explosion).
+- PENDIENTE / NO HECHO: sonido de lluvia; no se uso glow (no confirmado en Compatibility 4.3); llantas de carros sin mojado; las ondas de gotas solo existen en las calles.
+- COPIA DE SEGURIDAD: la version anterior es pasto_gta_v30.zip.
+
+PASTO v30 - RELIEVE REAL (SRTM) DE PASTO
+- El terreno de las versiones anteriores era PROVISIONAL (una ladera inventada con ondulaciones al azar). Ahora data/terrain.bin, map.json (alturas de calles, casas, canchas y rio) y splat.png se generaron con el archivo SRTM real N01W078 (guardado en tools/N01W078.hgt.gz).
+- Para regenerar:  cd tools ; python3 build_terrain.py --dem N01W078.hgt.gz   (el resto del mapa -map_raw.json- no cambia).
+- Las alturas siguen siendo relativas (centradas en la mediana del mapa, como antes), no sobre el nivel del mar: asi nada mas del juego se mueve de nivel. Pasto real esta a ~2.530 m; el mapa varia de ~-120 a +136 m respecto a su centro.
+- Lo que cambia al jugar: las calles son mas empinadas (pendiente media 7 %, hasta ~35 % en tramos de barrio; antes 4 %). El carro las sube sin problema (probado). La pista de la avioneta en la Av. Aranda sigue con ~5 % de bajada hacia el extremo bajo (coincide con la nota original). Casas y calles quedan pegadas al suelo (comprobado: calles +0,06 m sobre el terreno; 13 de 6.817 casas a mas de 1,5 m, igual que antes).
+- Para volver al relieve provisional: correr build_terrain.py sin el parametro --dem.
+
+PASTO v29 - POLICIA, TRABAJOS CON PAGO, CONDUCTORES Y CHOQUES
+1) POLICIA QUE REACCIONA (scripts/wanted.gd, police_car.gd, gunfire.gd, wanted_hud.gd; cambios en pedestrian.gd)
+- ESTRELLAS (arriba a la derecha, bajo el dinero). Los delitos que ve un policia o un testigo suben el "calor": golpear gente, noquear, atropellar, chocar carros, golpear o embestir a un policia, explosiones.
+  1 estrella: los policias a pie cercanos (42 m) te persiguen.  2: hasta 80 m y llega 1 patrulla.  3: 2 patrullas, algunos policias disparan.  4: 3 patrullas.  5: 4 patrullas, mas rapidas.
+- Estrellas fijas = te ven. Parpadeando = te perdieron: si te escondes ~15-30 s se apagan solas.
+- ARRESTO: si un policia queda pegado a ti unos 2,4 s (a pie y quieto, o en carro casi detenido) se llena la barra "TE ESTAN DETENIENDO" y quedas ARRESTADO: pierdes ~8 % del efectivo (min $30.000) y te sueltan en la estacion de policia mas cercana, sin estrellas. Si le pegas a un policia, pelea de verdad.
+- PATRULLAS: salen de lejos por las calles reales (A* sobre las vias), con luces rojo/azul y sirena; te rozan/embisten, te cierran el paso y bajan 2 policias. Desde 3 estrellas disparan (trazadoras + estampido).
+- BRAZOS DE LOS POLICIAS: el modelo tenia los brazos pegados al torso con las manos atras. Se re-armo (tools/rig_policia.py; el original queda en ped_policia.orig.glb.bak): ahora los brazos son huesos libres. Patrullan con las manos atras como antes, y al perseguir corren con los brazos sueltos, pelean con los dos brazos y apuntan con pistola a dos manos. Las mangas/guantes son tubos cerrados (el escaneo no tenia la cara interior del brazo).
+2) TRABAJOS (tecla J) (scripts/missions.gd): taxi (en el taxi Spark), domicilio (en la moto: recoges en un restaurante y entregas a tiempo) y encargo (a pie o en cualquier otro carro: paquete de un barrio a otro). Usan el GPS (destino y ruta), pagan en EFECTIVO (billetera) con propina si llegas rapido y sin dano; fallan si se acaba el tiempo, destruyes el vehiculo, te arrestan o te derriban. J de nuevo = cancelar. Con la policia encima no te dan trabajo. El taxi viejo (life.gd) quedo desactivado: ahora todo va por J.
+3) CONDUCTORES EN EL TRAFICO: los carros y motos que andan solos llevan conductor visible (peatones sentados con la pose del volante / de la moto) a menos de ~60 m (maximo 14 a la vez, para no recargar la GPU).
+4) KIA PICANTO: el modelo "alto" venia roto del escaneo (sin parabrisas, huecos en puertas y techo). Ahora siempre se usa la version liviana, que esta completa. (vehicle_models.gd)
+5) CHOQUES CON CONSECUENCIAS (scripts/car_damage.gd + shaders/car_dent.gdshader)
+- Vida del vehiculo (barra abajo a la derecha). Cada golpe ABOLLA de verdad la lamina y la raspa, los vidrios se rayan. Humo (<65 %), humo negro (<35 %), fuego (<14 %) y EXPLOSION: queda negro y humeando. Con poca vida pierde potencia.
+- Atropellar: a mas de ~10 km/h noqueas al peaton (sale volando segun la velocidad), el carro se abolla y cuenta como delito. Chocar con el trafico danya a ambos carros; las patrullas se danan igual. En moto, un choque fuerte te tira (y te lastima).
+- Si explota con vos adentro: salis despedido y herido; la explosion lastima a los que esten cerca. R = reubicar y reparar el carro en el taller (cobra segun el dano, de $20.000 a $150.000).
+6) Pruebas nuevas: tools/play_test.gd (escenarios police/car/mission/combo), tools/pose_view.gd, tools/damage_view.gd, tools/parts_view.gd, tools/inspect_view.gd.
+- Nota: la imagen de arriba de los policias y el Picanto se probaron renderizando en software; si algo se ve raro en tu maquina, avisame con la captura.
+
+PASTO v23 - PANDILLAS, PEATONES SOLIDOS Y DINERO
+1) PANDILLAS (scripts/gang_manager.gd, gang.gd, gang_member.gd, gang_anims.gd, gang_accessories.gd)
+- 95 pandillas / ~420 integrantes en los 38 barrios (minimo 1 por barrio, hasta 3 en los grandes). Sitios: esquinas, cuadras, canchas y parques; siempre fuera de casas y lejos de tu punto de inicio y de la pista.
+- Usan SOLO los peatones que ya estaban (ped_p4..p11): el jefe es un modelo "duro" y los demas son todos distintos entre si. Cada pandilla tiene color, distintivo (bandana, gorra, gorro o panoleta) y su marca pintada en el anden. Sus territorios salen como circulos de color en el minimapa y en el mapa grande (M).
+- Comportamiento: charlan (gestos y burbujas en jerga pastusa), vigilan la calle, dan vueltas cortas, y a ratos 2-3 salen de patrulla por la cuadra y vuelven. Si te quedas cerca te miran, luego te advierten (dos se plantan en guardia frente a ti) y si sigues molestando atacan en bloque. Si le pegas o te burlas (F) de uno, se defienden todos (max. 2 pegan a la vez, como los peatones). Si te alejas, se calman y vuelven a su esquina.
+- Rendimiento: solo se simulan las pandillas a menos de 165 m y los modelos aparecen a menos de 95 m (maximo 24 a la vez, cupo aparte del de peatones). Ajustes: constantes al inicio de gang_manager.gd y gang_member.gd.
+- Como el proyecto no traia animacion de reposo, gang_anims.gd genera "de pie / charla / mirar" a partir del esqueleto y la caminata.
+2) PEATONES TRANSPARENTES - causa y arreglo
+- Causa: los .glb salieron con alfa 0.8 en TODOS los materiales; ped_p9 tenia ademas el cuerpo en modo BLEND (por eso se veia fantasma) y todo el pelo estaba en BLEND (mal ordenado).
+- Arreglo 1 (en los archivos): tools/fix_ped_glb.py corrigio los .glb (alfa 1, cuerpo OPACO, pelo en recorte).
+- Arreglo 2 (seguro): scripts/ped_materials.gd deja solido todo personaje al instanciarlo (peatones, pandillas, Gilberto, pasajero del taxi).
+3) DINERO (scripts/wallet.gd, money_hud.gd; hud.gd)
+- Arriba a la derecha, bajo el reloj: efectivo $2.500.000 (verde) y banco $8.750.000 (blanco) con los iconos de tu imagen (textures/ui). Al cambiar: cuenta, destella (verde/rojo), salta y flota "+$X". Valores iniciales en wallet.gd. NO hay formas de ganar/gastar todavia: solo wallet.add_cash()/add_bank() para despues.
+- El taxi (life.gd) ya daba plata con su propio contador; NO se conecto a la billetera nueva y solo se aclaro su texto ("Taxi: ganado $...").
+4) MEJORAS: aviso "[E] Subir al carro / avioneta / Bajar" abajo al centro (hud.gd); territorios de pandillas en los mapas (map_view.gd).
+- Fuente de la interfaz: Russo One (licencia OFL, fonts/LICENCIA.txt).
+- Pruebas: tools/verify.gd (juego completo), tools/ped_view.gd (transparencia), tools/gang_view.gd (poses).
+- NO se agrego policia, transito ni vehiculos (el trafico que ya existia no se toco).
+
+PASTO v22 - AVIONETA JUGABLE
+- Esta en la Avenida Aranda (pista de ~700 m, en bajada suave). Camina hasta ella (tecla P = ir directo) y presiona E para subir.
+- CONTROLES: Shift / Ctrl (o RePag / AvPag) = mas / menos potencia | W / S = bajar / subir la nariz | A / D = inclinar y girar
+  Espacio = freno de ruedas | E = bajar (solo detenida en tierra) | I = invertir W/S | R = devolverla al inicio de la pista | P = ir a donde esta
+- DESPEGUE: Shift a fondo; a ~100 km/h levanta la nariz con S (o despega sola a ~110 km/h con la potencia al maximo).
+- Si vas muy lento en el aire entra en PERDIDA (pita y la nariz cae): baja la nariz (W) y dale potencia.
+- Aterriza suave y recto: caer a mas de ~27 km/h hacia abajo, torcida o de nariz = te estrellas (pierdes vida o vas al Hospital Civil; la avioneta vuelve sola a su pista a los 14 s).
+- Chocar de frente contra casas o el suelo tambien la destroza. Las alas atraviesan paredes (solo choca el fuselaje).
+- El mapa tiene bordes: cerca del limite la avioneta gira sola hacia el centro. Radio, minimapa, GPS y hora funcionan en vuelo.
+- Archivos: scripts/plane.gd (vuelo, sonido, choque), models/avioneta.glb. Ajustes de vuelo: constantes al inicio de plane.gd (V_MAX, THRUST, STALL_LO/HI, PITCH_RATE...).
+- Cambios en: world.gd, hud.gd, chase_camera.gd, gps.gd, radio.gd, pedestrian.gd, life.gd, map_view.gd, terrain_builder.gd (paredes del borde mas altas).
+- tools/plane_test.gd = prueba de vuelo automatica; tools/plane_view.gd = vista previa del modelo.
+
+PASTO v21 - Volcan Galeras y montanas de alrededor
+- SOLO se agrego paisaje de fondo: el volcan Galeras y los cerros que rodean el valle de Atriz. No se tocaron calles, barrios, casas, props ni el relieve del mapa.
+- Desde las calles y barrios (mirando al oeste) se ve el Galeras; al norte el cerro Morasurco, al este/sureste las lomas de la cordillera, y mas lejos cerros azulados por la bruma.
+- Posicion real: Galeras 1.22111 N, 77.35917 O, cima 4276 m = a 8,7 km al oeste de la Plaza de Narino y 1750 m sobre ella (Pasto 2527 m). Morasurco y Bordoncillo son aproximados.
+- No es un cono: es un macizo ancho con cresta y caldera, laderas con quebradas, cultivos en parcelas abajo, bosque oscuro en las quebradas, paramo arriba y ceniza/roca en la cima (segun tus fotos).
+- Atmosfera: bruma por distancia, neblina en el fondo del valle, y nubes que se posan sobre la cima del Galeras (mas bajas con la tecla C = nublado). Cambia con la hora (amanecer/atardecer/noche).
+- No hay colision ni se puede subir: son solo montanas visuales. Las paredes invisibles del mapa siguen igual.
+- Rendimiento: 1 textura de 2048x1664 + relieve de 2 MB; ~158 baldosas con 3 niveles de detalle (83 mil triangulos en total, solo se dibujan las que estan a la vista), sin sombras. Se construye en menos de 1 s.
+- Archivos nuevos: scripts/horizon.gd, shaders/horizon.gdshader, data/horizon.bin, data/horizon.png, tools/build_horizon.py (regenera todo), tools/horizon_test.gd/.tscn (prueba rapida sin ciudad).
+- Archivos modificados: scripts/terrain_builder.gd (quita los cerros genericos y crea el horizonte), scripts/daynight.gd (luz/bruma/nubes de las montanas y cielo mas grande), scripts/shot.gd (capturas).
+- AJUSTES: scripts/horizon.gd -> RELIEF (1.2 = montanas 20 % mas altas que lo real para que se vean desde las calles; 1.0 = real), LOD_STEP (detalle). Nubes/bruma: funcion set_env() en horizon.gd.
+  Para cambiar forma, altura o colores: editar tools/build_horizon.py y correr  python tools/build_horizon.py  (numpy, scipy, pillow).
+- Limite: el relieve de las calles sigue siendo el provisional del juego; el valle entre el mapa y el Galeras es solo campo (no hay casas ahi, como pediste).
+
+PASTO v20 - Peleas, vida y Hospital Civil
+- Los peatones se enojan o se asustan al golpearlos / burlarte (F) / chocarlos corriendo. Pelean (max. 2 a la vez), te hacen dano, caen noqueados y se levantan huyendo.
+- Barra de vida estilo GTA 5 bajo el minimapa. Clic der = guardia (bloquea 70%). La vida se regenera hasta la mitad si no te pegan por 7 s.
+- Si mueres: pantalla "TE DERRIBARON" y despiertas en la salida del Hospital Civil con vida completa.
+- Animaciones: models/fight/fight_anims.res (generado con tools/convert_fight_anims.gd desde los FBX de Mixamo).
+- Ajustes: scripts/player.gd (vida, regeneracion, dano propio), scripts/fight_anims.gd (dano de peatones), scripts/pedestrian.gd (MAX_ATTACKERS, CHASE_SPEED).
+
+PASTO CALLES v8 - Expansion del mapa + pantalla de carga
+
+QUE HAY NUEVO
+- Mapa unido: lo anterior + los barrios nuevos (Corazon de Jesus, San Albano, La Esperanza, Ezequiel Moreno, Villa Colombia,
+  La Lomita, Cementerio, Simon Bolivar, etc.).
+- Cementerio Central (muro, portada, bovedas, tumbas y cipreses), iglesias y capillas con campanario, colegios, Hospital Civil,
+  carcel (EPMSC) con garitas, policia, salones comunales, polideportivos, canchas, parques infantiles, muros, Rio Pasto y puente.
+- F4 = visitar uno por uno los lugares nuevos.
+- De lejos las casas se dibujan en version liviana para que no vaya tan lento (NEAR_DIST en scripts/city_builder.gd).
+
+Los interiores del hospital, carcel y colegios no existen: OSM trae el contorno, y donde no habia edificios los invente.
+
+Para reconstruir el mapa: cd tools ; python convert_osm.py --sumar osm/expansion_de_mapa.osm ; python build_terrain.py
+
+------------------------------------------------------------------
+PASTO CALLES v4 - Nueva Aranda (Godot 4.3+)
+
+CÓMO EJECUTARLO
+1) Abre Godot 4.3 o superior (versión Standard) -> Importar -> elige project.godot -> Importar y editar.
+   La primera vez tarda 1-2 minutos importando texturas (es normal).
+2) Presiona F5 (juega).
+
+CONTROLES
+WASD mover | Shift correr | Espacio saltar (freno de mano en el carro) | E subir/bajar del carro | H pito
+Clic izquierdo golpe | Clic derecho (mantener) modo pelea | F burlarse
+F2 / F3  = siguiente / anterior ESTACIÓN DEL RECORRIDO (10 puntos que corresponden a tus fotos NV1-NV19)
+C        = nublado / sol (Pasto casi siempre está nublado, por eso arranca nublado)
+T adelantar 3 horas | R reubicar carro | F1 ocultar ayuda | Esc soltar mouse
+
+QUÉ CAMBIÓ RESPECTO A v2
+- Calles de concreto en losas, bordillo elevado, andén angosto, separador con pasto y arbolitos (Cra 29, Cl 33).
+- Nombres pintados en el pavimento ("Cl. 30", "Cra. 29"), "X" en las esquinas, flechas y cebras.
+- Terreno con pendiente: calles, casas, carros y gente siguen la ladera (casas escalonadas).
+- Casas de ladrillo a la vista, repello pintado, bloque, persianas verdes, portones de madera, rejas blancas,
+  techos de losa con varillas y tanques, o de zinc. Postes de concreto y maraña de cables cruzando las calles.
+- Muro blanco con zócalo azul + portón azul + galpón en la Cra 28A (foto NV1).
+- Casas de relleno donde OSM no tiene edificios (más de 1.300), motos y carros parqueados, ventas con sombrilla en la Cra 29.
+- Cielo nublado, luz difusa, colores menos saturados.
+
+RELIEVE REAL (importante)
+Ahora el relieve es PROVISIONAL (una ladera suave inventada). Para el relieve real de Pasto:
+  1) Descarga (sin cuenta): https://elevation-tiles-prod.s3.amazonaws.com/skadi/N01/N01W078.hgt.gz
+  2) Guárdalo en la carpeta tools/ y ejecuta (necesita Python con numpy, scipy, matplotlib, pillow):
+       cd tools
+       python build_terrain.py --dem N01W078.hgt.gz
+  O súbemelo a Claude y lo hace por ti.
+
+AGREGAR OTROS BARRIOS
+  python tools/convert_osm.py barrio1.osm barrio2.osm ...   (une todos los .osm; mismo origen = Plaza de Nariño)
+  python tools/build_terrain.py
+  python tools/make_views.py      (opcional: estaciones de fotos)
+Texturas: python tools/make_textures_na.py  (luego abre Godot para que las reimporte).
+
+Datos de mapa (c) OpenStreetMap contributors, licencia ODbL (da este crédito en el juego final).
+
+VEHICULOS (v5)
+Modelos reales en models/cars/ (taxi Spark, Mazda 2 Demio, Kia Picanto, Kia Sportage, Toyota Prius c, Chevrolet Onix, moto).
+Ya vienen optimizados, a escala real y con el frente hacia -Z. "<id>.glb" = detallado (jugador), "<id>_lo.glb" = liviano (trafico y parqueados).
+- V = cambia el vehiculo del jugador (el primero es el taxi Spark).
+- El trafico y los carros parqueados usan Mazda, Picanto, Sportage, Prius y alguna moto; los taxis del trafico son el Spark. Los buses siguen siendo de cajas.
+- Las ruedas de los modelos no giran ni se mueven con el volante (vienen unidas a la carroceria).
+- El catalogo esta en scripts/vehicle_models.gd.
+
+PEATONES (v6)
+- Ahora los peatones usan modelos reales de Mixamo en models/peatones/ (8 personas + el cuy, que sale poco). Son 260 caminando por los andenes.
+- Cada GLB trae la animacion "walk" (2.07 s, en loop). IMPORTANTE: los FBX originales NO traian caminata, asi que se copio la
+  caminata de Gilberto a cada personaje. Cuando tengas la caminata verdadera, se reemplaza la animacion "walk" de cada ped_*.glb.
+- Rendimiento: solo se animan los que estan a menos de 90 m, y no se dibujan los que estan a mas de 140 m
+  (constantes ANIM_DIST y HIDE_DIST en scripts/pedestrian.gd). Cantidad total: world.gd, "for i in range(260)".
+  Si el juego va lento, baja ese 260 o HIDE_DIST; si quieres mas gente, subelos.
+- Si falta un modelo, el peaton cae al muñeco de cajas de antes.
+
+POLICIA Y TRANSITO
+- Peatones nuevos (25 % policia, 15 % transito), fuera de las pandillas. Ver scripts/pedestrian.gd (POLICIA_PROB y TRANSITO_PROB).
+- models/peatones/ped_policia.glb y ped_transito.glb se generan con tools/make_uniformed.py.
+
+CARRO Y MOTO
+- Gilberto se ve manejando (scripts/rider.gd); E para subir y bajar.
+- Los asientos se ajustan en SEATS dentro de rider.gd.
