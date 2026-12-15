@@ -16,12 +16,26 @@
    ```bash
    python3 tools/validate_project.py
    ```
-4. Ejecutar verificación en motor (requiere Godot 4.3+):
+4. Ejecutar verificación en motor (**Godot 4.7.2-stable** recomendado, `--rendering-method gl_compatibility`):
    ```bash
-   godot --path . --rendering-driver opengl3 -s res://tools/test_phase6.gd
-   godot --path . --rendering-driver opengl3 -s res://tools/verify.gd -- /tmp/pasto_verify
-   godot --path . --rendering-driver opengl3 -s res://tools/bench.gd -- /tmp/pasto_bench
+   godot --headless --path . --editor --quit --verbose
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/pasto_verify
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- car /tmp/pasto_car
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- police /tmp/pasto_police
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- mission /tmp/pasto_mission
+   godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/pasto_bench 11 3 0 0
    ```
+
+## Medición Real de Referencia (Fase 6.1 — Headless CPU/Física)
+
+- **Entorno:** Godot `4.7.2.stable.official.ed1daf0bf`, Linux x86_64, 2 vCPU, 9,6 GiB RAM, `--headless --rendering-method gl_compatibility` (sin GPU/ventana).
+- **Perfil `BAJO` (`bench.gd`):**
+  - Tiempo de carga: `30.156 ms` (~30,2 s).
+  - Simulación CPU/física/IA: `6.68–6.94 ms/frame` (`avg_fps = 144.1–149.7`, `min_fps = 64.7–109.8`).
+  - RAM estática Godot: `942.9–944.9 MB`.
+  - Escena activa: `2.857 MeshInstances`, `10 MultiMesh`, `3 CPUParticles3D`, `562 farolas`, `12 SpotLight3D`, `2 OmniLight3D`.
+- **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), esta medición valida el presupuesto de CPU y RAM, pero los FPS finales de renderizado deben medirse en un equipo con GPU real y pantalla.
 
 ## Exportación por Línea de Comandos (CI / Local)
 

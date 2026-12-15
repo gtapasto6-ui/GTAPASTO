@@ -40,8 +40,8 @@ func _initialize() -> void:
 		w.interiors.enter_interior(portal)
 		await process_frame
 		var has_room: bool = w.interiors._room != null
-		var cols := w.interiors._room.find_children("*", "StaticBody3D", true, false).size() if has_room else 0
-		var lights := w.interiors._room.find_children("*", "OmniLight3D", true, false).size() if has_room else 0
+		var cols: int = w.interiors._room.find_children("*", "StaticBody3D", true, false).size() if has_room else 0
+		var lights: int = w.interiors._room.find_children("*", "OmniLight3D", true, false).size() if has_room else 0
 		w.interiors._open_service_menu()
 		await process_frame
 		var menu_ok: bool = w.interiors._menu_open and w.interiors._menu_vbox.get_child_count() >= 2

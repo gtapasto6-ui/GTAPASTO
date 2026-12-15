@@ -4,6 +4,8 @@ var w: Node
 var out := ""
 
 func shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, n])
 

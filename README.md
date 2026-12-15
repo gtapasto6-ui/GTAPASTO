@@ -43,10 +43,11 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 # Validación estática de proyecto, GDScript, rutas res:// y geografía de Pasto
 python3 tools/validate_project.py
 
-# Pruebas en Godot 4.3+ (requiere binario godot en PATH)
-godot --path . --rendering-driver opengl3 -s res://tools/test_phase6.gd
-godot --path . --rendering-driver opengl3 -s res://tools/verify.gd -- /tmp/verify
-godot --path . --rendering-driver opengl3 -s res://tools/play_test.gd -- car /tmp/car
+# Pruebas en Godot 4.7.2-stable (GL Compatibility)
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/verify
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- car /tmp/car
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/bench 11 3 0 0
 ```
 
 ## Documentación

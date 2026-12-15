@@ -1,33 +1,34 @@
-# GTA PASTO — Seguimiento de Progreso (Fase 6)
+# GTA PASTO — Seguimiento de Progreso (Fase 6.1)
 
 Estados oficiales:
 - **Implementado**: código completo e integrado en la arquitectura.
-- **Validado estáticamente**: verificado por `tools/validate_project.py` (sintaxis, referencias `res://`, integración cruzada, GL Compatibility, contrato de guardado y geografía de Pasto).
-- **Validado en Godot**: ejecutado sin errores mediante scripts de prueba en binario de Godot 4 (`tools/test_phase6.gd`, `tools/verify.gd`).
-- **Probado en ejecución**: jugado y verificado manualmente en tiempo real con FPS medidos (`tools/bench.gd`).
-- **Exportado**: binario/APK compilado y probado en plataforma destino.
-- **Pendiente**: aún no iniciado o bloqueado por falta de herramienta en el entorno.
+- **Validado estáticamente**: verificado por `tools/validate_project.py`.
+- **Validado en Godot**: compilado y ejecutado con `EXIT=0` y 0 errores en **Godot 4.7.2-stable** (`--headless --rendering-method gl_compatibility`).
+- **Probado en ejecución**: verificado con interacción humana y ventana gráfica en tiempo real.
+- **Medido en hardware**: FPS, RAM y draw calls medidos en GPU/dispositivo real.
+- **Exportado**: binario/APK compilado y verificado en plataforma destino.
+- **Pendiente**: bloqueado o pendiente de hardware/herramienta.
 
-> **Transparencia del entorno (Fase 6):** No se encontró binario instalado ni portable de `godot` ni `blender` en este equipo Linux. Ningún sistema se marca como **Validado en Godot**, **Probado en ejecución** ni **Exportado** hasta ejecutarse en un entorno con Godot 4.3+.
+> **Entorno de validación Fase 6.1:** Ejecutado con **Godot Engine v4.7.2.stable.official.ed1daf0bf** (Linux x86_64, 2 vCPU, 9,6 GiB RAM, sin servidor gráfico `DISPLAY`). Todas las pruebas headless de compilación, lógica, física, interiores, IA, policía, vehículos, misiones y guardado pasaron con **0 errores**. Las pruebas visuales con ventana gráfica y FPS de GPU quedan pendientes de un equipo con pantalla/GPU.
 
-| # | Criterio / Sistema | Estado | Archivos Principales | Notas / Bloqueos |
+| # | Criterio / Sistema | Estado | Archivos Principales | Evidencia / Pendiente |
 |---|---|---|---|---|
-| 1 | Delimitación geográfica exclusiva de Pasto (SRTM + Galeras) | **Validado estáticamente** | `data/map.json`, `data/terrain.bin`, `data/horizon.bin` | 6,96 km² (38 barrios de Pasto) verificados; expansión a 48 km² pendiente de extractos OSM de Pasto. |
-| 2 | Streaming de sectores y escalado de anillos | **Validado estáticamente** | `scripts/sector_manager.gd`, `scripts/graphics_profiles.gd` | Anillos 1/2/2/3 según perfil gráfico + indexación de portales por sector. |
-| 3 | Ciudad con arquitectura local pastusa | **Validado estáticamente** | `scripts/city_builder.gd`, `scripts/city_roads.gd`, `scripts/landmarks.gd` | 6.817 edificaciones, Hospital Civil, Cementerio Central. Pendiente prueba visual en Godot. |
-| 4 | Interiores 3D accesibles (6 establecimientos) | **Validado estáticamente** | `scripts/interior_manager.gd`, `scripts/chase_camera.gd` | Cámara con `snap_to_target()`, atendedor 3D, letrero, salida verde y 6 menús de servicio. |
-| 5 | Personaje jugable, inventario y estadísticas | **Validado estáticamente** | `scripts/player.gd`, `scripts/player_stats.gd` | Sanitización defensiva de inventario y consumo real de curación/reparación. |
-| 6 | Conducción, vehículos locales y daños | **Validado estáticamente** | `scripts/car.gd`, `scripts/car_damage.gd`, `scripts/plane.gd` | Pendiente prueba de física en Godot 4. |
-| 7 | Tráfico autónomo y adaptación climática | **Validado estáticamente** | `scripts/traffic.gd`, `scripts/ai_director.gd` | Velocidad adaptada a lluvia/neblina y limpieza periódica de IDs liberados. |
-| 8 | Peatones, rutinas horarias y diálogo offline | **Validado estáticamente** | `scripts/pedestrian.gd`, `scripts/ai_director.gd`, `scripts/npc_dialogue.gd` | 100 % offline; pendiente verificación visual de comportamiento en Godot. |
-| 9 | Policía, búsqueda y reputación | **Validado estáticamente** | `scripts/wanted.gd`, `scripts/police_car.gd`, `scripts/reputation.gd` | Delitos presenciados impactan reputación del barrio actual. |
-| 10 | Pandillas territoriales (95 pandillas / 38 barrios) | **Validado estáticamente** | `scripts/gang_manager.gd`, `scripts/gang.gd`, `scripts/gang_member.gd` | Pendiente prueba en ejecución en Godot. |
-| 11 | Misiones narrativas de Pasto y trabajos | **Validado estáticamente** | `scripts/story_missions.gd`, `scripts/missions.gd` | 5 capítulos originales (`N`) + trabajos (`J`) con propina escalada por reputación. |
-| 12 | Economía, billetera y corresponsal bancario | **Validado estáticamente** | `scripts/wallet.gd`, `scripts/interior_manager.gd` | Depósitos/retiros, compras con descuento/recargo por reputación. |
-| 13 | Ciclo día/noche y clima dinámico | **Validado estáticamente** | `scripts/daynight.gd`, `scripts/weather.gd`, `shaders/*.gdshader` | 8 shaders compatibles con GL Compatibility verificados. |
-| 14 | Audio ambiental, lluvia procedural y radio | **Validado estáticamente** | `scripts/ambience.gd`, `scripts/radio.gd` | Lluvia, viento, truenos lejanos y atenuación -12 dB en interiores. |
-| 15 | Interfaz, menú de pausa y controles Android | **Validado estáticamente** | `scripts/hud.gd`, `scripts/pause_menu.gd`, `scripts/touch_controls.gd`, `scripts/gps.gd` | Conflicto `ESC`/pausa entre GPS y PauseMenu resuelto; soporte `InputEventScreenDrag` en cámara. |
-| 16 | Guardado y persistencia defensiva | **Validado estáticamente** | `scripts/save_system.gd`, `tools/test_phase6.gd` | Escritura atómica, respaldo `.bak`, rechazo de JSON corrupto/NaN/versiones inválidas y clamp a límites de Pasto. |
-| 17 | Rendimiento BAJO/MEDIO/ALTO/ULTRA | **Validado estáticamente** | `scripts/graphics_profiles.gd`, `tools/bench.gd` | Default `BAJO` en Android y `MEDIO` en PC. **Medición real de FPS pendiente** (requiere Godot 4 + GPU). |
-| 18 | Suite automatizada de pruebas y CI | **Validado estáticamente** | `tools/validate_project.py`, `tools/test_phase6.gd`, `.github/workflows/ci.yml` | Validador Python pasa con 0 errores; `tools/test_phase6.gd` listo para correr en Godot 4. |
-| 19 | Exportación Windows / Linux / Android | **Pendiente** | `docs/BUILD_AND_EXPORT.md` | Requiere Godot 4 + Export Templates + Android SDK/NDK en equipo de compilación. |
+| 1 | Delimitación geográfica exclusiva de Pasto (SRTM + Galeras) | **Validado en Godot** | `data/map.json`, `data/terrain.bin`, `data/horizon.bin` | 6,96 km² (38 barrios de Pasto) cargados y verificados en Godot 4.7.2. Expansión a 48 km² en Fase 7. |
+| 2 | Streaming de sectores y escalado de anillos | **Validado en Godot** | `scripts/sector_manager.gd`, `scripts/graphics_profiles.gd` | Validado en `test_phase6.gd` (anillos 1/2/2/3). |
+| 3 | Ciudad con arquitectura local pastusa | **Validado en Godot** | `scripts/city_builder.gd`, `scripts/city_roads.gd`, `scripts/landmarks.gd` | 6.817 edificios y 2.857 MeshInstances construidos sin errores en Godot 4.7.2. Pendiente revisión visual GPU. |
+| 4 | Interiores 3D accesibles (6 establecimientos) | **Validado en Godot** | `scripts/interior_manager.gd`, `scripts/chase_camera.gd` | Los 6 interiores (`tienda`, `restaurant`, `pharmacy`, `hospital`, `bank`, `workshop`) verificados con 10 colisiones, luz, menú y salida en `test_phase6.gd`. |
+| 5 | Personaje jugable, inventario y estadísticas | **Validado en Godot** | `scripts/player.gd`, `scripts/player_stats.gd` | Compra y consumo de ítems curativos validados en `test_phase6.gd`. |
+| 6 | Conducción, vehículos locales y daños | **Validado en Godot** | `scripts/car.gd`, `scripts/car_damage.gd`, `scripts/plane.gd` | `play_test.gd car` (`taxi_spark`, choques, humo, fuego, explosión): `EXIT=0`. |
+| 7 | Tráfico autónomo y adaptación climática | **Validado en Godot** | `scripts/traffic.gd`, `scripts/ai_director.gd` | Adaptación de velocidad en lluvia intensa verificada en `test_phase6.gd`. |
+| 8 | Peatones, rutinas horarias y diálogo offline | **Validado en Godot** | `scripts/pedestrian.gd`, `scripts/ai_director.gd`, `scripts/npc_dialogue.gd` | Validados en `test_phase6.gd` y `verify.gd` con 0 errores. |
+| 9 | Policía, búsqueda y reputación | **Validado en Godot** | `scripts/wanted.gd`, `scripts/police_car.gd`, `scripts/reputation.gd` | `play_test.gd police`: nivel 5, 2 policías activos, 2 patrullas, persecución y arresto (`EXIT=0`). |
+| 10 | Pandillas territoriales (95 pandillas / 38 barrios) | **Validado en Godot** | `scripts/gang_manager.gd`, `scripts/gang.gd`, `scripts/gang_member.gd` | `verify.gd`: 95 pandillas / 421 integrantes en 38 barrios (`sin_pandilla=[]`, `EXIT=0`). |
+| 11 | Misiones narrativas de Pasto y trabajos | **Validado en Godot** | `scripts/story_missions.gd`, `scripts/missions.gd` | `play_test.gd mission` (taxi completo con propina) y `test_phase6.gd`: `EXIT=0`. |
+| 12 | Economía, billetera y corresponsal bancario | **Validado en Godot** | `scripts/wallet.gd`, `scripts/interior_manager.gd` | Compras, pagos de misiones y descuentos por reputación validados en Godot 4.7.2. |
+| 13 | Ciclo día/noche y clima dinámico | **Validado en Godot** | `scripts/daynight.gd`, `scripts/weather.gd`, `shaders/*.gdshader` | Compilación y cambios de clima validados en Godot 4.7.2; revisión visual GPU pendiente. |
+| 14 | Audio ambiental, lluvia procedural y radio | **Validado en Godot** | `scripts/ambience.gd`, `scripts/radio.gd` | Inicialización y mezcla procedural sin errores en Godot 4.7.2; escucha humana pendiente. |
+| 15 | Interfaz, menú de pausa y controles Android | **Validado en Godot** | `scripts/hud.gd`, `scripts/pause_menu.gd`, `scripts/touch_controls.gd`, `scripts/gps.gd` | `PauseMenu`, `TouchControls` y `GPS` validados en `test_phase6.gd`; prueba visual/táctil real pendiente. |
+| 16 | Guardado y persistencia defensiva | **Validado en Godot** | `scripts/save_system.gd`, `tools/test_phase6.gd` | Guardado, restauración y rechazo de JSON vacío/versión inválida/NaN verificados en Godot 4.7.2. |
+| 17 | Rendimiento BAJO/MEDIO/ALTO/ULTRA | **Validado en Godot** | `scripts/graphics_profiles.gd`, `tools/bench.gd` | CPU headless perfil `BAJO`: ~6,83 ms/frame, RAM estática ~944 MB, carga 30,2 s. **FPS en GPU real pendientes.** |
+| 18 | Suite automatizada de pruebas y CI | **Validado en Godot** | `tools/validate_project.py`, `tools/test_phase6.gd`, `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd` | 5/5 suites en Godot 4.7.2 + validador Python aprobados con 0 errores. |
+| 19 | Exportación Windows / Linux / Android | **Pendiente** | `docs/BUILD_AND_EXPORT.md` | Sin `export_presets.cfg`, sin Export Templates ni Android SDK/JDK instalados. |

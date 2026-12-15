@@ -55,7 +55,18 @@
   - Limpieza periódica de IDs liberados en `AIDirector`.
   - Soporte táctil de cámara (`InputEventScreenDrag`) en `ChaseCam` y perfil inicial `BAJO` en Android.
 - [x] Suite de integración para Godot 4 (`tools/test_phase6.gd`) y ampliación de `tools/validate_project.py`.
-- [ ] Ejecución de `tools/test_phase6.gd`, `tools/verify.gd` y `tools/bench.gd` en entorno con Godot 4.3+ (pendiente por ausencia de binario de Godot en el host actual).
+### Fase 6.1 — Configuración de Godot 4.7.2-stable y Validación Real (Completada en headless)
+- [x] Instalación externa verificada (SHA-512) de **Godot 4.7.2-stable** en `~/Applications/Godot/`.
+- [x] Corrección de 13 errores reales de inferencia estricta de tipos en GDScript 4.7 (`wanted.gd`, `missions.gd`, `player_stats.gd`, `npc_dialogue.gd`, `interior_manager.gd`, `story_missions.gd`, `pause_menu.gd`, `test_phase6.gd`).
+- [x] Corrección de bloqueo real en modo `headless` en `gps.gd` (`await RenderingServer.frame_post_draw` en `_bake_map()`).
+- [x] Corrección de error real de formato en tiempo de ejecución en `interior_manager.gd:401` (`100%% vida`).
+- [x] Ejecución real en Godot 4.7.2 (`--headless --rendering-method gl_compatibility`) con **0 errores** de:
+  - Importación completa del editor (`--editor --quit`)
+  - `tools/test_phase6.gd` (27/27 PASS)
+  - `tools/verify.gd` (95 pandillas / 421 integrantes / 38 barrios)
+  - `tools/play_test.gd` (`car`, `police`, `mission`)
+  - `tools/bench.gd` perfil `BAJO` (simulación CPU ~6,83 ms/frame, RAM estática ~944 MB, carga 30,2 s)
+- [ ] Prueba visual interactiva con ventana gráfica y medición de FPS con GPU real (pendiente de host con `DISPLAY`/GPU).
 
 ### Fase 7 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
 - Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
