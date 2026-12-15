@@ -4,7 +4,7 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 
 ## Características Principales
 
-- **Mapa real de Pasto:** Basado en OpenStreetMap y relieve real SRTM (`N01W078`), con más de 6.800 edificaciones, 501 vías, 38 barrios reales, lugares emblemáticos (Hospital Civil, Cementerio Central, parques, canchas, iglesias) y el horizonte del Volcán Galeras.
+- **Mapa real de Pasto (48,000 km²):** Basado en OpenStreetMap, Geoportal Oficial de Pasto y relieve real SRTM (`N01W078`), con **31.260 edificios reales**, **5.371 vías**, **451 barrios oficiales**, **958 POIs** y **663 sectores de 250×250 m** (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo / Universidad de Nariño, Terminal de Transportes, Nueva Aranda y horizonte del Volcán Galeras).
 - **Arquitectura modular de mundo abierto:** Partición espacial por sectores (`SectorManager`), interiores 3D accesibles instanciados bajo demanda (`InteriorManager`), persistencia completa (`SaveSystem`) y estadísticas/inventario (`PlayerStats`).
 - **Vehículos y transporte local:** Taxi Spark, Kia Picanto, Mazda Demio, Kia Sportage, Toyota Prius, Chevrolet Onix, motocicleta, buses y avioneta jugable en la Avenida Aranda, con sistema de daños y deformación real (`CarDamage`).
 - **Inteligencia Artificial urbana:** Peatones con rutinas horarias y reacción climática (`AIDirector`), 95 pandillas territoriales distribuidas en los 38 barrios (`GangManager`), reputación comunitaria (`ReputationSystem`), diálogo pastuso contextual offline (`NPCDialogue`), policía con búsqueda de 1 a 5 estrellas y patrullas A* (`Wanted`).
@@ -40,10 +40,12 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 ## Validación y Pruebas
 
 ```bash
-# Validación estática de proyecto, GDScript, rutas res:// y geografía de Pasto
+# Validación estática y cartográfica (48 km²)
+python3 tools/validate_cartography.py
 python3 tools/validate_project.py
 
 # Pruebas en Godot 4.7.2-stable (GL Compatibility)
+godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_pasto_48km2.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_streaming.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/verify

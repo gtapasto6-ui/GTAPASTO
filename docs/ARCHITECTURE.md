@@ -49,7 +49,7 @@ Main (scripts/world.gd)
 ## World Streaming y Caché Persistente (Fase 6.3)
 
 - **Cuadrícula unificada:** `250 m × 250 m` (`CityBuilder.CHUNK == SectorManager.SECTOR_SIZE == 250.0`).
-- **Dataset actual auditado:** Envolvente geográfica de `1.441,8 m × 2.174,0 m` = **`3,135 km²`** (53 sectores de 250×250 m con edificios; 6.817 edificios únicos asignados determinísticamente por centroide).
+- **Dataset actual auditado (Fase 7):** Polígono continuo de **`48,000 km²`** (`7.660,4 m E-O × 7.771,1 m N-S`, envolvente `59,530 km²`), **663 sectores** de 250×250 m con edificios, **31.260 edificios únicos**, **5.371 vías**, **451 barrios oficiales**, **958 POIs** y terreno SRTM `1000×1013` (`CELL=8,0 m`).
 - **Streaming progresivo:** Arranque inicial carga únicamente el anillo `3×3` alrededor del jugador (`9` sectores); el resto se construye por cola de prioridad con presupuesto por frame (`frame_budget_ms = 6/8/10/14 ms` según perfil `BAJO..ULTRA`) e histéresis (`unload_ring = active_ring + 1`).
 - **Protección (Pinning):** Nunca se descargan el sector del jugador, interiores ocupados ni sectores objetivo de misiones/trabajos activos.
 - **Caché persistente (`scripts/world_cache.gd`):** Almacena mallas, LOD lejano, colisiones y letreros en `user://pasto_world_cache/sec_<x>_<z>.psec` con cabecera mágica `PSEC`, `GENERATOR_VERSION`, huella SHA-256 del dataset (`data_hash`), escritura atómica `.tmp` y recuperación automática ante archivos corruptos.

@@ -34,8 +34,8 @@
 - **Evolución de carga y RAM:**
   - Fase 6.1 (monolítico): carga `30.156 ms`, RAM estática `944 MB`.
   - Fase 6.2 (optimización CPU/CityBuilder): carga `15.508 ms`, RAM estática `936–944 MB`.
-  - Fase 6.3 (streaming 250×250 m + `WorldCache`): carga **`11.240 ms` frío / `7.959 ms` caliente** (`8.195 ms` en `bench.gd`, **-72,8 %** vs. Fase 6.1), RAM estática **`678,3 MB`** en spawn (`709–799 MB` atravesando 3 sectores lejanos).
-  - Costo por sector urbano (162 edificios): **`287,7 ms` frío → `38,5 ms` caliente (7,5×)**; descarga: **`0,02 ms`**.
+  - Fase 6.3 (3,135 km², streaming 250×250 m + `WorldCache`): carga `11.240 ms` frío / `7.959 ms` caliente (`8.195 ms` en `bench.gd`), RAM `678,3–799 MB`.
+  - Fase 7 (**48,000 km²**, 31.260 edificios, 5.371 vías, 451 barrios, SRTM `1000×1013`): carga `31.209 ms` en `bench.gd`, RAM estática **`1.107–1.178 MB`** (estable al recorrer toda la ciudad), `3.112 MeshInstances`, sector urbano `71,7 ms` frío → `11,6 ms` caliente (`6,2×`), descarga `0,03 ms`.
 - **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), los FPS finales con renderizado real deben medirse en un equipo con GPU y sesión gráfica activa.
 
 ## Exportación por Línea de Comandos (CI / Local)

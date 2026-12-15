@@ -87,6 +87,11 @@
 - [x] Métricas reales en Godot 4.7.2: arranque **`30,2 s` → `11,24 s` frío / `7,96 s` caliente** (`8,20 s` en `bench.gd`), RAM estática **`944 MB` → `678,3 MB`** en spawn (`709–799 MB` en recorrido multi-sector).
 - [x] Regresión completa **7/7 suites en Godot 4.7.2** con **0 errores**.
 
-### Fase 7 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
-- Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
-- Presets de exportación reproducibles para Windows, Linux y Android (`docs/BUILD_AND_EXPORT.md`) y pruebas de rendimiento con `tools/bench.gd` en hardware real con GPU.
+### Fase 7 — Expansión Geográfica Real a 48,000 km² de Pasto (Completada en headless)
+- [x] Polígono continuo de **48,000 km²** (`7.660,4 m E-O × 7.771,1 m N-S`, envolvente `59,530 km²`) centrado en Plaza de Nariño (`1.21361° N, -77.28111° W`).
+- [x] Integración reproducible (`tools/expand_pasto_48km2.py`, 100 % Python stdlib) de:
+  - Geoportal Oficial de Pasto (MapServer Layer 1): **451 barrios oficiales** (38 base + 413 nuevos).
+  - OpenStreetMap (`overpass.osm.lat`): **5.371 vías**, **31.260 edificios reales** en **663 sectores (250×250 m)**, **958 POIs**, **511 áreas/parques/canchas** y **26 ríos/líneas**.
+  - SRTM GL1 30 m (`tools/N01W078.hgt.gz`): terreno `1000×1013` (`CELL=8,0 m`, cabecera `TERR`, 0 NaN).
+- [x] Validación cartográfica (`tools/validate_cartography.py`) + recorrido real (`tools/test_pasto_48km2.gd`: Plaza de Nariño/Centro, Pandiaco, Torobajo/Udenar, Terminal de Transportes, Nueva Aranda — **10/10 PASS**, 76 sectores descargados) + regresión completa **8/8 suites en Godot 4.7.2** con **0 errores**.
+- [ ] Validación visual interactiva en sesión de escritorio con GPU (`amdgpu`) y presets de exportación Windows/Linux/Android.
