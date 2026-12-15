@@ -1,0 +1,50 @@
+# GTA PASTO — Hoja de Ruta Técnica
+
+> **Identidad innegociable:** Todo el mundo jugable, geografía, arquitectura, cultura, economía, narrativa y expansión pertenecen **exclusivamente a San Juan de Pasto, Nariño, Colombia** (Valle de Atriz y vista del Volcán Galeras).
+
+## Estado Base Auditado (v31)
+
+- **Motor:** Godot 4 (`GL Compatibility`), `project.godot` con `config/features=["4.7", "GL Compatibility"]`.
+- **Geografía actual:** `data/map.json` centrado en Plaza de Nariño (`1.21361° N, -77.28111° W`), cubriendo actualmente ~6,96 km² del norte de Pasto:
+  - 6.817 edificios, 501 vías, 38 barrios reales, 93 puntos de interés (colegios, iglesias, parques, canchas, Hospital Civil, Cementerio Central, EPMSC, estaciones de policía), 103 áreas, 327 manzanas.
+  - Terreno real SRTM (`data/terrain.bin` desde `tools/N01W078.hgt.gz`) y horizonte del Volcán Galeras y Cerro Morasurco (`data/horizon.bin`, `data/horizon.png`).
+- **Sistemas operativos:** Construcción procedural de ciudad (`city_builder.gd`, `city_roads.gd`, `landmarks.gd`, `props_builder.gd`), vehículos con daño real (`car.gd`, `car_damage.gd`), tráfico con conductores (`traffic.gd`), avioneta (`plane.gd`), peatones con combate (`pedestrian.gd`), 95 pandillas (`gang_manager.gd`), policía y estrellas (`wanted.gd`, `police_car.gd`), trabajos cortos (`missions.gd`), GPS y mapa (`gps.gd`, `map_view.gd`), ciclo día/noche (`daynight.gd`), clima dinámico (`weather.gd`), perfiles gráficos BAJO/MEDIO/ALTO/ULTRA (`graphics_profiles.gd`), radio pastusa (`radio.gd`).
+
+---
+
+## Fases de Desarrollo
+
+### Fase 1 — Infraestructura del Repositorio, Validación y Gobernanza
+- [x] Rama protegida `agy/pasto-complete-development` (sin modificar `main`).
+- [x] `.gitignore` profesional para Godot 4 y retiro seguro de `.godot/` del índice Git sin destruir archivos locales ni `.import`.
+- [x] Documentación estructurada: `README.md`, `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/ARCHITECTURE.md`, `docs/LICENSES.md`.
+- [x] Validador automatizado (`tools/validate_project.py`) y pipeline CI (`.github/workflows/ci.yml`).
+
+### Fase 2 — Persistencia, Streaming de Sectores (48 km²) y Estadísticas
+- **SectorManager (`scripts/sector_manager.gd`)**: Partición espacial en cuadrícula de sectores sobre el territorio de Pasto (escalable hasta 48 km²), anillos de activación/precarga/descarga, telemetría de sectores activos y registro de barrios descubiertos.
+- **SaveSystem (`scripts/save_system.gd`)**: Guardado y carga persistente en `user://pasto_save.json` (posición, salud, billetera, inventario, estadísticas, reputación, misiones, vehículo, hora, clima, barrios descubiertos). Atajos `F5`/`F6` e integración con menú de pausa.
+- **PlayerStats (`scripts/player_stats.gd`)**: Estadísticas de progreso, economía, inventario consumible pastuso (Empanada Pastusa, Hervido, Café Nariñense, Botiquín, Kit de Reparación) y seguimiento de descubrimiento de barrios.
+
+### Fase 3 — Sistema Escalable de Interiores Accesibles
+- **InteriorManager (`scripts/interior_manager.gd`)**: Interiores 3D instanciados y reutilizables bajo demanda (sin sobrecargar memoria) con colisiones, iluminación interior, mobiliario, NPC de atención y transición suave con `[E]`:
+  - Tienda de Barrio Pastusa.
+  - Restaurante Típico (cuy, hornado, hervido).
+  - Droguería / Farmacia.
+  - Hospital Civil (recepción / atención rápida).
+  - Corresponsal Bancario (depósitos y retiros entre efectivo y banco).
+  - Taller Mecánico (reparación completa y mantenimiento).
+
+### Fase 4 — Inteligencia Artificial Urbana, Reputación y Diálogo Contextual
+- **AIDirector (`scripts/ai_director.gd`)**: Rutinas urbanas por hora del día (mañana laboral, mediodía comercial, tarde escolar/parques, noche tranquila) y reacción al clima (lluvia acelera peatones hacia refugios y reduce velocidad segura del tráfico).
+- **ReputationSystem (`scripts/reputation.gd`)**: Reputación por barrio, relación con ciudadanos, policía y pandillas locales, con impacto en precios, propinas, saludos y hostilidad.
+- **NPCDialogue (`scripts/npc_dialogue.gd`)**: Motor modular de conversaciones contextuales en español pastuso (100 % funcional sin conexión) con memoria reciente de eventos y adaptador opcional desactivado por defecto para IA generativa local.
+
+### Fase 5 — Narrativa Original Pastusa, Audio de Lluvia y UX Multiplataforma
+- **StoryMissions (`scripts/story_missions.gd`)**: Cadena de misiones narrativas originales ambientadas en Pasto (Nueva Aranda, Hospital Civil, Avenida Aranda, Valle de Atriz), complementando los trabajos repetibles (`missions.gd`).
+- **Audio Ambiental Mejorado (`scripts/ambience.gd`)**: Síntesis procedural de lluvia (ligera a intensa), viento andino, truenos lejanos y atenuación acústica en interiores (resolviendo el pendiente de v31).
+- **Menú de Pausa y Configuración (`scripts/pause_menu.gd`)**: Menú completo en `ESC` con reanudar, guardar/cargar, selector de perfiles gráficos, mezcla de audio, inventario consumible, estadísticas y misiones.
+- **Controles Táctiles Android (`scripts/touch_controls.gd`)**: Interfaz táctil adaptativa para Android/pantallas táctiles (joystick virtual + botones contextuales a pie y conduciendo).
+
+### Fase 6 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
+- Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
+- Presets de exportación reproducibles para Windows, Linux y Android (`docs/BUILD_AND_EXPORT.md`) y pruebas de rendimiento con `tools/bench.gd` en hardware real con GPU.

@@ -1,0 +1,54 @@
+# Arquitectura Técnica — GTA PASTO
+
+## Visión General
+
+GTA PASTO es un videojuego de mundo abierto construido en **Godot 4** (`GL Compatibility`) con arquitectura modular basada en nodos instanciados desde `main.tscn` (`scripts/world.gd`).
+
+```
+Main (scripts/world.gd)
+├── TerrainBuilder (terrain_builder.gd + Ground + Horizon / Volcán Galeras)
+├── CityBuilder (city_builder.gd + city_roads.gd + landmarks.gd)
+├── PropsBuilder (props_builder.gd)
+├── SectorManager (sector_manager.gd)        # Partición espacial 48 km² y descubrimiento
+├── InteriorManager (interior_manager.gd)    # Interiores 3D instanciados bajo demanda
+├── PlayerChar (player.gd) + PlayerStats (player_stats.gd)
+├── PlayerCar (car.gd + car_damage.gd + rider.gd)
+├── PlayerPlane (plane.gd)
+├── ChaseCam (chase_camera.gd)
+├── Traffic[] (traffic.gd) & Pedestrian[] (pedestrian.gd)
+├── GangManager (gang_manager.gd + gang.gd + gang_member.gd)
+├── Wanted (wanted.gd + police_car.gd + gunfire.gd)
+├── AIDirector (ai_director.gd)              # Rutinas horarias y respuesta al clima
+├── ReputationSystem (reputation.gd)         # Reputación por barrio y facciones
+├── NPCDialogue (npc_dialogue.gd)            # Diálogo contextual offline + hook IA opcional
+├── Missions (missions.gd) + StoryMissions (story_missions.gd)
+├── SaveSystem (save_system.gd)              # Persistencia JSON (user://pasto_save.json)
+├── GPS (gps.gd + gps_overlay.gd + map_baker.gd + map_view.gd)
+├── DayNight (daynight.gd + street_lamps.gd)
+├── WeatherSystem (weather.gd)
+├── Ambience (ambience.gd) + Radio (radio.gd)
+└── UI
+    ├── Hud (hud.gd + money_hud.gd + wanted_hud.gd)
+    ├── PauseMenu (pause_menu.gd)            # Pausa, ajustes, inventario, estadísticas
+    └── TouchControls (touch_controls.gd)    # Controles táctiles adaptativos Android
+```
+
+## Sistema de Coordenadas Geográficas
+
+- **Origen local `(0, 0)`:** Plaza de Nariño, Pasto (`1.21361° N, -77.28111° W`).
+- **Ejes:** `+X` = Este, `-Z` = Norte, `+Y` = Elevación relativa al centro del mapa (Pasto real ~2.530 m s. n. m.).
+- **Terreno:** Cuadrícula SRTM `data/terrain.bin` (`cell = 3.0 m`) generada desde `tools/N01W078.hgt.gz` mediante `tools/build_terrain.py`.
+- **Horizonte:** Volcán Galeras (`1.22111° N, -77.35917° W`, 4.276 m s. n. m.) y cerros circundantes del Valle de Atriz en `data/horizon.bin` + `shaders/horizon.gdshader`.
+
+## Renderizado y Multiplataforma
+
+- **Renderizador principal:** `gl_compatibility` (compatible con PC Windows, Linux y Android).
+- **Restricciones respetadas:** Sin SSAO, SSR, SDFGI ni Glow dependientes de Forward+; la oclusión ambiental se calcula en shaders y sombras direccionales, y la humedad usa los parámetros globales `wetness` y `rain_amount`.
+- **Perfiles gráficos (`GraphicsProfiles`):** `BAJO`, `MEDIO`, `ALTO`, `ULTRA` ajustan atlas de sombras, cascadas, MSAA, anisotrópico, LOD de mallas, distancia de ciudad, densidad de árboles, farolas activas y partículas de lluvia.
+
+## Pipeline de Datos y Validación
+
+- `tools/convert_osm.py`: Convierte extractos OpenStreetMap de Pasto a `data/map_raw.json`.
+- `tools/build_terrain.py`: Aplica elevación SRTM y genera `data/terrain.bin`, `data/splat.png` y `data/map.json`.
+- `tools/validate_project.py`: Valida sintaxis GDScript, referencias `res://`, coherencia geográfica de Pasto, configuración de `project.godot` y shaders.
+- `tools/verify.gd`, `tools/play_test.gd`, `tools/bench.gd`: Pruebas automatizadas y benchmark ejecutables en Godot 4.

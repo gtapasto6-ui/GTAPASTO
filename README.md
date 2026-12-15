@@ -1,2 +1,58 @@
-"# GTAPASTO" 
-# GTAPASTO
+# GTA PASTO
+
+Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Nariño, Colombia** (Valle de Atriz y Volcán Galeras), desarrollado en **Godot 4** (`GL Compatibility`) para Windows, Linux y Android.
+
+## Características Principales
+
+- **Mapa real de Pasto:** Basado en OpenStreetMap y relieve real SRTM (`N01W078`), con más de 6.800 edificaciones, 501 vías, 38 barrios reales, lugares emblemáticos (Hospital Civil, Cementerio Central, parques, canchas, iglesias) y el horizonte del Volcán Galeras.
+- **Arquitectura modular de mundo abierto:** Partición espacial por sectores (`SectorManager`), interiores 3D accesibles instanciados bajo demanda (`InteriorManager`), persistencia completa (`SaveSystem`) y estadísticas/inventario (`PlayerStats`).
+- **Vehículos y transporte local:** Taxi Spark, Kia Picanto, Mazda Demio, Kia Sportage, Toyota Prius, Chevrolet Onix, motocicleta, buses y avioneta jugable en la Avenida Aranda, con sistema de daños y deformación real (`CarDamage`).
+- **Inteligencia Artificial urbana:** Peatones con rutinas horarias y reacción climática (`AIDirector`), 95 pandillas territoriales distribuidas en los 38 barrios (`GangManager`), reputación comunitaria (`ReputationSystem`), diálogo pastuso contextual offline (`NPCDialogue`), policía con búsqueda de 1 a 5 estrellas y patrullas A* (`Wanted`).
+- **Misiones y economía:** Trabajos dinámicos (taxi, domicilios en moto, encargos), misiones narrativas originales de Pasto (`StoryMissions`), billetera (efectivo/banco), corresponsal bancario, tiendas, restaurantes, droguería y taller.
+- **Atmósfera y gráficos escalables:** Ciclo día/noche, clima pastuso dinámico (nublado, lluvia ligera/intensa, niebla, charcos), audio ambiental procedural con lluvia/viento/truenos, perfiles gráficos `BAJO / MEDIO / ALTO / ULTRA` (`F9`), menú de pausa (`ESC`) y controles táctiles para Android.
+
+## Requisitos y Ejecución
+
+1. Instala **Godot 4.3+** (Standard Edition).
+2. Abre Godot → **Importar** → selecciona `project.godot`.
+3. Espera la primera importación de recursos y presiona **F5** para jugar.
+
+## Controles Principales (PC)
+
+| Tecla | Acción |
+|---|---|
+| `W A S D` / Flechas | Moverse / Conducir |
+| `Shift` | Correr / Potencia avioneta |
+| `Espacio` | Saltar / Freno de mano |
+| `E` | Subir/bajar de vehículo / Entrar o salir de interiores / Interactuar |
+| `Clic Izq / Clic Der / F` | Golpear / Guardia / Burlarse |
+| `J` | Iniciar o cancelar trabajo (Taxi / Domicilio / Encargo) |
+| `N` | Iniciar / avanzar misión de historia de Pasto |
+| `M` / `X` / `G` | Mapa completo / Quitar destino GPS / Guía 3D |
+| `V` / `R` / `H` | Cambiar vehículo / Reparar-reubicar / Pito |
+| `P` / `I` | Ir a la avioneta / Invertir cabeceo |
+| `Q` / `Z` | Radio pastusa / Siguiente tema |
+| `T` / `C` / `F9` | Cambiar hora / Cambiar clima / Cambiar perfil gráfico |
+| `F5` / `F6` | Guardado rápido / Carga rápida |
+| `ESC` | Menú de pausa, configuración, inventario y estadísticas |
+| `F1` | Mostrar/ocultar ayuda en pantalla |
+
+## Validación y Pruebas
+
+```bash
+# Validación estática de proyecto, GDScript, rutas res:// y geografía de Pasto
+python3 tools/validate_project.py
+
+# Pruebas en Godot 4 (requiere binario godot en PATH)
+godot --path . --rendering-driver opengl3 -s res://tools/verify.gd -- /tmp/verify
+godot --path . --rendering-driver opengl3 -s res://tools/play_test.gd -- car /tmp/car
+```
+
+## Documentación
+
+- [Hoja de Ruta Técnica](docs/ROADMAP.md)
+- [Seguimiento de Progreso](docs/PROGRESS.md)
+- [Arquitectura Técnica](docs/ARCHITECTURE.md)
+- [Compilación y Exportación Multiplataforma](docs/BUILD_AND_EXPORT.md)
+- [Licencias y Créditos](docs/LICENSES.md)
+- [Historial de Versiones](LEEME.txt)

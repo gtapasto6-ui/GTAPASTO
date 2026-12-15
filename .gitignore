@@ -1,0 +1,30 @@
+# Godot 4+ caches and generated artifacts
+.godot/
+
+# Godot-specific ignores
+*.translation
+export_presets.cfg
+
+# Mono / C# (if ever enabled)
+.mono/
+data_*/
+mono_crash.*.json
+
+# System / OS files
+.DS_Store
+Thumbs.db
+*~
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Temporary test outputs and screenshots
+*.log
+tmp/
+.tmp/
+screenshots/
+test_out/
