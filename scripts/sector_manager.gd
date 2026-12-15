@@ -12,6 +12,7 @@ const ACTIVE_RING := 2       # radio de sectores activos (5x5 = 1,25 km x 1,25 k
 const PRELOAD_RING := 3      # radio de precarga logica
 
 var w: Node
+var active_ring := ACTIVE_RING
 var current_sector := Vector2i(999999, 999999)
 var current_barrio := ""
 var active_sectors: Dictionary = {}      # Vector2i -> true
@@ -101,11 +102,26 @@ func _process(delta: float) -> void:
 		_rebuild_active_ring(sec)
 		sector_changed.emit(sec, barrio)
 
+func set_active_ring(r: int) -> void:
+	active_ring = clampi(r, 1, PRELOAD_RING)
+	if current_sector.x != 999999:
+		_rebuild_active_ring(current_sector)
+
 func _rebuild_active_ring(center: Vector2i) -> void:
 	active_sectors.clear()
-	for dx in range(-ACTIVE_RING, ACTIVE_RING + 1):
-		for dy in range(-ACTIVE_RING, ACTIVE_RING + 1):
+	for dx in range(-active_ring, active_ring + 1):
+		for dy in range(-active_ring, active_ring + 1):
 			active_sectors[Vector2i(center.x + dx, center.y + dy)] = true
+
+func telemetry() -> Dictionary:
+	return {
+		"sector": current_sector,
+		"barrio": current_barrio,
+		"active_sectors": active_sectors.size(),
+		"active_ring": active_ring,
+		"discovered": discovered_barrios.size(),
+		"total_barrios": barrios_data.size(),
+	}
 
 func discovered_count() -> int:
 	return discovered_barrios.size()

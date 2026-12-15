@@ -17,10 +17,10 @@ static var level := -1
 
 static func saved_level() -> int:
 	if level < 0:
-		level = 1
+		level = 0 if OS.has_feature("android") else 1
 		var cf := ConfigFile.new()
 		if cf.load(CFG) == OK:
-			level = clampi(int(cf.get_value("graficos", "perfil", 1)), 0, 3)
+			level = clampi(int(cf.get_value("graficos", "perfil", level)), 0, 3)
 	return level
 
 static func far_for(lv: int) -> float:
@@ -59,3 +59,6 @@ static func apply(w: Node, lv: int) -> void:
 		for mm in w.props.tree_mms:
 			var m := (mm as MultiMeshInstance3D).multimesh
 			m.visible_instance_count = int(m.instance_count * float(p["trees"]))
+	if "sectors" in w and w.sectors != null:
+		var rings := [1, 2, 2, 3]
+		w.sectors.set_active_ring(rings[level])

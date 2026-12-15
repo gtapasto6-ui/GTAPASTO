@@ -70,10 +70,12 @@ func _build_ui() -> void:
 	_root.add_child(acts)
 
 	acts.add_child(_make_action_btn("E  Usar", "use", Vector2(125, 10), Vector2(105, 52), Color(0.18, 0.56, 0.30, 0.72)))
+	acts.add_child(_make_action_btn("Pito", "horn", Vector2(10, 10), Vector2(105, 52), Color(0.45, 0.45, 0.55, 0.72)))
 	acts.add_child(_make_action_btn("Saltar", "jump", Vector2(125, 72), Vector2(105, 52), Color(0.20, 0.42, 0.72, 0.72)))
 	acts.add_child(_make_action_btn("Correr", "run", Vector2(10, 72), Vector2(105, 52), Color(0.75, 0.48, 0.12, 0.72)))
 	acts.add_child(_make_action_btn("Trabajo", "jobs", Vector2(10, 134), Vector2(105, 48), bg))
 	acts.add_child(_make_action_btn("Mapa", "map", Vector2(125, 134), Vector2(105, 48), bg))
+	acts.add_child(_make_action_btn("Historia", "story", Vector2(10, 190), Vector2(220, 44), Color(0.18, 0.46, 0.70, 0.72)))
 
 	# Boton de pausa (arriba izquierda)
 	var b_pause := Button.new()

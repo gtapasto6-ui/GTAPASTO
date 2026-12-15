@@ -133,12 +133,17 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	if typeof(d.get("inventory")) == TYPE_DICTIONARY:
-		inventory = (d["inventory"] as Dictionary).duplicate()
-	dist_walked = float(d.get("dist_walked", 0.0))
-	dist_driven = float(d.get("dist_driven", 0.0))
-	dist_flown = float(d.get("dist_flown", 0.0))
-	interiors_entered = int(d.get("interiors_entered", 0))
-	arrests = int(d.get("arrests", 0))
-	times_wasted = int(d.get("times_wasted", 0))
-	total_spent = int(d.get("total_spent", 0))
+		var clean_inv: Dictionary = {}
+		for k in (d["inventory"] as Dictionary).keys():
+			var ks := String(k)
+			if ITEMS.has(ks):
+				clean_inv[ks] = clampi(int((d["inventory"] as Dictionary)[k]), 0, 99)
+		inventory = clean_inv
+	dist_walked = maxf(float(d.get("dist_walked", 0.0)), 0.0)
+	dist_driven = maxf(float(d.get("dist_driven", 0.0)), 0.0)
+	dist_flown = maxf(float(d.get("dist_flown", 0.0)), 0.0)
+	interiors_entered = maxi(int(d.get("interiors_entered", 0)), 0)
+	arrests = maxi(int(d.get("arrests", 0)), 0)
+	times_wasted = maxi(int(d.get("times_wasted", 0)), 0)
+	total_spent = maxi(int(d.get("total_spent", 0)), 0)
 	inventory_changed.emit()
