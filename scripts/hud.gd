@@ -156,7 +156,7 @@ func setup(world: Node) -> void:
 	lbl_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lbl_help = _label(14)
 	lbl_help.position = Vector2(20, 14)
-	lbl_help.text = "WASD mover | Shift correr | Espacio saltar / freno de mano | E subir-bajar del carro | H pito\nT cambiar momento del dia | R reubicar carro | V cambiar vehiculo | C cambia el clima | F9 graficos (bajo/medio/alto/ultra) | F2-F3 estaciones de las fotos | F4 visitar lugares | F1 ocultar ayuda\nM mapa grande (clic = marcar destino) | X quitar destino | G guia 3D en la calle\nQ radio (cambia de emisora) | Z siguiente tema\nClic izq golpear | Clic der guardia | F burlarse | Si caes, te llevan al Hospital Civil\nJ buscar trabajo (taxi / domicilio en moto / encargo)  |  Si la policía te ve cometer un delito te buscan (estrellas): pierdelos o te arrestan\nAVIONETA (E junto a ella; P = ir hasta ella): Shift/Ctrl potencia | W/S nariz | A/D girar | Espacio freno | I invertir W/S | R volver a la pista"
+	lbl_help.text = "WASD mover | Shift correr | Espacio saltar / freno de mano | E subir-bajar / entrar a locales | H pito\nT cambiar momento del dia | R reubicar carro | V cambiar vehiculo | C clima | F9 graficos | F5/F6 guardar-cargar | ESC pausa e inventario | F1 ayuda\nM mapa grande (clic = destino) | X quitar destino | G guia 3D | Q radio | Z siguiente tema | F2-F3 fotos | F4 lugares\nClic izq golpear | Clic der guardia | F burlarse | J buscar trabajo | N historia de Pasto\nAVIONETA (E junto a ella; P = ir hasta ella): Shift/Ctrl potencia | W/S nariz | A/D girar | Espacio freno | I invertir W/S | R pista"
 	lbl_title = _label(54)
 	lbl_title.anchor_left = 0.0
 	lbl_title.anchor_right = 1.0
@@ -175,11 +175,22 @@ func _process(delta: float) -> void:
 	_update_prompt()
 	if w.missions != null:
 		var m: Missions = w.missions
-		lbl_job.text = m.hud_title()
-		lbl_job2.text = m.hud_detail()
-		lbl_job.modulate = Color(1, 0.85, 0.3) if m.active() else Color(1, 1, 1, 0.55)
-		lbl_job2.modulate = Color(1, 0.35, 0.3) if m.timer_urgent() else Color(1, 1, 1)
-		lbl_job.visible = not w.in_plane
+		if m.active():
+			lbl_job.text = m.hud_title()
+			lbl_job2.text = m.hud_detail()
+			lbl_job.modulate = Color(1, 0.85, 0.3)
+			lbl_job2.modulate = Color(1, 0.35, 0.3) if m.timer_urgent() else Color(1, 1, 1)
+		elif w.story != null and w.story.active:
+			lbl_job.text = w.story.hud_summary()
+			lbl_job2.text = "[N] ver objetivo   |   [J] trabajos"
+			lbl_job.modulate = Color(0.45, 0.85, 1.0)
+			lbl_job2.modulate = Color(0.88, 0.94, 1.0)
+		else:
+			lbl_job.text = m.hud_title() + ("   |   " + w.story.hud_summary() if w.story != null else "")
+			lbl_job2.text = m.hud_detail()
+			lbl_job.modulate = Color(1, 1, 1, 0.55)
+			lbl_job2.modulate = Color(1, 1, 1)
+		lbl_job.visible = not w.in_plane or (w.story != null and w.story.active)
 	var t: Node3D = w.actor()
 	# minimapa: gira con la camara; se aleja un poco con la velocidad del carro
 	var yaw: float = w.rig.yaw
@@ -245,13 +256,16 @@ func _update_prompt() -> void:
 	elif w.in_car:
 		txt = "[E]  Bajar del carro" if absf(w.car.speed) < 6.0 else ""
 	else:
-		var pp: Vector3 = w.player.global_position
-		var dc := pp.distance_to(w.car.global_position)
-		var dpl: float = pp.distance_to(w.plane.global_position) if w.plane != null else 1e9
-		if dpl < 8.0 and dpl < dc:
-			txt = "[E]  Subir a la avioneta"
-		elif dc < 6.0:
-			txt = "[E]  Subir al carro"
+		if w.interiors != null:
+			txt = w.interiors.prompt_text()
+		if txt == "":
+			var pp: Vector3 = w.player.global_position
+			var dc := pp.distance_to(w.car.global_position)
+			var dpl: float = pp.distance_to(w.plane.global_position) if w.plane != null else 1e9
+			if dpl < 8.0 and dpl < dc:
+				txt = "[E]  Subir a la avioneta"
+			elif dc < 6.0:
+				txt = "[E]  Subir al carro"
 	lbl_prompt.visible = txt != ""
 	if txt != "":
 		lbl_prompt.text = txt

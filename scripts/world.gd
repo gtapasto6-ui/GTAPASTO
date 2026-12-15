@@ -40,6 +40,15 @@ var gangs: GangManager              # pandillas de todos los barrios
 var wanted: Wanted                  # estrellas de busqueda y patrullas
 var missions: Missions              # trabajos con pago (J)
 var weather: WeatherSystem           # clima: nublado, lluvia, niebla
+var sectors: SectorManager           # particion espacial por sectores y barrios descubiertos
+var stats: PlayerStats               # estadisticas e inventario consumible pastuso
+var reputation: ReputationSystem     # reputacion comunitaria por barrio
+var dialogue: NPCDialogue            # dialogo contextual pastuso offline
+var interiors: InteriorManager       # interiores 3D accesibles instanciados bajo demanda
+var ai_director: AIDirector          # rutinas urbanas horarias y adaptacion climatica
+var story: StoryMissions             # cadena narrativa original de Pasto (N)
+var pause_menu: PauseMenu            # menu de pausa, ajustes e inventario (ESC)
+var touch_controls: TouchControls    # controles tactiles adaptativos para Android
 
 func _ready() -> void:
 	_setup_inputs()
@@ -84,6 +93,27 @@ func _ready() -> void:
 	weather = WeatherSystem.new()
 	add_child(weather)
 	weather.setup(daynight, rig)
+	sectors = SectorManager.new()
+	add_child(sectors)
+	sectors.setup(self)
+	sectors.barrio_discovered.connect(func(b: String, c: int, t: int):
+		if listo:
+			_show_toast("Nuevo barrio descubierto: %s  (%d/%d)" % [b, c, t])
+	)
+	stats = PlayerStats.new()
+	add_child(stats)
+	stats.setup(self)
+	reputation = ReputationSystem.new()
+	add_child(reputation)
+	dialogue = NPCDialogue.new()
+	add_child(dialogue)
+	dialogue.setup(self)
+	interiors = InteriorManager.new()
+	add_child(interiors)
+	interiors.setup(self)
+	ai_director = AIDirector.new()
+	add_child(ai_director)
+	ai_director.setup(self)
 	GraphicsProfiles.apply(self, GraphicsProfiles.saved_level())
 	hud = Hud.new()
 	add_child(hud)
@@ -93,10 +123,19 @@ func _ready() -> void:
 	radio.setup(self)
 	var amb := Ambience.new()
 	add_child(amb)
-	amb.setup(daynight, rig)
+	amb.setup(daynight, rig, weather, interiors)
 	missions = Missions.new()
 	add_child(missions)
 	missions.setup(self)
+	story = StoryMissions.new()
+	add_child(story)
+	story.setup(self)
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	pause_menu.setup(self)
+	touch_controls = TouchControls.new()
+	add_child(touch_controls)
+	touch_controls.setup(self)
 	car.damage.exploded.connect(_on_car_exploded)
 	var life: Node = load("res://scripts/life.gd").new()
 	add_child(life)
@@ -148,6 +187,9 @@ func _setup_inputs() -> void:
 	_add_key("plane_call", KEY_P)
 	_add_key("plane_invert", KEY_I)
 	_add_key("jobs", KEY_J)
+	_add_key("story", KEY_N)
+	_add_key("quicksave", KEY_F5)
+	_add_key("quickload", KEY_F6)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not listo:
@@ -156,6 +198,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use_pressed()
 	elif event.is_action_pressed("jobs"):
 		missions.toggle()
+	elif event.is_action_pressed("story"):
+		story.toggle()
+	elif event.is_action_pressed("quicksave"):
+		if SaveSystem.save_game(self):
+			_show_toast("Partida guardada  (F5)")
+		else:
+			_show_toast("No se pudo guardar la partida")
+	elif event.is_action_pressed("quickload"):
+		if SaveSystem.load_game(self):
+			_show_toast("Partida cargada  (F6)")
+		else:
+			_show_toast("No hay partida guardada todavía")
 	elif event.is_action_pressed("plane_call"):
 		_goto_plane()
 	elif event.is_action_pressed("plane_invert") and in_plane:
@@ -184,9 +238,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("vehicle") and not in_plane:
 		_cycle_vehicle()
 	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if interiors != null and interiors._menu_open:
+			interiors.close_service_menu()
+		elif pause_menu != null:
+			pause_menu.toggle()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if (pause_menu == null or not pause_menu.is_open) and (interiors == null or not interiors._menu_open):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # ---------------------------------------------------------------- pantalla de carga
 func _pantalla_carga() -> void:
@@ -473,6 +533,10 @@ func _on_player_died() -> void:
 	if _dying:
 		return
 	_dying = true
+	if stats != null:
+		stats.times_wasted += 1
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	hud.show_wasted(true)
 	await get_tree().create_timer(3.4).timeout
 	await hud.fade_to(1.0, 0.8).finished
@@ -550,6 +614,8 @@ func _spawn_plane(fallback_pos: Vector2, fallback_dir: Vector2) -> void:
 	plane.crashed.connect(_on_plane_crashed)
 
 func _use_pressed() -> void:
+	if interiors != null and interiors.try_interact():
+		return
 	if in_plane:
 		_exit_plane()
 	elif in_car:
@@ -751,6 +817,10 @@ func arrest_player() -> void:
 	if _dying:
 		return
 	_dying = true
+	if stats != null:
+		stats.arrests += 1
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	missions.fail_external("Misión fallida: te arrestaron.")
 	hud.set_wasted_text("ARRESTADO", "Te llevan a la estación de policía...")
 	hud.show_wasted(true)
