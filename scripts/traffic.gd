@@ -27,6 +27,7 @@ var driver: Rider
 var _stun := 0.0
 var _wreck_t := 0.0
 var _drv_cd := 0.0
+var _far_cd := 0.0
 static var drivers_active := 0
 const DRIVER_SHOW := 62.0
 const MAX_DRIVERS := 14
@@ -117,12 +118,16 @@ func _pick_target() -> void:
 	_target = _lane_point(cur, nxt)
 
 func _physics_process(delta: float) -> void:
+	if not visible and _far_cd > 0.0:
+		_far_cd -= delta
+		return
 	var fd := 0.0
 	if focus != null:
 		fd = focus.global_position.distance_to(global_position)
 	if fd > 450.0:
 		visible = false
 		_drop_driver()
+		_far_cd = 0.25
 		return
 	visible = true
 	_drv_cd -= delta

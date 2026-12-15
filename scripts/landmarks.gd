@@ -44,9 +44,10 @@ func box(p: Vector2, y: float, u: Vector2, w: float, h: float, d: float, col: Co
 
 func solid_wall(a: Vector2, b: Vector2, ya: float, yb: float, h: float) -> void:
 	var c := _c(a)
-	var f: PackedVector3Array = c["faces"]
-	f.append_array(PackedVector3Array([_v3(a, ya), _v3(b, yb), _v3(b, yb + h), _v3(a, ya), _v3(b, yb + h), _v3(a, ya + h)]))
-	c["faces"] = f
+	var f: Array = c["faces"]
+	var a0 := _v3(a, ya); var b0 := _v3(b, yb); var b1 := _v3(b, yb + h); var a1 := _v3(a, ya + h)
+	f.append(a0); f.append(b0); f.append(b1)
+	f.append(a0); f.append(b1); f.append(a1)
 
 func flat_quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, y: float, col: Color) -> void:
 	city._quad3(_det(a), _v3(a, y), _v3(b, y), _v3(c, y), _v3(d, y), col)

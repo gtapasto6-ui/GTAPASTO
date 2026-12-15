@@ -24,11 +24,14 @@ var _bpolys: Array = []
 var _bgrid: Dictionary = {}
 var _jgrid: Dictionary = {}
 var _seggrid: Dictionary = {}
+var _major_grid: Dictionary = {}
 var _shop_segs: Array = []
+var build_profile: Dictionary = {}
 var median_pts: Array = []
 var fronts: Array = []     # [pos Vector2, y, dir Vector2, setback] frentes de casas (para rejas)
 
 func build(d: Dictionary) -> void:
+	var t0 := Time.get_ticks_msec()
 	data = d
 	roads = CityRoads.new()
 	roads.prepare(d)
@@ -36,9 +39,12 @@ func build(d: Dictionary) -> void:
 	roads.build_labels(self)
 	segments = roads.segments
 	median_pts = roads.median_pts
+	build_profile["01_roads"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	_index_roads()
 	_index_buildings()
+	build_profile["02_index"] = Time.get_ticks_msec() - t0; t0 = Time.get_ticks_msec()
 	await _build_buildings()
+	build_profile["03_buildings_total"] = Time.get_ticks_msec() - t0
 
 func _v2(p) -> Vector2:
 	return Vector2(p[0], p[1])
@@ -95,6 +101,10 @@ func _index_roads() -> void:
 					(_seggrid[cc] as Array).append([sa, sb, shw, c.type])
 			if c.type in CityRoads.MAJOR:
 				_shop_segs.append([sa, sb])
+				for cc in seen_c:
+					if not _major_grid.has(cc):
+						_major_grid[cc] = []
+					(_major_grid[cc] as Array).append([sa, sb])
 
 func _index_buildings() -> void:
 	for bd in data["buildings"]:
@@ -136,9 +146,14 @@ func _dist_to_road(p: Vector2) -> Array:
 	return [best, bq]
 
 func _near_major(p: Vector2) -> bool:
-	for s in _shop_segs:
-		if Geometry2D.get_closest_point_to_segment(p, s[0], s[1]).distance_to(p) < 20.0:
-			return true
+	var c := _cell(p, 40.0)
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var k := Vector2i(c.x + dx, c.y + dy)
+			if _major_grid.has(k):
+				for s in _major_grid[k]:
+					if Geometry2D.get_closest_point_to_segment(p, s[0], s[1]).distance_squared_to(p) < 400.0:
+						return true
 	return false
 
 # ------------------------------------------------------------ materiales
@@ -152,7 +167,7 @@ func _facade_mat(file: String) -> ShaderMaterial:
 
 func _chunk(chunks: Dictionary, key: Vector2i) -> Dictionary:
 	if not chunks.has(key):
-		chunks[key] = {"st": {}, "faces": PackedVector3Array()}
+		chunks[key] = {"st": {}, "faces": []}
 	return chunks[key]
 
 func _surf(c: Dictionary, name: String) -> SurfaceTool:
@@ -163,34 +178,77 @@ func _surf(c: Dictionary, name: String) -> SurfaceTool:
 		sts[name] = st
 	return sts[name]
 
+const _OBOX_F := [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
+const _UV_FLAT := Vector2(0.05, 0.1)
+
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, col: Color) -> void:
 	var n := (c - a).cross(b - a)
-	if n.length_squared() < 1e-8:
+	var ls := n.length_squared()
+	if ls < 1e-8:
 		return
-	n = n.normalized()
-	for pair in [[a, ua], [b, ub], [c, uc]]:
-		st.set_color(col)
-		st.set_normal(n)
-		st.set_uv(pair[1])
-		st.add_vertex(pair[0])
+	n /= sqrt(ls)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(ua)
+	st.add_vertex(a)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(ub)
+	st.add_vertex(b)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(uc)
+	st.add_vertex(c)
 
 func _quad3(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
-	var uv := Vector2(0.05, 0.1)
-	_tri(st, a, b, c, uv, uv, uv, col)
-	_tri(st, a, c, d, uv, uv, uv, col)
+	var n := (c - a).cross(b - a)
+	var ls := n.length_squared()
+	if ls < 1e-8:
+		return
+	n /= sqrt(ls)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(a)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(b)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(c)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(a)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(c)
+	st.set_color(col)
+	st.set_normal(n)
+	st.set_uv(_UV_FLAT)
+	st.add_vertex(d)
 
 func _obox(st: SurfaceTool, c: Vector3, u: Vector3, n: Vector3, size: Vector3, col: Color) -> void:
-	var hu := u * size.x * 0.5
-	var hn := n * size.z * 0.5
-	var hy := Vector3.UP * size.y * 0.5
-	var p := []
-	for sy in [-1, 1]:
-		for sn in [-1, 1]:
-			for su in [-1, 1]:
-				p.append(c + hu * su + hn * sn + hy * sy)
-	var f := [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
-	for q in f:
-		_quad3(st, p[q[0]], p[q[1]], p[q[2]], p[q[3]], col)
+	var hu := u * (size.x * 0.5)
+	var hn := n * (size.z * 0.5)
+	var hy := Vector3(0.0, size.y * 0.5, 0.0)
+	var p0 := c - hu - hn - hy
+	var p1 := c + hu - hn - hy
+	var p2 := c - hu + hn - hy
+	var p3 := c + hu + hn - hy
+	var p4 := c - hu - hn + hy
+	var p5 := c + hu - hn + hy
+	var p6 := c - hu + hn + hy
+	var p7 := c + hu + hn + hy
+	_quad3(st, p0, p1, p3, p2, col)
+	_quad3(st, p4, p6, p7, p5, col)
+	_quad3(st, p0, p4, p5, p1, col)
+	_quad3(st, p2, p3, p7, p6, col)
+	_quad3(st, p0, p2, p6, p4, col)
+	_quad3(st, p1, p5, p7, p3, col)
 
 func _prism(st: SurfaceTool, c: Vector3, r: float, h: float, sides: int, col: Color) -> void:
 	for i in range(sides):
@@ -218,9 +276,9 @@ func _wall(c: Dictionary, surf: String, a: Vector2, b: Vector2, ybase: float, f0
 	_tri(st, a0, b0, b1, Vector2(0, v0), Vector2(tiles, v0), Vector2(tiles, v1), col)
 	_tri(st, a0, b1, a1, Vector2(0, v0), Vector2(tiles, v1), Vector2(0, v1), col)
 	if collide:
-		var f: PackedVector3Array = c["faces"]
-		f.append_array(PackedVector3Array([a0, b0, b1, a0, b1, a1]))
-		c["faces"] = f
+		var f: Array = c["faces"]
+		f.append(a0); f.append(b0); f.append(b1)
+		f.append(a0); f.append(b1); f.append(a1)
 
 func _signed_area(poly: PackedVector2Array) -> float:
 	var s := 0.0
@@ -253,6 +311,7 @@ func _build_buildings() -> void:
 	fm.roughness = 0.6
 	_mats["fence"] = fm
 	var chunks: Dictionary = {}
+	var tb := Time.get_ticks_msec()
 	var i := -1
 	for bd in data["buildings"]:
 		i += 1
@@ -264,6 +323,7 @@ func _build_buildings() -> void:
 		if i % 400 == 0 and progreso.is_valid():
 			var total: int = data["buildings"].size()
 			await progreso.call("Construyendo casas %d de %d... %d%%" % [i, total, 25 + 55 * i / total])
+	build_profile["03a_one_building_loop"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
 	for w in data.get("walls", []):
 		_hero_wall(chunks, w)
 	var lm := Landmarks.new(self, data, chunks)
@@ -274,7 +334,9 @@ func _build_buildings() -> void:
 			lm.building(bd, _bpolys[i], i)
 	lm.build_places()
 	lm.build_lines()
+	build_profile["03b_landmarks"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
 	var far := _build_far()
+	build_profile["03c_build_far"] = Time.get_ticks_msec() - tb; tb = Time.get_ticks_msec()
 	for key in chunks:
 		var c: Dictionary = chunks[key]
 		var mesh := ArrayMesh.new()
@@ -303,16 +365,18 @@ func _build_buildings() -> void:
 			far_nodes.append(fi)
 			fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(fi)
-		var faces: PackedVector3Array = c["faces"]
-		if faces.size() > 0:
+		var faces_arr: Array = c["faces"]
+		if faces_arr.size() > 0:
 			var body := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
 			var shape := ConcavePolygonShape3D.new()
-			shape.set_faces(faces)
+			shape.set_faces(PackedVector3Array(faces_arr))
 			shape.backface_collision = true      # paredes solidas por las dos caras
 			cs.shape = shape
 			body.add_child(cs)
 			add_child(body)
+		c["faces"] = []
+	build_profile["03d_commit_chunks"] = Time.get_ticks_msec() - tb
 
 ## version liviana por bloque (solo paredes y tapa de color) para ver la ciudad de lejos
 func _build_far() -> Dictionary:
@@ -370,10 +434,9 @@ func _hero_wall(chunks: Dictionary, w: Dictionary) -> void:
 		var tiles := l / 4.0
 		_tri(st, Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y), Vector3(b.x, yb + h, b.y), Vector2(0, 1), Vector2(tiles, 1), Vector2(tiles, 0), tint)
 		_tri(st, Vector3(a.x, ya, a.y), Vector3(b.x, yb + h, b.y), Vector3(a.x, ya + h, a.y), Vector2(0, 1), Vector2(tiles, 0), Vector2(0, 0), tint)
-		var f: PackedVector3Array = c["faces"]
-		f.append_array(PackedVector3Array([Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y), Vector3(b.x, yb + h, b.y),
-			Vector3(a.x, ya, a.y), Vector3(b.x, yb + h, b.y), Vector3(a.x, ya + h, a.y)]))
-		c["faces"] = f
+		var f: Array = c["faces"]
+		f.append(Vector3(a.x, ya, a.y)); f.append(Vector3(b.x, yb, b.y)); f.append(Vector3(b.x, yb + h, b.y))
+		f.append(Vector3(a.x, ya, a.y)); f.append(Vector3(b.x, yb + h, b.y)); f.append(Vector3(a.x, ya + h, a.y))
 		# tapa
 		var det := _surf(c, "detail")
 		var dd := (b - a) / l
@@ -455,9 +518,9 @@ func _one_building(chunks: Dictionary, bd: Dictionary, poly: PackedVector2Array,
 			var hh := (y0 - gl) / 2.0
 			_tri(sb, a0, b0, b1, Vector2(0, hh), Vector2(l / 2.0, hh), Vector2(l / 2.0, 0), Color.WHITE)
 			_tri(sb, a0, b1, a1, Vector2(0, hh), Vector2(l / 2.0, 0), Vector2(0, 0), Color.WHITE)
-			var f: PackedVector3Array = c["faces"]
-			f.append_array(PackedVector3Array([a0, b0, b1, a0, b1, a1]))
-			c["faces"] = f
+			var f: Array = c["faces"]
+			f.append(a0); f.append(b0); f.append(b1)
+			f.append(a0); f.append(b1); f.append(a1)
 		if warehouse:
 			var wsurf := "corrugated"
 			var wcol := Color(0.25, 0.45, 0.80) if _rnd(i, 27) < 0.5 else Color(0.93, 0.93, 0.93)
@@ -562,6 +625,7 @@ func _flat_roof(c: Dictionary, poly: PackedVector2Array, y: float, pcol: Color, 
 		_tri(st, Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), p0 / 4.0, p1 / 4.0, p2 / 4.0, Color.WHITE)
 	var det := _surf(c, "detail")
 	var ph := 0.45 + 0.4 * _rnd(i, 33)
+	var neg_area := _signed_area(poly) < 0.0
 	for k in range(n):
 		var a := poly[k]
 		var b := poly[(k + 1) % n]
@@ -569,7 +633,7 @@ func _flat_roof(c: Dictionary, poly: PackedVector2Array, y: float, pcol: Color, 
 		var cap := pcol.lightened(0.18)
 		var d := (b - a).normalized()
 		var out := Vector2(d.y, -d.x)
-		if _signed_area(poly) < 0.0:
+		if neg_area:
 			out = -out
 		var a2 := a + out * 0.09
 		var b2 := b + out * 0.09

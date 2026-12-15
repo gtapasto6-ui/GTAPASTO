@@ -87,6 +87,7 @@ var _lift := 0.0
 var _bubble: Label3D
 var _bubble_t := 0.0
 var _ko_tween: Tween
+var _far_acc := 0.0
 
 static func _scene(id: String) -> PackedScene:
 	if not _scenes.has(id):
@@ -374,20 +375,28 @@ func _pick_target() -> void:
 	_target = Vector3(p.x, Ground.h(p.x, p.y) + 0.14, p.y)
 
 func _process(delta: float) -> void:
+	if _use_models and _model == null:
+		_far_acc += delta
+		if _far_acc < 0.25:
+			return
+		var dt_far := _far_acc
+		_far_acc = 0.0
+		var d_far := focus.global_position.distance_to(global_position) if focus != null else 0.0
+		if d_far < _show_dist() and _slot_free():
+			if not _build_model():
+				_use_models = false
+				_build_procedural()
+		if _model == null:
+			visible = false
+			_walk(dt_far)          # camina escalonado (4 Hz) cuando es invisible/lejano
+			return
 	var dist := 0.0
 	if focus != null:
 		dist = focus.global_position.distance_to(global_position)
 	if _use_models:
-		if _model == null:
-			if dist < _show_dist() and _slot_free():
-				if not _build_model():
-					_use_models = false
-					_build_procedural()
-		elif dist > _show_dist() + 40.0:
+		if dist > _show_dist() + 40.0:
 			_free_model()
-		if _model == null:
 			visible = false
-			_walk(delta)          # sigue caminando sin dibujarse
 			return
 	elif focus != null and dist > 260.0:
 		visible = false

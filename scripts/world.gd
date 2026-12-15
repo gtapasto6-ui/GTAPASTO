@@ -8,6 +8,7 @@ const CAR_COLORS := [Color(0.80, 0.12, 0.12), Color(0.15, 0.30, 0.65), Color(0.9
 
 var data: Dictionary
 var listo := false          # true cuando termina de cargar
+var load_profile: Dictionary = {}   # tiempos de carga por etapa (ms)
 var _carga: CanvasLayer
 var _carga_txt: Label
 var terrain: TerrainBuilder
@@ -51,41 +52,52 @@ var pause_menu: PauseMenu            # menu de pausa, ajustes e inventario (ESC)
 var touch_controls: TouchControls    # controles tactiles adaptativos para Android
 
 func _ready() -> void:
+	var _t_all := Time.get_ticks_msec()
+	var _t := _t_all
 	_setup_inputs()
 	_pantalla_carga()
 	await _aviso("Leyendo el mapa de Pasto... 5%")
 	if not _load_data():
 		_carga_txt.text = "ERROR: no se pudo leer data/map.json\nDescomprime el zip completo antes de abrir el proyecto."
 		return
+	load_profile["01_load_data"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	rng.seed = 2024
 	Ground.load_terrain()
+	load_profile["02_ground"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Levantando el terreno... 10%")
 	terrain = TerrainBuilder.new()
 	add_child(terrain)
 	terrain.build(data)
+	load_profile["03_terrain"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trazando las calles... 20%")
 	city = CityBuilder.new()
 	add_child(city)
 	city.progreso = _aviso
 	await city.build(data)
+	load_profile["04_city"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Postes, arboles y carros... 85%")
 	props = PropsBuilder.new()
 	add_child(props)
 	props.build(data, city)
+	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trafico y gente... 92%")
 	_build_nets()
 	_spawn_actors()
+	load_profile["06_actors"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Pandillas de los barrios... 94%")
 	gangs = GangManager.new()
 	add_child(gangs)
 	gangs.setup(self)
+	load_profile["07_gangs"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	wanted = Wanted.new()
 	add_child(wanted)
 	wanted.setup(self)
+	load_profile["08_wanted"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Dibujando el mapa... 96%")
 	gps = GPS.new()
 	add_child(gps)
 	await gps.setup(self)
+	load_profile["09_gps"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	daynight = DayNight.new()
 	add_child(daynight)
 	daynight.setup(self, terrain, city, props)
@@ -140,6 +152,8 @@ func _ready() -> void:
 	var life: Node = load("res://scripts/life.gd").new()
 	add_child(life)
 	life.setup(self)
+	load_profile["10_ui_audio_rest"] = Time.get_ticks_msec() - _t
+	load_profile["total_ms"] = Time.get_ticks_msec() - _t_all
 	_carga.queue_free()
 	listo = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
