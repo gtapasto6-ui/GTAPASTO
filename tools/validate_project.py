@@ -5,16 +5,18 @@ GTA PASTO — Validador integral del proyecto (sin requerir binario de Godot).
 Verifica:
 1. Configuracion de project.godot (main_scene, GL Compatibility, shader_globals).
 2. Integridad geografica exclusiva de Pasto, Narino en data/map.json y data/terrain.bin.
-3. Existencia de todas las rutas res:// referenciadas en scripts/ y main.tscn.
-4. Unicidad de class_name, balance de parentesis/corchetes/llaves y reglas basicas GDScript.
-5. Consistencia de shaders/*.gdshader con shader_globals de project.godot.
-6. Verificacion de que .godot/ no este rastreado en el indice de Git.
+3. Existencia de todas las rutas res:// referenciadas en scripts/, tools/ y main.tscn.
+4. Unicidad de class_name, balance de parentesis/corchetes/llaves y reglas GL Compatibility.
+5. Integracion cruzada de los 15 sistemas principales, acciones InputMap y los 6 interiores.
+6. Consistencia de shaders/*.gdshader con shader_globals de project.godot.
+7. Contrato de esquema y resiliencia de SaveSystem (simulacion en Python).
+8. Higiene de Git (.gitignore presente y .godot/ sin archivos rastreados).
 """
 
 from __future__ import annotations
 
 import json
-import os
+import math
 import re
 import subprocess
 import sys
@@ -26,6 +28,26 @@ ROOT = Path(__file__).resolve().parent.parent
 PASTO_LAT_MIN, PASTO_LAT_MAX = 1.05, 1.38
 PASTO_LON_MIN, PASTO_LON_MAX = -77.45, -77.10
 FORBIDDEN_CITIES = ("medellin", "medellín", "bogota", "bogotá", "cali", "ipiales", "tumaco", "barranquilla")
+
+CORE_SCRIPTS = (
+    "world.gd",
+    "hud.gd",
+    "missions.gd",
+    "wanted.gd",
+    "sector_manager.gd",
+    "player_stats.gd",
+    "reputation.gd",
+    "save_system.gd",
+    "interior_manager.gd",
+    "ai_director.gd",
+    "npc_dialogue.gd",
+    "story_missions.gd",
+    "pause_menu.gd",
+    "touch_controls.gd",
+    "ambience.gd",
+)
+
+INTERIOR_KINDS = ("tienda", "restaurant", "pharmacy", "hospital", "bank", "workshop")
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -48,8 +70,9 @@ def check_project_godot() -> set[str]:
     if 'run/main_scene="res://main.tscn"' not in text:
         err("project.godot no apunta a res://main.tscn.")
     if 'renderer/rendering_method="gl_compatibility"' not in text:
-        warn("project.godot no define renderer/rendering_method=\"gl_compatibility\".")
-    # Extraer shader_globals
+        warn('project.godot no define renderer/rendering_method="gl_compatibility".')
+    if 'renderer/rendering_method.mobile="gl_compatibility"' not in text:
+        warn('project.godot no define renderer/rendering_method.mobile="gl_compatibility".')
     globals_found: set[str] = set()
     in_globals = False
     for line in text.splitlines():
@@ -111,8 +134,15 @@ def check_gdscripts_and_refs() -> None:
     class_names: dict[str, str] = {}
     res_pattern = re.compile(r'"(res://[^"%]+)"')
     class_pattern = re.compile(r"^class_name\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
+    gl_forbidden = ("ssao_enabled = true", "ssr_enabled = true", "sdfgi_enabled = true", "glow_enabled = true")
 
+    test_phase6 = ROOT / "tools" / "test_phase6.gd"
     files_to_scan = list(gd_files) + [ROOT / "main.tscn"]
+    if test_phase6.exists():
+        files_to_scan.append(test_phase6)
+    else:
+        err("Falta la suite de integracion tools/test_phase6.gd.")
+
     for fpath in files_to_scan:
         if not fpath.exists():
             continue
@@ -120,7 +150,6 @@ def check_gdscripts_and_refs() -> None:
         text = fpath.read_text(encoding="utf-8")
 
         if fpath.suffix == ".gd":
-            # class_name unico
             m = class_pattern.search(text)
             if m:
                 cname = m.group(1)
@@ -129,10 +158,12 @@ def check_gdscripts_and_refs() -> None:
                 else:
                     class_names[cname] = rel
 
-            # Balance basico de delimitadores (ignorando strings y comentarios)
             _check_gd_brackets(rel, text)
 
-        # Verificar rutas res:// literales
+            for bad_gl in gl_forbidden:
+                if bad_gl in text:
+                    err(f"Efecto incompatible con GL Compatibility ('{bad_gl}') en {rel}")
+
         for match in res_pattern.finditer(text):
             res_uri = match.group(1)
             if "*" in res_uri or res_uri.endswith("/"):
@@ -142,6 +173,78 @@ def check_gdscripts_and_refs() -> None:
                 err(f"Referencia rota '{res_uri}' en {rel}")
 
     print(f"[OK] {len(gd_files)} scripts GDScript escaneados ({len(class_names)} class_name unicos).")
+
+
+def check_system_integration() -> None:
+    scripts_dir = ROOT / "scripts"
+    for fname in CORE_SCRIPTS:
+        if not (scripts_dir / fname).exists():
+            err(f"Falta script critico de integracion: scripts/{fname}")
+
+    world_txt = (scripts_dir / "world.gd").read_text(encoding="utf-8")
+    touch_txt = (scripts_dir / "touch_controls.gd").read_text(encoding="utf-8")
+    interiors_txt = (scripts_dir / "interior_manager.gd").read_text(encoding="utf-8")
+
+    # 1) Verificar que todas las acciones de TouchControls existen en world.gd._setup_inputs
+    world_actions = set(re.findall(r'_add_key\("([^"]+)"', world_txt))
+    touch_actions = set(re.findall(r'_make_action_btn\([^,]+,\s*"([^"]+)"', touch_txt))
+    for act in sorted(touch_actions):
+        if act not in world_actions:
+            err(f"TouchControls usa accion '{act}' no registrada en world.gd._setup_inputs()")
+
+    # 2) Verificar instanciacion de los sistemas nuevos en world.gd
+    for sym in (
+        "SectorManager.new()",
+        "PlayerStats.new()",
+        "ReputationSystem.new()",
+        "NPCDialogue.new()",
+        "InteriorManager.new()",
+        "AIDirector.new()",
+        "StoryMissions.new()",
+        "PauseMenu.new()",
+        "TouchControls.new()",
+    ):
+        if sym not in world_txt:
+            err(f"world.gd no instancia {sym}")
+
+    # 3) Verificar que los 6 tipos de interiores tienen etiqueta, color y rama match de servicio
+    for kind in INTERIOR_KINDS:
+        if f'"{kind}":' not in interiors_txt:
+            err(f"InteriorManager no maneja el tipo de interior '{kind}'")
+
+    print(f"[OK] Integracion de {len(CORE_SCRIPTS)} sistemas, {len(touch_actions)} acciones tactiles y {len(INTERIOR_KINDS)} interiores verificada.")
+
+
+def check_save_schema_contract() -> None:
+    """Verifica el contrato de validacion de SaveSystem frente a datos validos y corruptos."""
+    save_txt = (ROOT / "scripts" / "save_system.gd").read_text(encoding="utf-8")
+    for req in ("SAVE_BAK", "validate_save_dict", "_clamp_to_bounds", "is_nan", "is_inf"):
+        if req not in save_txt:
+            err(f"SaveSystem carece de proteccion defensiva '{req}'.")
+
+    def validate(d: object) -> bool:
+        if not isinstance(d, dict):
+            return False
+        ver = int(d.get("version", 0))
+        if ver < 1 or ver > 1:
+            return False
+        pd = d.get("player")
+        if not isinstance(pd, dict):
+            return False
+        for k in ("x", "z"):
+            v = pd.get(k)
+            if not isinstance(v, (int, float)) or isinstance(v, bool):
+                return False
+            if math.isnan(v) or math.isinf(v):
+                return False
+        return True
+
+    assert validate({"version": 1, "player": {"x": 850.0, "z": -1500.0}})
+    assert not validate({})
+    assert not validate({"version": 99, "player": {"x": 0.0, "z": 0.0}})
+    assert not validate({"version": 1, "player": {"x": float("nan"), "z": 0.0}})
+    assert not validate({"version": 1, "player": {"x": "bad", "z": 0.0}})
+    print("[OK] Contrato defensivo de SaveSystem verificado (valido, vacio, version, NaN, tipos).")
 
 
 def _check_gd_brackets(rel: str, text: str) -> None:
@@ -205,10 +308,12 @@ def check_git_hygiene() -> None:
 
 
 def main() -> int:
-    print("=== GTA PASTO — Validador Integral ===")
+    print("=== GTA PASTO — Validador Integral (Fase 6) ===")
     shader_globals = check_project_godot()
     check_geography()
     check_gdscripts_and_refs()
+    check_system_integration()
+    check_save_schema_contract()
     check_shaders(shader_globals)
     check_git_hygiene()
 

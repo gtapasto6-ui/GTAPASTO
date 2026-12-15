@@ -16,8 +16,9 @@
    ```bash
    python3 tools/validate_project.py
    ```
-4. Ejecutar verificación en motor (requiere Godot 4):
+4. Ejecutar verificación en motor (requiere Godot 4.3+):
    ```bash
+   godot --path . --rendering-driver opengl3 -s res://tools/test_phase6.gd
    godot --path . --rendering-driver opengl3 -s res://tools/verify.gd -- /tmp/pasto_verify
    godot --path . --rendering-driver opengl3 -s res://tools/bench.gd -- /tmp/pasto_bench
    ```

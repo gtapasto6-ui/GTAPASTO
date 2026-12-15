@@ -45,6 +45,18 @@
 - **Menú de Pausa y Configuración (`scripts/pause_menu.gd`)**: Menú completo en `ESC` con reanudar, guardar/cargar, selector de perfiles gráficos, mezcla de audio, inventario consumible, estadísticas y misiones.
 - **Controles Táctiles Android (`scripts/touch_controls.gd`)**: Interfaz táctil adaptativa para Android/pantallas táctiles (joystick virtual + botones contextuales a pie y conduciendo).
 
-### Fase 6 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
+### Fase 6 — Integración, Corrección de Errores y Primera Versión Jugable (En curso)
+- [x] Auditoría profunda de los 15 sistemas integrados y resolución de 7 errores críticos de integración:
+  - Conflicto de pausa y tecla `ESC` entre `GPS` (`layer=20`) y `PauseMenu` (`layer=25`).
+  - Salto de cámara subterráneo al entrar/salir de interiores (`ChaseCam.snap_to_target()`).
+  - Foco de mundo (`focus_node`) anclado a la calle al estar en interiores + cierre limpio de interiores en teletransportes (`F2`/`F3`/`F4`/`P`).
+  - Interiores 3D enriquecidos con atendedor, letrero, indicador de salida e indexación por sector.
+  - `SaveSystem` blindado con escritura atómica, respaldo `.bak`, validación de versión/NaN y clamp geográfico a Pasto.
+  - Limpieza periódica de IDs liberados en `AIDirector`.
+  - Soporte táctil de cámara (`InputEventScreenDrag`) en `ChaseCam` y perfil inicial `BAJO` en Android.
+- [x] Suite de integración para Godot 4 (`tools/test_phase6.gd`) y ampliación de `tools/validate_project.py`.
+- [ ] Ejecución de `tools/test_phase6.gd`, `tools/verify.gd` y `tools/bench.gd` en entorno con Godot 4.3+ (pendiente por ausencia de binario de Godot en el host actual).
+
+### Fase 7 — Expansión Geográfica a 48 km² (Territorio Exclusivo de Pasto) y Exportación
 - Integración de nuevos sectores OSM del casco urbano y periurbano de Pasto (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Chapal, Lorenzo, Tamasagra, Obrero, Parque Santiago, Avenida Boyacá, Avenida Panamericana) manteniendo el mismo origen y SRTM `N01W078.hgt.gz`.
 - Presets de exportación reproducibles para Windows, Linux y Android (`docs/BUILD_AND_EXPORT.md`) y pruebas de rendimiento con `tools/bench.gd` en hardware real con GPU.
