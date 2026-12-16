@@ -36,7 +36,7 @@ func _initialize() -> void:
 	print("[gpu_qa] carga_ms=%d | perfil=%s" % [boot_ms, GraphicsProfiles.NAMES[prof]])
 
 	var landmarks := [
-		["01_plaza_narino", "Plaza de Nariño / Centro Histórico", Vector2(0.0, 0.0), -0.4],
+		["01_plaza_narino", "Plaza de Nariño / Centro Histórico", Vector2(0.0, 12.5), 0.0],
 		["02_centro_historico", "Centro Histórico (Cra 25)", Vector2(120.0, -90.0), 0.6],
 		["03_pandiaco", "Pandiaco", Vector2(-1156.0, -1204.0), 1.1],
 		["04_torobajo", "Torobajo", Vector2(-1280.0, -1950.0), -0.8],
@@ -125,13 +125,23 @@ func _initialize() -> void:
 	# Capturas de jugabilidad visual (solo si hay ventana grafica y en perfil BAJO)
 	if not is_headless and prof == 0:
 		# Lluvia intensa en Plaza de Narino
-		w.player.global_position = Vector3(0.0, Ground.h(0.0, 0.0) + 1.0, 0.0)
+		w.player.global_position = Vector3(0.0, Ground.h(0.0, 12.5) + 1.0, 12.5)
+		w.rig.yaw = 0.0
 		w.rig.snap_to_target(false)
 		w.weather.set_state(WeatherSystem.State.HEAVY_RAIN, true)
 		for _k in range(10):
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_viewport().get_texture().get_image().save_png("%s/bajo_08_lluvia.png" % out_dir)
+
+		# Atardecer con faroles republicanos en Plaza de Narino
+		w.weather.set_state(WeatherSystem.State.PARTLY_CLEAR, true)
+		w.daynight.hour = 18.25
+		for _k in range(10):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_viewport().get_texture().get_image().save_png("%s/bajo_12_atardecer_plaza.png" % out_dir)
+		w.daynight.hour = 10.5
 
 		# Niebla
 		w.weather.set_state(WeatherSystem.State.FOG, true)

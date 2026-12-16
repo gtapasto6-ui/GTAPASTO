@@ -46,6 +46,7 @@ Main (scripts/world.gd)
 - **Restricciones respetadas:** Sin SSAO, SSR, SDFGI ni Glow dependientes de Forward+; la oclusión ambiental se calcula en shaders y sombras direccionales, y la humedad usa los parámetros globales `wetness` y `rain_amount`.
 - **Perfiles gráficos (`GraphicsProfiles`):** `BAJO`, `MEDIO`, `ALTO`, `ULTRA` ajustan atlas de sombras, cascadas, MSAA, anisotrópico, LOD de mallas, `near_dist` (`220/300/420/500 m`) y `far_dist` (`750/1100/1500/2000 m`) de `CityBuilder`, distancias de culling de props (`160/220/280/360 m`) y árboles (`240/340/450/600 m`) en `PropsBuilder`, sombras de árboles, densidad de vegetación, farolas activas y partículas de lluvia.
 - **Partición espacial de mobiliario urbano (`PropsBuilder`, Fase 7.2):** Postes, luminarias, catenarias, árboles, motos parqueadas y puestos callejeros se agrupan en celdas espaciales de `500 × 500 m` con `visibility_range_end` controlado por perfil, reduciendo en un 85–92 % las primitivas sometidas a la GPU sobre los 48 km².
+- **Arquitectura modular y Vertical Slice (`PastoArchitecture` + `CentroHistoricoSlice`, Fase 8):** Clasificación determinista en 10 familias arquitectónicas según zona real de Pasto, biblioteca PBR compartida compatible con `GL Compatibility`, faldones de contención en aceras de ladera (`CityRoads`, `WorldCache` PSEC v3) y Vertical Slice de Plaza de Nariño con faroles sincronizados con `DayNight`. Pipeline Blender → Godot preparado en `tools/blender/generate_pasto_assets.py`.
 
 ## World Streaming y Caché Persistente (Fase 6.3)
 

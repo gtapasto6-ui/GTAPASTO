@@ -119,4 +119,15 @@
   - Red vial: `97,91 %` en red principal (`20.807` nodos); las 36 componentes secundarias (`445` nodos) son legítimas (`21` senderos peatonales, `11` cortes del polígono de 48 km², `4` accesos privados).
   - Barrios: fuente Geoportal cruda `444` polígonos (`435` nombres únicos, `1` sin nombre, `8` nombres repetidos); `map.json` integra `451` registros (`432` oficiales + `19` conjuntos/barrios OSM).
   - Edificios vs. terreno: `0` flotantes, `0` enterrados sobre `31.260` edificios (máx. `|y0 - min_terreno| = 0,005 m`).
-- [ ] **Pendiente para Fase 8:** Faldones de andenes en laderas pronunciadas (observado en Pandiaco), sesión de estrés GPU interactiva de 5+ min y presets de exportación Windows/Linux/Android.
+
+### Fase 8 — Producción Artística 3D, Arquitectura y Realismo Visual (Completada — Primera Vertical Slice)
+- [x] **Faldones de contención en aceras y senderos (`scripts/city_roads.gd`):** Resuelve definitivamente los bordes flotantes en laderas pronunciadas (verificado visualmente en Pandiaco / Hospital San Pedro). Caché `WorldCache` actualizada a `GENERATOR_VERSION = 3`.
+- [x] **Sistema arquitectónico modular determinista (`scripts/pasto_architecture.gd` + `scripts/city_builder.gd`):** 10 familias arquitectónicas (`Vivienda Tradicional`, `Vivienda Urbana Moderna`, `Multifamiliar`, `Local Comercial`, `Uso Mixto`, `Institucional`, `Educativo`, `Salud`, `Equipamiento Urbano`, `Emblemático`) zonificadas por sector real de Pasto (Centro Histórico, Ejes Comerciales, Udenar/Torobajo, Residencial, Laderas/Periferia) + biblioteca PBR compartida `GL Compatibility`.
+- [x] **Primera Vertical Slice — Plaza de Nariño y Centro Histórico (`scripts/centro_historico_slice.gd`):** Explanada adoquinada, Monumento a Antonio Nariño (aproximación arquitectónica), jardineras, 8 bancas y 8 faroles republicanos de doble globo sincronizados con `DayNight`, y fachada emblemática aproximada en el borde norte.
+- [x] **Interiores 3D enriquecidos (`scripts/interior_manager.gd`):** Mobiliario y señalética temática específica para los 6 interiores (`tienda`, `restaurant`, `pharmacy`, `hospital`, `bank`, `workshop`) manteniendo 10 colisiones y 100 % de funcionalidad.
+- [x] **Pipeline Blender → Godot preparado (`tools/blender/generate_pasto_assets.py` + `assets/README.md`):** Blender no está instalado en este equipo; script Python listo para generar GLB con colisiones `-colonly` cuando se instale Blender 4.x.
+- [x] **QA visual real y rendimiento en GPU AMD Radeon Vega (`1280×720`, `gl_compatibility`, PSEC v3):**
+  - **BAJO:** **`48,3 FPS` promedio** (`61,1 FPS` en Plaza de Nariño, `61,2 FPS` en Pandiaco, `200 MB` VRAM, `344–354 MB` RAM).
+  - **MEDIO (caché caliente):** **`35,8 FPS` promedio** (`213 MB` VRAM, `359–372 MB` RAM).
+- [x] **Regresión completa aprobada:** **9/9 suites en Godot 4.7.2** + 3 validadores Python (61 scripts, 0 errores).
+- [ ] **Pendiente para Fase 8.1 / 9:** Exportación de modelos `.glb` detallados desde Blender (cuando esté instalado), edificios emblemáticos adicionales (Udenar, Hospital Civil, Terminal), audio humano/diálogos y presets de exportación Windows/Linux/Android.
