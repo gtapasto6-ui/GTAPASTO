@@ -40,7 +40,7 @@ func _run() -> void:
 		var inet := bool(cf.get_value("preset.2.options", "permissions/internet", true))
 		_check(n0 == "Linux/X11" and n1 == "Windows Desktop" and n2 == "Android",
 			"3 presets definidos: %s, %s, %s" % [n0, n1, n2])
-		_check(pkg == "co.gtapasto.sanjuandepasto" and arm64 and not inet,
+		_check(pkg == "com.pasto.gta" and arm64 and not inet,
 			"Android preset: arm64-v8a, paquete %s, offline (sin permiso internet)" % pkg)
 
 	# 3. Instanciar mundo y validar TouchControls + ciclo de vida Android (pausa y boton atras)

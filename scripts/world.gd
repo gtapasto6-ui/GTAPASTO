@@ -89,7 +89,8 @@ func _ready() -> void:
 	traffic_lights.build(city)
 	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trafico y gente... 92%")
-	Pedestrian.preload_scenes()
+	if not OS.has_feature("android"):
+		Pedestrian.preload_scenes()
 	_build_nets()
 	_spawn_actors()
 	load_profile["06_actors"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
@@ -178,6 +179,7 @@ func _ready() -> void:
 		rig.yaw = old_yaw
 		rig.snap_to_target(false)
 	load_profile["total_ms"] = Time.get_ticks_msec() - _t_all
+	print("[world] listo total_ms=%d" % int(load_profile["total_ms"]))
 	_carga.queue_free()
 	listo = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

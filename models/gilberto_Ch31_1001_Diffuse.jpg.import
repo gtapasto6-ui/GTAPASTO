@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://vas1jipk55y5"
 path.s3tc="res://.godot/imported/gilberto_Ch31_1001_Diffuse.jpg-78836d5fbb91ff24d4ef88b16fa5a735.s3tc.ctex"
+path.etc2="res://.godot/imported/gilberto_Ch31_1001_Diffuse.jpg-78836d5fbb91ff24d4ef88b16fa5a735.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/gilberto_Ch31_1001_Diffuse.jpg"
-dest_files=["res://.godot/imported/gilberto_Ch31_1001_Diffuse.jpg-78836d5fbb91ff24d4ef88b16fa5a735.s3tc.ctex"]
+dest_files=["res://.godot/imported/gilberto_Ch31_1001_Diffuse.jpg-78836d5fbb91ff24d4ef88b16fa5a735.s3tc.ctex", "res://.godot/imported/gilberto_Ch31_1001_Diffuse.jpg-78836d5fbb91ff24d4ef88b16fa5a735.etc2.ctex"]
 
 [params]
 

@@ -224,7 +224,7 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator) -> void:
 		_model_id = POLICIA if u < POLICIA_PROB else TRANSITO
 	if _model_id == POLICIA:
 		aggr = rng.randf_range(0.8, 0.98)      # si le pegas, responde
-	_use_models = _scene(_model_id) != null
+	_use_models = ResourceLoader.exists("res://models/peatones/%s.glb" % _model_id)
 	if _use_models:
 		var p0 := net.pos(cur)
 		position = Vector3(p0.x, Ground.h(p0.x, p0.y) + 0.14, p0.y)
@@ -256,7 +256,7 @@ func setup_cop(net_: RoadNet, at: Vector3, rng_: RandomNumberGenerator) -> void:
 	aggr = 0.95
 	_model_id = POLICIA
 	_is_unit = true
-	_use_models = _scene(_model_id) != null
+	_use_models = ResourceLoader.exists("res://models/peatones/%s.glb" % _model_id)
 	position = Vector3(at.x, Ground.h(at.x, at.z) + 0.14, at.z)
 	_pick_target()
 	_cop_gun = rng.randf() < 0.55
