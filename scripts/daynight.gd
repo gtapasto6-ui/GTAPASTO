@@ -176,8 +176,8 @@ func _update() -> void:
 	if props != null and props.lamp_head_mat != null:
 		props.lamp_head_mat.emission_energy_multiplier = night * 3.0
 		props.pool_mat.albedo_color = Color(1.0, 0.8, 0.45, night * 0.55)
-	if get_parent() != null and "centro_slice" in get_parent() and get_parent().centro_slice != null:
-		get_parent().centro_slice.set_night_factor(night)
+	if get_parent() != null and "slices" in get_parent() and get_parent().slices != null:
+		get_parent().slices.set_night_factor(night)
 	if CarModel.head_mat != null:
 		CarModel.head_mat.emission_energy_multiplier = 0.3 + night * 3.0
 		CarModel.tail_mat.emission_energy_multiplier = 0.4 + night * 1.0

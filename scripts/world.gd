@@ -14,7 +14,8 @@ var _carga_txt: Label
 var terrain: TerrainBuilder
 var city: CityBuilder
 var props: PropsBuilder
-var centro_slice: CentroHistoricoSlice
+var slices: VerticalSliceManager
+var traffic_lights: TrafficLights
 var daynight: DayNight
 var hud: Hud
 var gps: GPS
@@ -82,9 +83,9 @@ func _ready() -> void:
 	props = PropsBuilder.new()
 	add_child(props)
 	props.build(data, city)
-	centro_slice = CentroHistoricoSlice.new()
-	add_child(centro_slice)
-	centro_slice.build(city)
+	traffic_lights = TrafficLights.new()
+	add_child(traffic_lights)
+	traffic_lights.build(city)
 	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trafico y gente... 92%")
 	_build_nets()
@@ -114,6 +115,9 @@ func _ready() -> void:
 	sectors = SectorManager.new()
 	add_child(sectors)
 	sectors.setup(self)
+	slices = VerticalSliceManager.new()
+	add_child(slices)
+	slices.setup(self)
 	sectors.barrio_discovered.connect(func(b: String, c: int, t: int):
 		if listo:
 			_show_toast("Nuevo barrio descubierto: %s  (%d/%d)" % [b, c, t])
