@@ -14,8 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Pasto Calles v31"
-run/main_scene="res://main.tscn"
+config/name="GTA PASTO"
+run/main_scene="res://scenes/startup_splash.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PastoCalles"
 config/features=PackedStringArray("4.7", "GL Compatibility")

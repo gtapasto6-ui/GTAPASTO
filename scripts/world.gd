@@ -214,6 +214,10 @@ func _ready() -> void:
 	])
 	_carga.queue_free()
 	listo = true
+	if MainMenu.pending_load_save:
+		MainMenu.pending_load_save = false
+		if SaveSystem.has_save():
+			SaveSystem.load_game(self)
 	if not OS.has_feature("android"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()

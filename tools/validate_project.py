@@ -67,8 +67,11 @@ def check_project_godot() -> set[str]:
         err("Falta project.godot en la raiz del proyecto.")
         return set()
     text = proj.read_text(encoding="utf-8")
-    if 'run/main_scene="res://main.tscn"' not in text:
-        err("project.godot no apunta a res://main.tscn.")
+    if ('run/main_scene="res://scenes/startup_splash.tscn"' not in text
+            and 'run/main_scene="res://main.tscn"' not in text):
+        err("project.godot no apunta a res://scenes/startup_splash.tscn ni a res://main.tscn.")
+    if not (ROOT / "main.tscn").exists():
+        err("Falta main.tscn en la raiz del proyecto.")
     if 'renderer/rendering_method="gl_compatibility"' not in text:
         warn('project.godot no define renderer/rendering_method="gl_compatibility".')
     if 'renderer/rendering_method.mobile="gl_compatibility"' not in text:
