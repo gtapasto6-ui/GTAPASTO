@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
-## Menu de pausa, configuracion grafica/audio, inventario pastuso y estadisticas (ESC).
+## GTA PASTO — Fase 13 (Bloque P3.3): Menu de pausa comercial con UITheme,
+## fondo oscurecido, animacion de entrada, navegacion completa y SettingsMenu integrado.
 
 var w: Node
 var is_open := false
@@ -8,11 +9,12 @@ var _bg: ColorRect
 var _panel: PanelContainer
 var _tabs: TabContainer
 var _lbl_save_info: Label
+var _lbl_missions: Label
 var _lbl_stats: Label
 var _inv_box: VBoxContainer
 var _gfx_btns: Array = []
 var _touch_chk: CheckButton
-var _vol_slider: HSlider
+var _settings_tabs: TabContainer
 
 func setup(world: Node) -> void:
 	w = world
@@ -23,43 +25,74 @@ func setup(world: Node) -> void:
 
 func _build_ui() -> void:
 	_bg = ColorRect.new()
-	_bg.color = Color(0.03, 0.04, 0.06, 0.72)
+	_bg.color = Color(0.025, 0.028, 0.038, 0.78)
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_bg)
 
 	_panel = PanelContainer.new()
+	_panel.theme = UITheme.build_theme()
 	_panel.anchor_left = 0.5
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
-	_panel.offset_left = -360
-	_panel.offset_right = 360
-	_panel.offset_top = -270
-	_panel.offset_bottom = 270
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.10, 0.14, 0.96)
-	sb.border_color = Color(0.95, 0.78, 0.22, 0.9)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(20)
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.offset_left = -430
+	_panel.offset_right = 430
+	_panel.offset_top = -295
+	_panel.offset_bottom = 295
+	_panel.add_theme_stylebox_override("panel", UITheme.panel_box(Color(0.075, 0.082, 0.098, 0.96), Color(1, 1, 1, 0.14), 14, 1, 22))
 	add_child(_panel)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("separation", 14)
 	_panel.add_child(root)
 
+	# Encabezado editorial + marca johan-kenneth productions
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 12)
+	root.add_child(top_bar)
+
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 2)
+	top_bar.add_child(titles)
+
+	var sub := Label.new()
+	sub.text = "SAN JUAN DE PASTO  ·  MENÚ DE PAUSA"
+	UITheme.style_label(sub, 11, UITheme.COL_ACCENT, true)
+	titles.add_child(sub)
+
 	var hdr := Label.new()
-	hdr.text = "GTA PASTO  —  MENÚ DE PAUSA"
-	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 26)
-	root.add_child(hdr)
+	hdr.text = "GTA PASTO"
+	UITheme.style_label(hdr, 28, UITheme.COL_TEXT, true)
+	titles.add_child(hdr)
+
+	var studio := HBoxContainer.new()
+	studio.alignment = BoxContainer.ALIGNMENT_END
+	studio.add_theme_constant_override("separation", 8)
+	top_bar.add_child(studio)
+
+	var st_lbl := Label.new()
+	st_lbl.text = "johan-kenneth\nPRODUCTIONS"
+	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	UITheme.style_label(st_lbl, 10, UITheme.COL_TEXT_SEC, true)
+	studio.add_child(st_lbl)
+
+	var mono_tex: Texture2D = load("res://assets/branding/jk_monogram.png")
+	if mono_tex != null:
+		var mono := TextureRect.new()
+		mono.texture = mono_tex
+		mono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mono.custom_minimum_size = Vector2(30, 30)
+		mono.modulate = Color(1, 1, 1, 0.78)
+		studio.add_child(mono)
 
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_tabs)
 
 	_build_tab_game()
+	_build_tab_missions()
 	_build_tab_inventory()
 	_build_tab_stats()
 	_build_tab_settings()
@@ -67,33 +100,102 @@ func _build_ui() -> void:
 func _build_tab_game() -> void:
 	var vb := VBoxContainer.new()
 	vb.name = "Juego"
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 9)
 	_tabs.add_child(vb)
 
-	_add_btn(vb, "Reanudar partida (ESC)", close_menu)
-	_add_btn(vb, "Guardar partida en Pasto (F5)", func():
+	var b_res := _add_btn(vb, "Continuar partida  (ESC)", close_menu)
+	UITheme.style_primary_button(b_res)
+
+	var row_mid := HBoxContainer.new()
+	row_mid.add_theme_constant_override("separation", 10)
+	vb.add_child(row_mid)
+
+	var b_map := _add_btn(row_mid, "Mapa de Pasto  (M)", func():
+		close_menu()
+		if w.gps != null:
+			w.gps._toggle_map()
+	)
+	b_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var b_story := _add_btn(row_mid, "Historia de Pasto  (N)", func():
+		close_menu()
+		if w.story != null:
+			w.story.toggle()
+	)
+	b_story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var row_save := HBoxContainer.new()
+	row_save.add_theme_constant_override("separation", 10)
+	vb.add_child(row_save)
+
+	var b_save := _add_btn(row_save, "Guardar partida  (F5)", func():
 		if SaveSystem.save_game(w):
 			_lbl_save_info.text = "Partida guardada correctamente en user://pasto_save.json"
 			w._show_toast("Partida guardada (F5)")
 		else:
 			_lbl_save_info.text = "No se pudo guardar la partida."
 	)
-	_add_btn(vb, "Cargar última partida guardada (F6)", func():
+	b_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var b_load := _add_btn(row_save, "Cargar partida  (F6)", func():
 		close_menu()
 		if SaveSystem.load_game(w):
 			w._show_toast("Partida cargada correctamente.")
 		else:
 			w._show_toast("No hay partida guardada todavía.")
 	)
-	_add_btn(vb, "Historia de Pasto (N)", func():
+	b_load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var row_exit := HBoxContainer.new()
+	row_exit.add_theme_constant_override("separation", 10)
+	vb.add_child(row_exit)
+
+	var b_menu := _add_btn(row_exit, "Volver al menú principal", func():
+		get_tree().paused = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	)
+	b_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if not OS.has_feature("android"):
+		var b_quit := _add_btn(row_exit, "Salir al escritorio", func():
+			get_tree().quit()
+		)
+		b_quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_lbl_save_info = Label.new()
+	_lbl_save_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UITheme.style_label(_lbl_save_info, 13, UITheme.COL_TEXT_SEC)
+	vb.add_child(_lbl_save_info)
+
+func _build_tab_missions() -> void:
+	var vb := VBoxContainer.new()
+	vb.name = "Misiones"
+	vb.add_theme_constant_override("separation", 10)
+	_tabs.add_child(vb)
+
+	_lbl_missions = Label.new()
+	_lbl_missions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UITheme.style_label(_lbl_missions, 14, UITheme.COL_TEXT)
+	vb.add_child(_lbl_missions)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	vb.add_child(row)
+
+	var b_j := _add_btn(row, "Aceptar / alternar trabajo (J)", func():
+		close_menu()
+		if w.missions != null:
+			w.missions.toggle()
+	)
+	b_j.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var b_n := _add_btn(row, "Seguir historia de Pasto (N)", func():
 		close_menu()
 		if w.story != null:
 			w.story.toggle()
 	)
-	_lbl_save_info = Label.new()
-	_lbl_save_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_save_info.modulate = Color(0.80, 0.86, 0.92)
-	vb.add_child(_lbl_save_info)
+	b_n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _build_tab_inventory() -> void:
 	var sc := ScrollContainer.new()
@@ -105,90 +207,38 @@ func _build_tab_inventory() -> void:
 	sc.add_child(_inv_box)
 
 func _build_tab_stats() -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "Progreso"
+	_tabs.add_child(sc)
 	var vb := VBoxContainer.new()
-	vb.name = "Progreso"
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 8)
-	_tabs.add_child(vb)
+	sc.add_child(vb)
 	_lbl_stats = Label.new()
 	_lbl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_stats.add_theme_font_size_override("font_size", 16)
+	UITheme.style_label(_lbl_stats, 14, UITheme.COL_TEXT)
 	vb.add_child(_lbl_stats)
 
 func _build_tab_settings() -> void:
 	var vb := VBoxContainer.new()
 	vb.name = "Ajustes"
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	_tabs.add_child(vb)
 
-	var l_gfx := Label.new()
-	var rm := RenderingServer.get_current_rendering_method()
-	l_gfx.text = "Perfil Gráfico (Renderizador activo: %s):" % ("Forward+ Vulkan" if rm == "forward_plus" else "GL Compatibility")
-	vb.add_child(l_gfx)
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	vb.add_child(hb)
-	_gfx_btns.clear()
-	for i in GraphicsProfiles.NAMES.size():
-		var b := Button.new()
-		b.text = GraphicsProfiles.NAMES[i]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var idx := i
-		b.pressed.connect(func():
-			GraphicsProfiles.apply(w, idx)
-			GraphicsProfiles.save(idx)
-			_refresh_settings()
-			w._show_toast("Gráficos: %s" % GraphicsProfiles.NAMES[idx])
-		)
-		hb.add_child(b)
-		_gfx_btns.append(b)
-
-	var l_ultra_warn := Label.new()
-	l_ultra_warn.text = "Aviso: ULTRA (Forward+) requiere GPU dedicada (Vulkan). En GPUs integradas el rendimiento será bajo."
-	l_ultra_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l_ultra_warn.modulate = Color(1.0, 0.86, 0.52)
-	l_ultra_warn.add_theme_font_size_override("font_size", 13)
-	vb.add_child(l_ultra_warn)
-
-	if not OS.has_feature("android"):
-		var b_fwd := Button.new()
-		if GraphicsProfiles.is_forward_plus():
-			b_fwd.text = "Reiniciar en GL Compatibility (Recomendado GPU integrada)"
-			b_fwd.pressed.connect(func(): GraphicsProfiles.relaunch_with_renderer("gl_compatibility", get_tree()))
-		else:
-			b_fwd.text = "Reiniciar en ULTRA (Forward+ / Vulkan — GPU dedicada)"
-			b_fwd.pressed.connect(func(): GraphicsProfiles.relaunch_with_renderer("forward_plus", get_tree()))
-		b_fwd.custom_minimum_size = Vector2(0, 36)
-		vb.add_child(b_fwd)
-
-	var l_vol := Label.new()
-	l_vol.text = "Volumen General:"
-	vb.add_child(l_vol)
-
-	_vol_slider = HSlider.new()
-	_vol_slider.min_value = 0.0
-	_vol_slider.max_value = 1.0
-	_vol_slider.step = 0.05
-	_vol_slider.value = db_to_linear(AudioServer.get_bus_volume_db(0))
-	_vol_slider.value_changed.connect(func(v: float):
-		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.001)))
-		AudioServer.set_bus_mute(0, v <= 0.01)
-	)
-	vb.add_child(_vol_slider)
-
-	_touch_chk = CheckButton.new()
-	_touch_chk.text = "Mostrar controles táctiles (Android / pantalla táctil)"
-	_touch_chk.toggled.connect(func(on: bool):
-		if w.touch_controls != null:
-			w.touch_controls.set_enabled(on)
-	)
-	vb.add_child(_touch_chk)
+	var h: Dictionary = SettingsMenu.build_tabs(vb, w, _refresh_settings)
+	_settings_tabs = h["tabs"]
+	_gfx_btns = h["gfx_btns"]
+	_touch_chk = h["touch_chk"]
 
 func _add_btn(parent: Control, txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(0, 42)
-	b.pressed.connect(cb)
+	b.custom_minimum_size = Vector2(0, 40)
+	UITheme.attach_hover_anim(b)
+	b.pressed.connect(func():
+		UITheme.play_click(self)
+		cb.call()
+	)
 	parent.add_child(b)
 	return b
 
@@ -208,6 +258,12 @@ func open_menu() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh_all()
+	_bg.modulate.a = 0.0
+	_panel.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_bg, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_panel, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_CUBIC)
 
 func close_menu() -> void:
 	if not is_open:
@@ -219,10 +275,29 @@ func close_menu() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _refresh_all() -> void:
-	_lbl_save_info.text = "Guardado disponible en disco." if SaveSystem.has_save() else "Aún no hay una partida guardada."
+	_lbl_save_info.text = "Estado de guardado: archivo disponible en user://pasto_save.json." if SaveSystem.has_save() else "Aún no hay una partida guardada. Pulsa F5 o el botón superior para guardar."
+	_refresh_missions()
 	_refresh_inventory()
 	_refresh_stats()
 	_refresh_settings()
+
+func _refresh_missions() -> void:
+	if _lbl_missions == null:
+		return
+	var lines: Array[String] = []
+	if w.missions != null:
+		lines.append("Trabajo actual: %s" % w.missions.hud_title())
+		var det: String = w.missions.hud_detail()
+		if det != "":
+			lines.append("Detalle: %s" % det)
+	lines.append("")
+	if w.story != null:
+		lines.append("Historia de Pasto: %s" % w.story.hud_summary())
+	lines.append("")
+	if w.reputation != null and w.sectors != null:
+		var b: String = w.sectors.current_barrio
+		lines.append("Reputación en %s: %s (%+d)" % [b, w.reputation.standing_label(b), int(roundf(w.reputation.get_barrio(b)))])
+	_lbl_missions.text = "\n".join(lines)
 
 func _refresh_inventory() -> void:
 	for c in _inv_box.get_children():
@@ -233,25 +308,33 @@ func _refresh_inventory() -> void:
 	for id in PlayerStats.ITEMS.keys():
 		var qty: int = w.stats.item_count(id)
 		var info: Dictionary = PlayerStats.ITEMS[id]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.panel_box(UITheme.COL_CARD, UITheme.COL_BORDER, 8, 1, 10))
+		_inv_box.add_child(card)
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
 		var lbl := Label.new()
-		lbl.text = "%s (x%d)  —  %s" % [info["name"], qty, info["desc"]]
+		lbl.text = "%s  (x%d)\n%s" % [info["name"], qty, info["desc"]]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_label(lbl, 13, UITheme.COL_TEXT if qty > 0 else UITheme.COL_TEXT_SEC)
 		row.add_child(lbl)
 		var btn := Button.new()
 		btn.text = "Usar"
 		btn.disabled = qty <= 0
+		btn.custom_minimum_size = Vector2(78, 34)
 		var item_id := String(id)
 		btn.pressed.connect(func():
+			UITheme.play_click(self)
 			if w.stats.use_item(item_id):
 				_refresh_inventory()
 		)
 		row.add_child(btn)
-		_inv_box.add_child(row)
 		any = true
 	if not any:
 		var empty := Label.new()
 		empty.text = "Tu inventario está vacío. Visita una Tienda de Barrio o Droguería en Pasto."
+		UITheme.style_label(empty, 14, UITheme.COL_TEXT_SEC)
 		_inv_box.add_child(empty)
 
 func _refresh_stats() -> void:
@@ -271,7 +354,7 @@ func _refresh_settings() -> void:
 	for i in _gfx_btns.size():
 		var b: Button = _gfx_btns[i]
 		b.disabled = (i == GraphicsProfiles.level)
-	if w.touch_controls != null:
+	if _touch_chk != null and w.touch_controls != null:
 		_touch_chk.set_pressed_no_signal(w.touch_controls.enabled)
 
 func _unhandled_input(event: InputEvent) -> void:

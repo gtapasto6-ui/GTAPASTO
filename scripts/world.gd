@@ -163,6 +163,7 @@ func _ready() -> void:
 	add_child(ai_director)
 	ai_director.setup(self)
 	GraphicsProfiles.apply(self, GraphicsProfiles.saved_level())
+	SettingsMenu.apply_to_world(self)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -821,6 +822,27 @@ func _respawn_plane() -> void:
 		_show_toast("R solo funciona con la avioneta detenida en tierra")
 
 func _show_toast(t: String) -> void:
+	if hud != null:
+		var tag := "PASTO"
+		var col := UITheme.COL_ACCENT
+		var low := t.to_lower()
+		if "guardad" in low or "cargad" in low:
+			tag = "GUARDADO"
+			col = UITheme.COL_SUCCESS
+		elif "barrio" in low:
+			tag = "DESCUBRIMIENTO"
+			col = UITheme.COL_GOLD
+		elif "clima" in low or "hora" in low:
+			tag = "AMBIENTE"
+			col = Color(0.38, 0.76, 0.98)
+		elif "vehiculo" in low or "vehículo" in low or "avioneta" in low:
+			tag = "TRANSPORTE"
+			col = UITheme.COL_ACCENT
+		elif "grafic" in low or "gráfic" in low:
+			tag = "GRÁFICOS"
+			col = Color(0.70, 0.56, 0.98)
+		hud.push_notification(t, tag, col)
+		return
 	if toast == null:
 		var cl := CanvasLayer.new()
 		add_child(cl)
