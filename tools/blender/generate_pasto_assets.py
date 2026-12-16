@@ -126,6 +126,7 @@ def build_semaforo_pasto(out_dir):
     add_box("Rojo", (-2.4, 0.18, 5.25), (0.22, 0.06, 0.22), m_r)
     add_box("Amarillo", (-2.4, 0.18, 4.95), (0.22, 0.06, 0.22), m_y)
     add_box("Verde", (-2.4, 0.18, 4.65), (0.22, 0.06, 0.22), m_g)
+    add_box("Semaforo-colonly", (0, 0, 2.7), (0.28, 0.28, 5.4), None)
     export_glb(os.path.join(out_dir, "props", "semaforo_pasto.glb"))
 
 
@@ -142,10 +143,12 @@ def build_totem_udenar(out_dir):
 
 def main():
     out_dir = "assets/models"
-    if "--out" in sys.argv:
-        idx = sys.argv.index("--out")
-        if idx + 1 < len(sys.argv):
-            out_dir = sys.argv[idx + 1]
+    for flag in ("--out", "--output"):
+        if flag in sys.argv:
+            idx = sys.argv.index(flag)
+            if idx + 1 < len(sys.argv):
+                out_dir = sys.argv[idx + 1]
+                break
     build_monumento_narino(out_dir)
     build_farol_republicano(out_dir)
     build_banca_plaza(out_dir)
