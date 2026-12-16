@@ -9,8 +9,11 @@ const GREEN_DUR := 14.0
 const YELLOW_DUR := 3.0
 const MAX_INTERSECTIONS := 48
 const VIS_DIST := 180.0
+const GLB_SEMAFORO := "res://assets/blender/props/semaforo_pasto.glb"
 
 static var instance: TrafficLights = null
+static var _sc_semaforo: PackedScene = null
+static var _sc_semaforo_tried := false
 
 var intersections: Array = []   # Array[{pos: Vector2, phase_offset: float}]
 var vehicles_stopped_events := 0
@@ -35,31 +38,58 @@ func build(city: CityBuilder) -> void:
 	_pick_intersections(city)
 	if intersections.is_empty():
 		return
-	var st_pole := SurfaceTool.new()
-	st_pole.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ns_g := SurfaceTool.new(); st_ns_g.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ns_y := SurfaceTool.new(); st_ns_y.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ns_r := SurfaceTool.new(); st_ns_r.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ew_g := SurfaceTool.new(); st_ew_g.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ew_y := SurfaceTool.new(); st_ew_y.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_ew_r := SurfaceTool.new(); st_ew_r.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	for it in intersections:
-		var p: Vector2 = it["pos"]
-		var y := Ground.h(p.x, p.y)
-		# Dos postes diagonales por interseccion (N-S y E-O)
-		_add_signal_pole(st_pole, st_ns_r, st_ns_y, st_ns_g, Vector3(p.x + 5.2, y, p.y + 5.2), 0.0)
-		_add_signal_pole(st_pole, st_ew_r, st_ew_y, st_ew_g, Vector3(p.x - 5.2, y, p.y - 5.2), PI * 0.5)
-
 	var m_pole := Tex.flat(Color(0.16, 0.17, 0.19), 0.65)
-	_commit(st_pole, m_pole)
-	_commit(st_ns_g, _mat_ns_g)
-	_commit(st_ns_y, _mat_ns_y)
-	_commit(st_ns_r, _mat_ns_r)
-	_commit(st_ew_g, _mat_ew_g)
-	_commit(st_ew_y, _mat_ew_y)
-	_commit(st_ew_r, _mat_ew_r)
+	if not _sc_semaforo_tried:
+		_sc_semaforo_tried = true
+		if ResourceLoader.exists(GLB_SEMAFORO):
+			_sc_semaforo = load(GLB_SEMAFORO) as PackedScene
+
+	if _sc_semaforo != null:
+		# Instancia semaforo_pasto.glb (con -colonly y culling por poste individual de 180 m)
+		var ns_map := {"SignalPole": m_pole, "LensRed": _mat_ns_r, "LensYellow": _mat_ns_y, "LensGreen": _mat_ns_g}
+		var ew_map := {"SignalPole": m_pole, "LensRed": _mat_ew_r, "LensYellow": _mat_ew_y, "LensGreen": _mat_ew_g}
+		for it in intersections:
+			var p: Vector2 = it["pos"]
+			var y := Ground.h(p.x, p.y)
+			_spawn_glb_pole(Vector3(p.x + 5.2, y, p.y + 5.2), 0.0, ns_map)
+			_spawn_glb_pole(Vector3(p.x - 5.2, y, p.y - 5.2), PI * 0.5, ew_map)
+	else:
+		var st_pole := SurfaceTool.new()
+		st_pole.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ns_g := SurfaceTool.new(); st_ns_g.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ns_y := SurfaceTool.new(); st_ns_y.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ns_r := SurfaceTool.new(); st_ns_r.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ew_g := SurfaceTool.new(); st_ew_g.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ew_y := SurfaceTool.new(); st_ew_y.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_ew_r := SurfaceTool.new(); st_ew_r.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for it in intersections:
+			var p: Vector2 = it["pos"]
+			var y := Ground.h(p.x, p.y)
+			_add_signal_pole(st_pole, st_ns_r, st_ns_y, st_ns_g, Vector3(p.x + 5.2, y, p.y + 5.2), 0.0)
+			_add_signal_pole(st_pole, st_ew_r, st_ew_y, st_ew_g, Vector3(p.x - 5.2, y, p.y - 5.2), PI * 0.5)
+		_commit(st_pole, m_pole)
+		_commit(st_ns_g, _mat_ns_g)
+		_commit(st_ns_y, _mat_ns_y)
+		_commit(st_ns_r, _mat_ns_r)
+		_commit(st_ew_g, _mat_ew_g)
+		_commit(st_ew_y, _mat_ew_y)
+		_commit(st_ew_r, _mat_ew_r)
 	_apply_phase()
+
+func _spawn_glb_pole(pos: Vector3, yaw: float, mat_map: Dictionary) -> void:
+	var inst := _sc_semaforo.instantiate() as Node3D
+	inst.position = pos
+	inst.rotation = Vector3(0.0, yaw, 0.0)
+	add_child(inst)
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.visibility_range_end = VIS_DIST
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh != null:
+			for s in mi.mesh.get_surface_count():
+				var sm := mi.mesh.surface_get_material(s)
+				if sm != null and mat_map.has(sm.resource_name):
+					mi.set_surface_override_material(s, mat_map[sm.resource_name])
 
 func _init_mats() -> void:
 	_mat_ns_g = _lens_mat(Color(0.15, 0.95, 0.30))

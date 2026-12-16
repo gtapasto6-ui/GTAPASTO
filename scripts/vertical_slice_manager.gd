@@ -11,6 +11,10 @@ extends Node3D
 const LOAD_DIST := 480.0
 const UNLOAD_DIST := 620.0
 const CHECK_INTERVAL := 0.35
+const GLB_UDENAR_TOTEM := "res://assets/blender/landmarks/udenar_totem.glb"
+
+static var _sc_udenar_totem: PackedScene = null
+static var _sc_udenar_tried := false
 
 const SLICES := {
 	"centro_historico": {"name": "Plaza de Nariño / Centro Histórico", "pos": Vector2(0.0, 0.0)},
@@ -219,14 +223,36 @@ func _build_udenar_torobajo(em_list: Array) -> Node3D:
 					st_pave.set_uv(Vector2(v.x / 2.5, v.z / 2.5))
 					st_pave.add_vertex(v)
 
-	# Totem institucional "UNIVERSIDAD DE NARINO - TOROBAJO" (desplazado 2.6 m al oeste: cero roce con edificio vecino)
+	# Totem institucional "UNIVERSIDAD DE NARINO - TOROBAJO" (Blender GLB + -colonly, cero roce con edificio vecino)
+	var m_blue := Tex.flat(Color(0.14, 0.34, 0.58), 0.75)
 	var tx := cx - 2.6
 	var tz := cz + 6.5
 	var y_tot := Ground.h(tx, tz) + 0.08
-	_add_box(st_conc, Vector3(tx, y_tot + 0.25, tz), Vector3(4.6, 0.5, 1.1))
-	_add_box(st_blue, Vector3(tx, y_tot + 2.1, tz), Vector3(4.1, 3.2, 0.45))
-	_add_box(st_conc, Vector3(tx, y_tot + 3.85, tz), Vector3(4.5, 0.28, 0.72))
-	_add_col_box(root, Vector3(tx, y_tot + 1.8, tz), Vector3(4.5, 3.6, 1.0))
+	if not _sc_udenar_tried:
+		_sc_udenar_tried = true
+		if ResourceLoader.exists(GLB_UDENAR_TOTEM):
+			_sc_udenar_totem = load(GLB_UDENAR_TOTEM) as PackedScene
+	if _sc_udenar_totem != null:
+		var tinst := _sc_udenar_totem.instantiate() as Node3D
+		tinst.name = "UdenarTotemGLB"
+		tinst.position = Vector3(tx, y_tot, tz)
+		root.add_child(tinst)
+		for n in tinst.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			mi.visibility_range_end = 360.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if mi.mesh != null:
+				for s in mi.mesh.get_surface_count():
+					var sm := mi.mesh.surface_get_material(s)
+					if sm != null and sm.resource_name == "AndeanStone":
+						mi.set_surface_override_material(s, _pbr["stone_andean"])
+					elif sm != null and sm.resource_name == "UdenarBlue":
+						mi.set_surface_override_material(s, m_blue)
+	else:
+		_add_box(st_conc, Vector3(tx, y_tot + 0.25, tz), Vector3(4.6, 0.5, 1.1))
+		_add_box(st_blue, Vector3(tx, y_tot + 2.1, tz), Vector3(4.1, 3.2, 0.45))
+		_add_box(st_conc, Vector3(tx, y_tot + 3.85, tz), Vector3(4.5, 0.28, 0.72))
+		_add_col_box(root, Vector3(tx, y_tot + 1.8, tz), Vector3(4.5, 3.6, 1.0))
 	_add_sign(root, "UNIVERSIDAD DE NARIÑO\nCAMPUS TOROBAJO", Vector3(tx, y_tot + 2.3, tz + 0.26), 0.0, Color.WHITE, 0.0070)
 
 	# Pergola / pasillo cubierto hacia Facultad de Medicina y Bloque 2
@@ -257,7 +283,6 @@ func _build_udenar_torobajo(em_list: Array) -> Node3D:
 		_add_cyl(st_iron, Vector3(lx, ly + 2.1, lz), 0.06, 0.09, 4.2, 6)
 		_add_box(st_lamp, Vector3(lx, ly + 4.3, lz), Vector3(0.45, 0.16, 0.45))
 
-	var m_blue := Tex.flat(Color(0.14, 0.34, 0.58), 0.75)
 	var m_green := Tex.flat(Color(0.20, 0.48, 0.24), 0.90)
 	var m_lamp := _make_emissive(Color(0.95, 0.96, 1.0), em_list)
 	st_pave.generate_tangents()

@@ -22,4 +22,20 @@ Todas las capturas fueron generadas e inspeccionadas visualmente en **GPU real A
 | 7 | **Terminal de Transportes de Pasto** (`medio_05_terminal.png`) | `44,0` / `50,5 FPS` | **Reconocible (aproximación funcional)** | Edificio principal acristalado, cubierta azul `"PLATAFORMAS 1 - 6 | SALIDAS REGIONALES"` y 6 bahías de abordaje. | Explanada sur aún con zonas de césped periférico hasta pavimentar todo el patio de maniobras. |
 | 8 | **Barrio Popular — Nueva Aranda / San Albano** (`medio_07_nueva_aranda.png`) | `26,6` / `34,5 FPS` | **Auténtico y variado por manzana** | Mezcla pastusa de ladrillo, revoque pintado, cubiertas de teja/losa, cables aéreos, avioneta en Av. Aranda y relieve andino de fondo. | Lotes sin huella OSM aún muestran terreno abierto entre manzanas periféricas. |
 
-> **Conclusión honesta:** Las 5 zonas emblemáticas y la atmósfera andina son **reconocibles visualmente como Pasto** (topografía del Valle de Atriz, nombres reales de calles/barrios, arquitectura vernácula variada por manzana y hitos identificados), dejando explícitamente documentado que las molduras escultóricas finas de edificios patrimoniales quedan supeditadas a modelos `.glb` cuando Blender esté instalado.
+> **Conclusión honesta:** Las 5 zonas emblemáticas y la atmósfera andina son **reconocibles visualmente como Pasto** (topografía del Valle de Atriz, nombres reales de calles/barrios, arquitectura vernácula variada por manzana y hitos identificados).
+
+---
+
+## 5. Fase 11 (Bloque J2) — Integración de los 5 Assets `.glb` de Blender `4.2.23 LTS`
+
+Todos los modelos `.glb` generados por `tools/blender/generate_pasto_assets.py` quedaron integrados en sus ubicaciones reales del mundo con caché estática de `PackedScene`, materiales PBR/emisivos compartidos, colisiones `-colonly` (sin colisionadores procedurales duplicados) y culling `visibility_range_end` por instancia:
+
+| Asset `.glb` | Ubicación Real | Script Integrado | Captura Antes | Captura Después | Observación Visual Real |
+|---|---|---|---|---|---|
+| `monumento_narino.glb` | Plaza de Nariño `(0, 0)` | `scripts/centro_historico_slice.gd` | [before_01_plaza_day.png](evidence/phase11_j2/before_01_plaza_day.png) | [after_01_plaza_day.png](evidence/phase11_j2/after_01_plaza_day.png) | Piedra andina y bronce compartidos, colisión `-colonly` única dentro de la reja perimetral. |
+| `banca_plaza_narino.glb` | Plaza de Nariño (8 bancas) | `scripts/centro_historico_slice.gd` | [before_01_plaza_day.png](evidence/phase11_j2/before_01_plaza_day.png) | [after_01_plaza_day.png](evidence/phase11_j2/after_01_plaza_day.png) | 8 bancas alineadas hacia el monumento con colisión `-colonly` y materiales compartidos. |
+| `farol_republicano.glb` | Plaza de Nariño (8 faroles) | `scripts/centro_historico_slice.gd` | [before_02_plaza_night.png](evidence/phase11_j2/before_02_plaza_night.png) | [after_02_plaza_night.png](evidence/phase11_j2/after_02_plaza_night.png) | Globos emisivos sincronizados con `DayNight.set_night_factor()` + halos cálidos en piso. |
+| `udenar_totem.glb` | Udenar — Torobajo `(-1268.6, -2085.5)` | `scripts/vertical_slice_manager.gd` | [before_03_udenar_day.png](evidence/phase11_j2/before_03_udenar_day.png) | [after_03_udenar_day.png](evidence/phase11_j2/after_03_udenar_day.png) | Base/remate `AndeanStone`, cuerpo `UdenarBlue`, rótulo legible y cero roce con edificios. |
+| `semaforo_pasto.glb` | 48 intersecciones (96 postes) | `scripts/traffic_lights.gd` | [before_04_semaforo_day.png](evidence/phase11_j2/before_04_semaforo_day.png) | [after_04_semaforo_day.png](evidence/phase11_j2/after_04_semaforo_day.png) | **Mejora crítica:** corrige bug de culling global AABB (`180 m` medido ahora por poste individual) + lentes doble cara visibles en rojo/amarillo/verde desde ambos sentidos. |
+
+- **Benchmark GPU post-integración (60 s, Vega `1280×720`):** `BAJO` **`57,0 FPS` / `30,0 FPS` 1% low** (`min 13,5 FPS`); `MEDIO` **`53,0 FPS` / `32,2 FPS` 1% low** (`min 18,1 FPS`) — **0 regresiones, 0 caídas a un dígito**.

@@ -123,9 +123,10 @@ def build_semaforo_pasto(out_dir):
     add_box("Poste", (0, 0, 2.7), (0.18, 0.18, 5.4), m_pole)
     add_box("Brazo", (-1.4, 0, 5.2), (2.9, 0.14, 0.14), m_pole)
     add_box("Cabeza", (-2.4, 0, 4.95), (0.38, 0.34, 1.05), m_pole)
-    add_box("Rojo", (-2.4, 0.18, 5.25), (0.22, 0.06, 0.22), m_r)
-    add_box("Amarillo", (-2.4, 0.18, 4.95), (0.22, 0.06, 0.22), m_y)
-    add_box("Verde", (-2.4, 0.18, 4.65), (0.22, 0.06, 0.22), m_g)
+    # Lentes visibles desde ambos sentidos de circulacion (sobresalen +-0.20 m en Y)
+    add_box("Rojo", (-2.4, 0.0, 5.25), (0.24, 0.40, 0.24), m_r)
+    add_box("Amarillo", (-2.4, 0.0, 4.95), (0.24, 0.40, 0.24), m_y)
+    add_box("Verde", (-2.4, 0.0, 4.65), (0.24, 0.40, 0.24), m_g)
     add_box("Semaforo-colonly", (0, 0, 2.7), (0.28, 0.28, 5.4), None)
     export_glb(os.path.join(out_dir, "props", "semaforo_pasto.glb"))
 

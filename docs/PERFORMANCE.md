@@ -52,6 +52,17 @@ Tras instalar la cadena de herramientas (Bloque H), exportar Linux/Windows/Andro
 
 - **Verificación de umbrales Bloque K:** `BAJO` `26,0 FPS ≥ 25 FPS` (**PASS**) y `MEDIO` `32,3 FPS ≥ 20 FPS` (**PASS**, con mejora neta de `+6,7 FPS` promedio y `+8,2 FPS` en 1% low gracias al ajuste de `max_renderable_lights=24` / `max_lights_per_object=8`).
 
+### Fase 11 — Integración de los 5 Assets Blender `.glb` (Bloque J2)
+
+Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`) con `monumento_narino.glb`, `banca_plaza_narino.glb` (×8), `farol_republicano.glb` (×8), `udenar_totem.glb` y `semaforo_pasto.glb` (×96 postes en 48 intersecciones):
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | VRAM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BAJO 60 s — Post-J2 (5 `.glb` integrados)** | **60 s** | **3.419** | **57,0** | **30,0** | **13,5** | **17,11** | **21,71** | **26,84** | **74,25** | 375,7 MB | 197,6 MB |
+| **MEDIO 60 s — Post-J2 (5 `.glb` integrados)** | **60 s** | **3.178** | **53,0** | **32,2** | **18,1** | **18,47** | **23,70** | **26,73** | **55,22** | 377,6 MB | 197,6 MB |
+
+- **Verificación J2.4:** `BAJO` `30,0 FPS ≥ 25 FPS` (**PASS**, +4,0 FPS 1% low vs Fase 10) y `MEDIO` `32,2 FPS ≥ 20 FPS` (**PASS**, 0 caídas a un dígito). Ningún `.glb` requirió reversión.
+
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
 - **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).

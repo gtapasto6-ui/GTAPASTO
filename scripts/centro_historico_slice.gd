@@ -8,6 +8,28 @@ extends Node3D
 
 const PLAZA_CENTER := Vector2(0.0, 0.0)
 const VIS_DIST := 420.0
+const GLB_MONUMENTO := "res://assets/blender/landmarks/monumento_narino.glb"
+const GLB_BANCA := "res://assets/blender/props/banca_plaza_narino.glb"
+const GLB_FAROL := "res://assets/blender/props/farol_republicano.glb"
+
+static var _glb_cache: Dictionary = {}
+
+static func _load_glb(path: String) -> PackedScene:
+	if not _glb_cache.has(path):
+		_glb_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _glb_cache[path] as PackedScene
+
+func _configure_glb_instance(inst: Node3D, mat_map: Dictionary, vis_end: float, cast_shadow: bool) -> void:
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.visibility_range_end = vis_end
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh != null:
+			for s in mi.mesh.get_surface_count():
+				var sm := mi.mesh.surface_get_material(s)
+				if sm != null and mat_map.has(sm.resource_name):
+					mi.set_surface_override_material(s, mat_map[sm.resource_name])
+		_lod_nodes.append(mi)
 
 var lamp_mat: StandardMaterial3D
 var pool_mat: StandardMaterial3D
@@ -143,31 +165,45 @@ func _build_plaza_esplanade() -> void:
 	_commit_mi(st_curb, _pbr["stone_andean"], false, VIS_DIST)
 
 func _build_monumento_narino() -> void:
-	# Aproximacion arquitectonica del Monumento a Antonio Narino en el centro (0, 0)
+	# Monumento a Antonio Narino en el centro (0, 0) usando asset Blender (.glb + -colonly)
 	var y0 := Ground.h(0.0, 0.0) + 0.08
-	var st_stone := SurfaceTool.new()
-	st_stone.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_bronze := SurfaceTool.new()
-	st_bronze.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var st_iron := SurfaceTool.new()
 	st_iron.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 3 gradas octogonales de piedra andina
-	_add_cyl(st_stone, Vector3(0, y0 + 0.14, 0), 4.2, 4.35, 0.28, 8)
-	_add_cyl(st_stone, Vector3(0, y0 + 0.42, 0), 3.45, 3.6, 0.28, 8)
-	_add_cyl(st_stone, Vector3(0, y0 + 0.70, 0), 2.75, 2.9, 0.28, 8)
-	# Pedestal republicano con moldura
-	_add_box(st_stone, Vector3(0, y0 + 1.45, 0), Vector3(2.2, 1.25, 2.2))
-	_add_box(st_stone, Vector3(0, y0 + 2.18, 0), Vector3(2.45, 0.22, 2.45))
-	_add_box(st_stone, Vector3(0, y0 + 3.25, 0), Vector3(1.55, 1.95, 1.55))
-	_add_box(st_stone, Vector3(0, y0 + 4.32, 0), Vector3(1.85, 0.22, 1.85))
-	# Placas conmemorativas y figura estilizada en bronce
-	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
-		var off := Vector3(sin(ang) * 0.80, y0 + 3.15, cos(ang) * 0.80)
-		_add_box(st_bronze, off, Vector3(0.82, 0.52, 0.06), ang)
-	_add_cyl(st_bronze, Vector3(0, y0 + 5.15, 0), 0.36, 0.44, 1.45, 10)
-	_add_cyl(st_bronze, Vector3(0, y0 + 6.10, 0), 0.26, 0.32, 0.55, 10)
-	_add_box(st_bronze, Vector3(0.32, y0 + 5.75, 0.12), Vector3(0.55, 0.16, 0.16), -0.35)
+	var sc := _load_glb(GLB_MONUMENTO)
+	if sc != null:
+		var inst := sc.instantiate() as Node3D
+		inst.name = "MonumentoNarinoGLB"
+		inst.position = Vector3(0.0, y0, 0.0)
+		add_child(inst)
+		_configure_glb_instance(inst, {
+			"AndeanStone": _pbr["stone_andean"],
+			"BronzeStatue": _pbr["bronze_statue"],
+		}, VIS_DIST, true)
+	else:
+		# Fallback procedural si faltara el GLB
+		var st_stone := SurfaceTool.new()
+		st_stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_bronze := SurfaceTool.new()
+		st_bronze.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_add_cyl(st_stone, Vector3(0, y0 + 0.14, 0), 4.2, 4.35, 0.28, 8)
+		_add_cyl(st_stone, Vector3(0, y0 + 0.42, 0), 3.45, 3.6, 0.28, 8)
+		_add_cyl(st_stone, Vector3(0, y0 + 0.70, 0), 2.75, 2.9, 0.28, 8)
+		_add_box(st_stone, Vector3(0, y0 + 1.45, 0), Vector3(2.2, 1.25, 2.2))
+		_add_box(st_stone, Vector3(0, y0 + 3.25, 0), Vector3(1.55, 1.95, 1.55))
+		_add_cyl(st_bronze, Vector3(0, y0 + 5.15, 0), 0.36, 0.44, 1.45, 10)
+		_commit_mi(st_stone, _pbr["stone_andean"], true, VIS_DIST)
+		_commit_mi(st_bronze, _pbr["bronze_statue"], true, VIS_DIST)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		cy.radius = 4.4
+		cy.height = 5.0
+		cs.shape = cy
+		cs.position = Vector3(0, y0 + 2.5, 0)
+		body.add_child(cs)
+		add_child(body)
+
 	# Reja perimetral de hierro forjado (8 pilares)
 	for k in 8:
 		var a := TAU * float(k) / 8.0 + PI / 8.0
@@ -182,20 +218,7 @@ func _build_monumento_narino() -> void:
 		_add_box(st_iron, mid, Vector3(l, 0.05, 0.05), yaw)
 		_add_box(st_iron, Vector3(mid.x, y0 + 0.35, mid.z), Vector3(l, 0.05, 0.05), yaw)
 
-	_commit_mi(st_stone, _pbr["stone_andean"], true, VIS_DIST)
-	_commit_mi(st_bronze, _pbr["bronze_statue"], true, VIS_DIST)
 	_commit_mi(st_iron, _pbr["wrought_iron"], false, 240.0)
-
-	# Colision simplificada del monumento
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var cy := CylinderShape3D.new()
-	cy.radius = 4.4
-	cy.height = 5.0
-	cs.shape = cy
-	cs.position = Vector3(0, y0 + 2.5, 0)
-	body.add_child(cs)
-	add_child(body)
 
 func _build_republican_furniture() -> void:
 	# 4 jardineras en esquinas, 8 bancas de hierro/madera y 8 faroles republicanos de doble globo
@@ -227,26 +250,38 @@ func _build_republican_furniture() -> void:
 			sm.rings = 4
 			st_bush.append_from(sm, 0, Transform3D(Basis(), Vector3(cx, y + 4.4, cz)))
 
-	# 8 bancas republicanas mirando hacia el monumento
+	# 8 bancas republicanas (Blender GLB + -colonly, materiales PBR compartidos)
 	var bench_specs := [
 		[Vector2(-6.5, -12.8), 0.0], [Vector2(6.5, -12.8), 0.0],
 		[Vector2(-6.5, 12.8), PI], [Vector2(6.5, 12.8), PI],
 		[Vector2(-12.8, -6.5), PI * 0.5], [Vector2(-12.8, 6.5), PI * 0.5],
 		[Vector2(12.8, -6.5), -PI * 0.5], [Vector2(12.8, 6.5), -PI * 0.5],
 	]
+	var sc_banca := _load_glb(GLB_BANCA)
 	for sp in bench_specs:
 		var p: Vector2 = sp[0]
 		var yaw: float = sp[1]
 		var y := Ground.h(p.x, p.y) + 0.08
-		var bs := Basis(Vector3.UP, yaw)
-		_add_box(st_wood, Vector3(p.x, y + 0.45, p.y), Vector3(2.1, 0.08, 0.55), yaw)
-		var back := Vector3(p.x, y + 0.80, p.y) + bs * Vector3(0, 0, -0.24)
-		_add_box(st_wood, back, Vector3(2.1, 0.42, 0.07), yaw)
-		for lx in [-0.85, 0.85]:
-			var lp := Vector3(p.x, y + 0.25, p.y) + bs * Vector3(lx, 0, 0)
-			_add_box(st_iron, lp, Vector3(0.08, 0.50, 0.52), yaw)
+		if sc_banca != null:
+			var binst := sc_banca.instantiate() as Node3D
+			binst.position = Vector3(p.x, y, p.y)
+			binst.rotation = Vector3(0.0, yaw, 0.0)
+			add_child(binst)
+			_configure_glb_instance(binst, {
+				"WoodRepublican": _pbr["wood_republican"],
+				"WroughtIron": _pbr["wrought_iron"],
+			}, 220.0, false)
+		else:
+			var bs := Basis(Vector3.UP, yaw)
+			_add_box(st_wood, Vector3(p.x, y + 0.45, p.y), Vector3(2.1, 0.08, 0.55), yaw)
+			var back := Vector3(p.x, y + 0.80, p.y) + bs * Vector3(0, 0, -0.24)
+			_add_box(st_wood, back, Vector3(2.1, 0.42, 0.07), yaw)
+			for lx in [-0.85, 0.85]:
+				var lp := Vector3(p.x, y + 0.25, p.y) + bs * Vector3(lx, 0, 0)
+				_add_box(st_iron, lp, Vector3(0.08, 0.50, 0.52), yaw)
 
-	# 8 faroles republicanos de doble globo + halo calido nocturno en piso
+	# 8 faroles republicanos de doble globo (Blender GLB + emisivo sincronizado con DayNight + halo en piso)
+	var sc_farol := _load_glb(GLB_FAROL)
 	var st_pool := SurfaceTool.new()
 	st_pool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 8:
@@ -254,18 +289,28 @@ func _build_republican_furniture() -> void:
 		var px := cos(ang) * 14.4
 		var pz := sin(ang) * 14.4
 		var y := Ground.h(px, pz) + 0.08
-		_add_cyl(st_iron, Vector3(px, y + 0.4, pz), 0.14, 0.22, 0.8, 6)
-		_add_cyl(st_iron, Vector3(px, y + 2.5, pz), 0.06, 0.10, 3.8, 6)
-		_add_box(st_iron, Vector3(px, y + 4.35, pz), Vector3(1.15, 0.07, 0.07), ang)
-		var bs := Basis(Vector3.UP, ang)
-		for gx in [-0.52, 0.52]:
-			var gp := Vector3(px, y + 4.62, pz) + bs * Vector3(gx, 0, 0)
-			var gl := SphereMesh.new()
-			gl.radius = 0.20
-			gl.height = 0.40
-			gl.radial_segments = 6
-			gl.rings = 4
-			st_lamp.append_from(gl, 0, Transform3D(Basis(), gp))
+		if sc_farol != null:
+			var finst := sc_farol.instantiate() as Node3D
+			finst.position = Vector3(px, y, pz)
+			finst.rotation = Vector3(0.0, ang, 0.0)
+			add_child(finst)
+			_configure_glb_instance(finst, {
+				"WroughtIron": _pbr["wrought_iron"],
+				"LampGlobe": lamp_mat,
+			}, 260.0, false)
+		else:
+			_add_cyl(st_iron, Vector3(px, y + 0.4, pz), 0.14, 0.22, 0.8, 6)
+			_add_cyl(st_iron, Vector3(px, y + 2.5, pz), 0.06, 0.10, 3.8, 6)
+			_add_box(st_iron, Vector3(px, y + 4.35, pz), Vector3(1.15, 0.07, 0.07), ang)
+			var bs := Basis(Vector3.UP, ang)
+			for gx in [-0.52, 0.52]:
+				var gp := Vector3(px, y + 4.62, pz) + bs * Vector3(gx, 0, 0)
+				var gl := SphereMesh.new()
+				gl.radius = 0.20
+				gl.height = 0.40
+				gl.radial_segments = 6
+				gl.rings = 4
+				st_lamp.append_from(gl, 0, Transform3D(Basis(), gp))
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(9.5, 9.5)
 		st_pool.append_from(pm, 0, Transform3D(Basis(), Vector3(px, y + 0.06, pz)))
