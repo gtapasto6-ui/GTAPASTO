@@ -229,6 +229,21 @@ func _setup_inputs() -> void:
 	_add_key("quicksave", KEY_F5)
 	_add_key("quickload", KEY_F6)
 
+func _notification(what: int) -> void:
+	handle_mobile_lifecycle(what)
+
+func handle_mobile_lifecycle(what: int) -> void:
+	if not listo:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		if pause_menu != null and not pause_menu.is_open:
+			pause_menu.open_menu()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if gps != null and gps.is_map_open():
+			gps.toggle_map()
+		elif pause_menu != null:
+			pause_menu.toggle()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not listo:
 		return

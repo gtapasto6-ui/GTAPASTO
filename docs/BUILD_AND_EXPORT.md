@@ -50,19 +50,40 @@ cd /home/johanxinho/GTAPASTO
 ```
 - **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), los FPS finales con renderizado real deben medirse en un equipo con GPU y sesión gráfica activa.
 
-## Exportación por Línea de Comandos (CI / Local)
+## Exportación por Línea de Comandos (CI / Local — Bloque E)
 
-Una vez configurado `export_presets.cfg` en el editor de Godot (no versionado por contener rutas locales y credenciales de firma Android):
+El repositorio incluye la plantilla limpia [tools/export_presets.template.cfg](../tools/export_presets.template.cfg) (sin credenciales ni rutas locales; `export_presets.cfg` está en `.gitignore`) con los tres presets oficiales:
+1. **`Linux/X11`** (`x86_64`, `gl_compatibility`, `build/linux/gtapasto.x86_64`)
+2. **`Windows Desktop`** (`x86_64`, `gl_compatibility`, `build/windows/gtapasto.exe`)
+3. **`Android`** (`arm64-v8a`, `gl_compatibility` / GLES3, `co.gtapasto.sanjuandepasto`, `min_sdk=24`, `target_sdk=34`, modo inmersivo horizontal, **sin permiso `INTERNET`** porque todo el juego opera 100 % offline)
+
+### Estado Real de Exportación en Este Equipo (Verificado 2026-12-16)
+
+| Plataforma | Preset y Configuración | Prerrequisitos en este equipo | Estado honesto |
+|---|---|---|---|
+| **Linux (x86_64)** | Listo (`tools/export_presets.template.cfg`) | `~/.local/share/godot/export_templates/4.7.2.stable/` **vacío** | **Bloqueado (faltan Export Templates 4.7.2)** |
+| **Windows (x86_64)** | Listo (`tools/export_presets.template.cfg`) | `~/.local/share/godot/export_templates/4.7.2.stable/` **vacío** | **Bloqueado (faltan Export Templates 4.7.2)** |
+| **Android (APK/AAB)** | Listo (`canvas_items`/`expand`, `TouchControls`, `ChaseCam` touch drag, `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_GO_BACK_REQUEST`, perfil por defecto `BAJO`) | `adb` instalado (`/usr/bin/adb`), pero **faltan Export Templates 4.7.2, OpenJDK 17 (`java`/`keytool`) y Android SDK (`ANDROID_HOME`)** | **Bloqueado (sin Templates/JDK/SDK; no instalados sin autorización)** |
+
+> **Regla de honestidad:** Ningún binario Linux, Windows ni APK Android se marca como «Exportado» hasta instalar las plantillas oficiales y generar/verificar el artefacto ejecutable real.
+
+### Procedimiento Exacto para Generar Binarios (tras instalar Export Templates / SDK)
 
 ```bash
-# Linux
-godot --headless --export-release "Linux/X11" build/linux/gtapasto.x86_64
+# 1) Copiar plantilla de presets (ignorado por Git)
+cp tools/export_presets.template.cfg export_presets.cfg
+mkdir -p build/linux build/windows build/android
 
-# Windows
-godot --headless --export-release "Windows Desktop" build/windows/gtapasto.exe
+# 2) Instalar Export Templates oficiales 4.7.2 en ~/.local/share/godot/export_templates/4.7.2.stable/
+#    (desde Godot Editor -> Editor -> Manage Export Templates, o descarga oficial de godotengine.org)
 
-# Android APK / AAB
-godot --headless --export-release "Android" build/android/gtapasto.apk
+# 3) Exportar Linux y Windows
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Linux/X11" build/linux/gtapasto.x86_64
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Windows Desktop" build/windows/gtapasto.exe
+
+# 4) Para Android (requiere OpenJDK 17 + Android SDK + debug.keystore configurado en Editor Settings):
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/gtapasto.apk
+adb install -r build/android/gtapasto.apk
 ```
 
 ## Objetivos Medibles de Rendimiento
