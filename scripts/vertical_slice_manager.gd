@@ -219,13 +219,15 @@ func _build_udenar_torobajo(em_list: Array) -> Node3D:
 					st_pave.set_uv(Vector2(v.x / 2.5, v.z / 2.5))
 					st_pave.add_vertex(v)
 
-	# Totem institucional "UNIVERSIDAD DE NARINO - TOROBAJO" y cubierta de acceso peatonal
-	var y_tot := Ground.h(cx, cz + 6.5) + 0.08
-	_add_box(st_conc, Vector3(cx, y_tot + 0.25, cz + 6.5), Vector3(4.8, 0.5, 1.2))
-	_add_box(st_blue, Vector3(cx, y_tot + 2.1, cz + 6.5), Vector3(4.2, 3.2, 0.45))
-	_add_box(st_conc, Vector3(cx, y_tot + 3.85, cz + 6.5), Vector3(4.6, 0.28, 0.72))
-	_add_col_box(root, Vector3(cx, y_tot + 1.8, cz + 6.5), Vector3(4.6, 3.6, 1.0))
-	_add_sign(root, "UNIVERSIDAD DE NARIÑO\nCAMPUS TOROBAJO", Vector3(cx, y_tot + 2.3, cz + 6.76), 0.0, Color.WHITE, 0.0085)
+	# Totem institucional "UNIVERSIDAD DE NARINO - TOROBAJO" (desplazado 2.6 m al oeste: cero roce con edificio vecino)
+	var tx := cx - 2.6
+	var tz := cz + 6.5
+	var y_tot := Ground.h(tx, tz) + 0.08
+	_add_box(st_conc, Vector3(tx, y_tot + 0.25, tz), Vector3(4.6, 0.5, 1.1))
+	_add_box(st_blue, Vector3(tx, y_tot + 2.1, tz), Vector3(4.1, 3.2, 0.45))
+	_add_box(st_conc, Vector3(tx, y_tot + 3.85, tz), Vector3(4.5, 0.28, 0.72))
+	_add_col_box(root, Vector3(tx, y_tot + 1.8, tz), Vector3(4.5, 3.6, 1.0))
+	_add_sign(root, "UNIVERSIDAD DE NARIÑO\nCAMPUS TOROBAJO", Vector3(tx, y_tot + 2.3, tz + 0.26), 0.0, Color.WHITE, 0.0070)
 
 	# Pergola / pasillo cubierto hacia Facultad de Medicina y Bloque 2
 	var y_per := Ground.h(cx + 6.5, cz) + 0.08

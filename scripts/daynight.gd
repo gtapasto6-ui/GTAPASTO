@@ -180,7 +180,9 @@ func _update() -> void:
 	env.adjustment_saturation = lerpf(1.12 if _quality >= 1 else 1.04, 0.96, overcast)
 	env.adjustment_contrast = lerpf(1.11 if _quality >= 1 else 1.06, 1.05, overcast)
 	env.ambient_light_energy = lerpf(0.38 if _quality >= 1 else 0.45, 0.72, 1.0 - day) * (1.0 + 0.55 * overcast * day)
-	env.fog_density = 0.00014 + 0.00065 * overcast + fog_extra + (0.00018 if dusk > 0.2 else 0.0)
+	# Niebla andina fria en amanecer/madrugada y noche del Valle de Atriz (~2.527 m s.n.m.)
+	var cold_mist := 0.00055 if (hour < 7.5 or hour > 19.5) else 0.0
+	env.fog_density = 0.00014 + 0.00065 * overcast + fog_extra + cold_mist + (0.00018 if dusk > 0.2 else 0.0)
 	sun.light_energy = day * (1.0 - 0.55 * overcast) * (1.08 if _quality >= 1 else 0.85)
 	sun.shadow_opacity = 1.0 - 0.48 * overcast
 	sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.48, 0.18), dusk)

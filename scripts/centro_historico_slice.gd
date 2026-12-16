@@ -10,6 +10,7 @@ const PLAZA_CENTER := Vector2(0.0, 0.0)
 const VIS_DIST := 420.0
 
 var lamp_mat: StandardMaterial3D
+var pool_mat: StandardMaterial3D
 var _pbr: Dictionary = {}
 var _lod_nodes: Array = []
 
@@ -21,6 +22,13 @@ func build(city: CityBuilder) -> void:
 	lamp_mat.emission = Color(1.0, 0.80, 0.42)
 	lamp_mat.emission_energy_multiplier = 0.2
 	lamp_mat.roughness = 0.25
+	pool_mat = StandardMaterial3D.new()
+	pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pool_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pool_mat.albedo_texture = Tex.radial_glow()
+	pool_mat.albedo_color = Color(1.0, 0.78, 0.40, 0.0)
+	pool_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 
 	_build_plaza_esplanade()
 	_build_monumento_narino()
@@ -28,8 +36,11 @@ func build(city: CityBuilder) -> void:
 	_build_emblematic_temple(city)
 
 func set_night_factor(night: float) -> void:
+	var nf := clampf(night, 0.0, 1.0)
 	if lamp_mat != null:
-		lamp_mat.emission_energy_multiplier = lerpf(0.15, 3.2, clampf(night, 0.0, 1.0))
+		lamp_mat.emission_energy_multiplier = lerpf(0.15, 3.4, nf)
+	if pool_mat != null:
+		pool_mat.albedo_color = Color(1.0, 0.78, 0.40, nf * 0.48)
 
 func _add_box(st: SurfaceTool, c: Vector3, sz: Vector3, yaw := 0.0) -> void:
 	var bm := BoxMesh.new()
@@ -99,6 +110,33 @@ func _build_plaza_esplanade() -> void:
 		var yaw := atan2(-(b.y - a.y), b.x - a.x)
 		var ym := Ground.h(mid.x, mid.y)
 		_add_box(st_curb, Vector3(mid.x, ym - 0.12, mid.y), Vector3(l + 0.4, 0.52, 0.42), yaw)
+
+	# Senderos radiales en cruz adaptados punto a punto al relieve SRTM (0 geometria flotante)
+	var cw := 1.6
+	for iz in steps:
+		var z0 := -half + iz * cell
+		var z1 := z0 + cell
+		var q00 := Vector3(-cw, Ground.h(-cw, z0) + 0.10, z0)
+		var q10 := Vector3(cw, Ground.h(cw, z0) + 0.10, z0)
+		var q11 := Vector3(cw, Ground.h(cw, z1) + 0.10, z1)
+		var q01 := Vector3(-cw, Ground.h(-cw, z1) + 0.10, z1)
+		for tri in [[q00, q10, q11], [q00, q11, q01]]:
+			for v: Vector3 in tri:
+				st_curb.set_normal(Vector3.UP)
+				st_curb.set_uv(Vector2(v.x / 2.0, v.z / 2.0))
+				st_curb.add_vertex(v)
+	for ix in steps:
+		var x0 := -half + ix * cell
+		var x1 := x0 + cell
+		var q00 := Vector3(x0, Ground.h(x0, -cw) + 0.10, -cw)
+		var q10 := Vector3(x1, Ground.h(x1, -cw) + 0.10, -cw)
+		var q11 := Vector3(x1, Ground.h(x1, cw) + 0.10, cw)
+		var q01 := Vector3(x0, Ground.h(x0, cw) + 0.10, cw)
+		for tri in [[q00, q10, q11], [q00, q11, q01]]:
+			for v: Vector3 in tri:
+				st_curb.set_normal(Vector3.UP)
+				st_curb.set_uv(Vector2(v.x / 2.0, v.z / 2.0))
+				st_curb.add_vertex(v)
 
 	st_pave.generate_tangents()
 	_commit_mi(st_pave, _pbr["paver_plaza"], false, VIS_DIST)
@@ -208,7 +246,9 @@ func _build_republican_furniture() -> void:
 			var lp := Vector3(p.x, y + 0.25, p.y) + bs * Vector3(lx, 0, 0)
 			_add_box(st_iron, lp, Vector3(0.08, 0.50, 0.52), yaw)
 
-	# 8 faroles republicanos de doble globo
+	# 8 faroles republicanos de doble globo + halo calido nocturno en piso
+	var st_pool := SurfaceTool.new()
+	st_pool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 8:
 		var ang := TAU * float(k) / 8.0 + PI / 8.0
 		var px := cos(ang) * 14.4
@@ -226,12 +266,16 @@ func _build_republican_furniture() -> void:
 			gl.radial_segments = 6
 			gl.rings = 4
 			st_lamp.append_from(gl, 0, Transform3D(Basis(), gp))
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(9.5, 9.5)
+		st_pool.append_from(pm, 0, Transform3D(Basis(), Vector3(px, y + 0.06, pz)))
 
 	var m_bush := Tex.flat(Color(0.22, 0.46, 0.22), 0.9)
 	_commit_mi(st_stone, _pbr["stone_andean"], false, 240.0)
 	_commit_mi(st_wood, _pbr["wood_republican"], false, 220.0)
 	_commit_mi(st_iron, _pbr["wrought_iron"], false, 220.0)
 	_commit_mi(st_lamp, lamp_mat, false, 260.0)
+	_commit_mi(st_pool, pool_mat, false, 220.0)
 	_commit_mi(st_bush, m_bush, false, 260.0)
 
 func _build_emblematic_temple(_city: CityBuilder) -> void:
@@ -265,18 +309,23 @@ func _build_emblematic_temple(_city: CityBuilder) -> void:
 	_add_box(st_wood, Vector3(cx, y0 + 2.7, cz + 1.66), Vector3(3.4, 5.2, 0.24))
 	_add_box(st_wood, Vector3(cx - 8.6, y0 + 2.3, cz + 1.66), Vector3(2.2, 4.4, 0.24))
 	_add_box(st_wood, Vector3(cx + 8.6, y0 + 2.3, cz + 1.66), Vector3(2.2, 4.4, 0.24))
-	# Roseton / ventanal central
-	_add_cyl(st_ochre, Vector3(cx, y0 + 9.4, cz + 1.65), 1.65, 1.65, 0.3, 12)
+	# Roseton / ventanal central con vitral iluminado y reloj del fronton
+	_add_cyl(st_ochre, Vector3(cx, y0 + 9.4, cz + 1.65), 1.75, 1.75, 0.32, 12)
+	var st_glow := SurfaceTool.new()
+	st_glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_box(st_glow, Vector3(cx, y0 + 9.4, cz + 1.84), Vector3(2.1, 2.1, 0.08))
+	_add_box(st_glow, Vector3(cx, y0 + 14.3, cz + 1.66), Vector3(1.3, 1.3, 0.08))
 	# Fronton central escalonado
 	_add_box(st_ivory, Vector3(cx, y0 + 14.3, cz + 0.2), Vector3(11.0, 2.2, 2.8))
 	_add_box(st_ochre, Vector3(cx, y0 + 15.8, cz + 0.2), Vector3(7.0, 1.1, 2.8))
 	_add_box(st_tile, Vector3(cx, y0 + 16.5, cz + 0.2), Vector3(7.4, 0.35, 3.1))
-	# Dos torres campanario gemelas
+	# Dos torres campanario gemelas con campanas y cruces de bronce
 	for sx in [-9.2, 9.2]:
 		var tx: float = cx + float(sx)
 		_add_box(st_ivory, Vector3(tx, y0 + 16.8, cz), Vector3(4.8, 7.6, 4.8))
 		_add_box(st_ochre, Vector3(tx, y0 + 20.8, cz), Vector3(5.2, 0.55, 5.2))
 		_add_box(st_wood, Vector3(tx, y0 + 17.0, cz + 2.42), Vector3(1.6, 3.2, 0.16))
+		_add_box(st_glow, Vector3(tx, y0 + 17.0, cz + 2.52), Vector3(1.1, 2.4, 0.06))
 		# Cupula de teja y cruz de bronce
 		_add_cyl(st_tile, Vector3(tx, y0 + 22.8, cz), 0.35, 2.55, 3.6, 8)
 		_add_box(st_bronze, Vector3(tx, y0 + 25.5, cz), Vector3(0.18, 2.1, 0.18))
@@ -287,6 +336,7 @@ func _build_emblematic_temple(_city: CityBuilder) -> void:
 	_commit_mi(st_tile, _pbr["clay_tile"], true, VIS_DIST + 120.0)
 	_commit_mi(st_wood, _pbr["wood_republican"], false, VIS_DIST)
 	_commit_mi(st_bronze, _pbr["bronze_statue"], false, VIS_DIST)
+	_commit_mi(st_glow, lamp_mat, false, VIS_DIST)
 
 	# Colision simplificada de la fachada emblematica
 	var body := StaticBody3D.new()

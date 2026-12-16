@@ -102,6 +102,10 @@ static func classify(bd: Dictionary, cen: Vector2, area: float, floors: int, nea
 	var r0 := _h01(seed_i, 101)
 	var r1 := _h01(seed_i, 102)
 	var r2 := _h01(seed_i, 103)
+	# Variacion determinista por MANZANA (~75x75 m) para que dos manzanas contiguas no se repitan
+	var blk_seed := (floori(cen.x / 75.0) * 19349663) ^ (floori(cen.y / 75.0) * 83492791)
+	var blk_style := int(_h01(blk_seed, 211) * 4.0) % 4
+	var blk_tint := _h01(blk_seed, 212) - 0.5   # -0.5..+0.5 desplazamiento tonal suave por manzana
 
 	var fam: int = Family.TRADITIONAL_HOUSE
 	if use_tag in ["church", "cathedral"] or btype in ["church", "cathedral", "civic"]:
@@ -223,10 +227,19 @@ static func classify(bd: Dictionary, cen: Vector2, area: float, floors: int, nea
 				roof_pref = "teja" if r2 < 0.65 else "slab"
 				shop_prob = 0.16
 
+	# Modular el acabado y tono ligeramente por manzana (evita uniformidad entre manzanas vecinas)
+	if fam in [Family.TRADITIONAL_HOUSE, Family.MODERN_HOUSE, Family.MULTIFAMILY, Family.MIXED_USE]:
+		if blk_style == 1 and fin == "paint" and zone != Zone.HISTORIC_CENTER:
+			fin = "brick" if r2 < 0.65 else "mixed"
+		elif blk_style == 2 and fin == "brick":
+			fin = "mixed"
+		paint = paint.lightened(blk_tint * 0.14) if blk_tint > 0.0 else paint.darkened(-blk_tint * 0.14)
+
 	return {
 		"zone": zone,
 		"family": fam,
 		"family_name": FAMILY_NAMES[fam],
+		"block_style": blk_style,
 		"fin": fin,
 		"paint": paint,
 		"trim": trim,
