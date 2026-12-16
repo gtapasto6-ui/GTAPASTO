@@ -117,6 +117,11 @@ static func build_theme() -> Theme:
 	_theme = th
 	return _theme
 
+static func style_label(l: Label, sz: int = 16, col: Color = COL_TEXT, bold: bool = false, mono: bool = false) -> void:
+	l.add_theme_font_override("font", font_mono() if mono else (font_bold() if bold else font_regular()))
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+
 static func style_primary_button(b: Button) -> void:
 	b.add_theme_stylebox_override("normal", btn_box(COL_ACCENT, COL_ACCENT_HI, 8, 1))
 	b.add_theme_stylebox_override("hover", btn_box(COL_ACCENT_HI, Color.WHITE, 8, 2))

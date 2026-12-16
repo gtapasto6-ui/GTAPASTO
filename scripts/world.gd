@@ -10,8 +10,7 @@ var data: Dictionary
 var _android_frames := 0
 var listo := false          # true cuando termina de cargar
 var load_profile: Dictionary = {}   # tiempos de carga por etapa (ms)
-var _carga: CanvasLayer
-var _carga_txt: Label
+var _carga: LoadingScreen
 var terrain: TerrainBuilder
 var city: CityBuilder
 var props: PropsBuilder
@@ -68,7 +67,8 @@ func _ready() -> void:
 	_pantalla_carga()
 	await _aviso("Leyendo el mapa de Pasto... 5%")
 	if not _load_data():
-		_carga_txt.text = "ERROR: no se pudo leer data/map.json\nDescomprime el zip completo antes de abrir el proyecto."
+		if _carga != null:
+			_carga.set_error("ERROR: no se pudo leer data/map.json — descomprime el proyecto completo.")
 		return
 	load_profile["01_load_data"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	rng.seed = 2024
@@ -212,7 +212,8 @@ func _ready() -> void:
 	print("[world] listo total_ms=%d vehiculos_glb_precargados=%d vehiculos_glb_lazy=%d" % [
 		int(load_profile["total_ms"]), Traffic.glb_preloaded_count, Traffic.glb_lazy_count
 	])
-	_carga.queue_free()
+	if _carga != null:
+		_carga.finish_and_fade()
 	listo = true
 	if MainMenu.pending_load_save:
 		MainMenu.pending_load_save = false
@@ -344,22 +345,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---------------------------------------------------------------- pantalla de carga
 func _pantalla_carga() -> void:
-	_carga = CanvasLayer.new()
-	_carga.layer = 10
+	_carga = LoadingScreen.new()
 	add_child(_carga)
-	var fondo := ColorRect.new()
-	fondo.color = Color(0.07, 0.09, 0.12)
-	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_carga.add_child(fondo)
-	_carga_txt = Label.new()
-	_carga_txt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_carga_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_carga_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_carga_txt.add_theme_font_size_override("font_size", 30)
-	_carga.add_child(_carga_txt)
 
 func _aviso(texto: String) -> void:
-	_carga_txt.text = "PASTO\n\n" + texto
+	if _carga != null:
+		_carga.set_status_from_text(texto)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
