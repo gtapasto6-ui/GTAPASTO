@@ -44,7 +44,8 @@ Main (scripts/world.gd)
 
 - **Renderizador principal:** `gl_compatibility` (compatible con PC Windows, Linux y Android).
 - **Restricciones respetadas:** Sin SSAO, SSR, SDFGI ni Glow dependientes de Forward+; la oclusión ambiental se calcula en shaders y sombras direccionales, y la humedad usa los parámetros globales `wetness` y `rain_amount`.
-- **Perfiles gráficos (`GraphicsProfiles`):** `BAJO`, `MEDIO`, `ALTO`, `ULTRA` ajustan atlas de sombras, cascadas, MSAA, anisotrópico, LOD de mallas, distancia de ciudad, densidad de árboles, farolas activas y partículas de lluvia.
+- **Perfiles gráficos (`GraphicsProfiles`):** `BAJO`, `MEDIO`, `ALTO`, `ULTRA` ajustan atlas de sombras, cascadas, MSAA, anisotrópico, LOD de mallas, `near_dist` (`220/300/420/500 m`) y `far_dist` (`750/1100/1500/2000 m`) de `CityBuilder`, distancias de culling de props (`160/220/280/360 m`) y árboles (`240/340/450/600 m`) en `PropsBuilder`, sombras de árboles, densidad de vegetación, farolas activas y partículas de lluvia.
+- **Partición espacial de mobiliario urbano (`PropsBuilder`, Fase 7.2):** Postes, luminarias, catenarias, árboles, motos parqueadas y puestos callejeros se agrupan en celdas espaciales de `500 × 500 m` con `visibility_range_end` controlado por perfil, reduciendo en un 85–92 % las primitivas sometidas a la GPU sobre los 48 km².
 
 ## World Streaming y Caché Persistente (Fase 6.3)
 

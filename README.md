@@ -4,7 +4,8 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 
 ## Características Principales
 
-- **Mapa real de Pasto (48,000 km²):** Basado en OpenStreetMap, Geoportal Oficial de Pasto y relieve real SRTM (`N01W078`), con **31.260 edificios reales**, **5.371 vías**, **451 barrios oficiales**, **958 POIs** y **663 sectores de 250×250 m** (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo / Universidad de Nariño, Terminal de Transportes, Nueva Aranda y horizonte del Volcán Galeras).
+- **Mapa real de Pasto (48,001 km²):** Basado en OpenStreetMap, Geoportal Oficial de Pasto y relieve real SRTM (`N01W078`), con **31.260 edificios reales**, **5.371 vías** (`97,91 %` conectadas), **451 registros de barrios** (`432` oficiales del Geoportal + `19` sectores/conjuntos OSM), **958 POIs** y **663 sectores de 250×250 m** (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo / Universidad de Nariño, Terminal de Transportes, Nueva Aranda y horizonte del Volcán Galeras).
+- **Rendimiento verificado en GPU real (AMD Radeon Vega, Linux X11, OpenGL 4.6 Mesa 25.2.8, `1280×720`):** Perfil **BAJO** a **`45,2 FPS` promedio** (`212k–385k` primitivas, `197 MB` VRAM, `341–351 MB` RAM); perfil **MEDIO** a **`28,3 FPS` promedio** (`211 MB` VRAM, `359–372 MB` RAM).
 - **Arquitectura modular de mundo abierto:** Partición espacial por sectores (`SectorManager`), interiores 3D accesibles instanciados bajo demanda (`InteriorManager`), persistencia completa (`SaveSystem`) y estadísticas/inventario (`PlayerStats`).
 - **Vehículos y transporte local:** Taxi Spark, Kia Picanto, Mazda Demio, Kia Sportage, Toyota Prius, Chevrolet Onix, motocicleta, buses y avioneta jugable en la Avenida Aranda, con sistema de daños y deformación real (`CarDamage`).
 - **Inteligencia Artificial urbana:** Peatones con rutinas horarias y reacción climática (`AIDirector`), 95 pandillas territoriales distribuidas en los 38 barrios (`GangManager`), reputación comunitaria (`ReputationSystem`), diálogo pastuso contextual offline (`NPCDialogue`), policía con búsqueda de 1 a 5 estrellas y patrullas A* (`Wanted`).
@@ -40,8 +41,9 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 ## Validación y Pruebas
 
 ```bash
-# Validación estática, cartográfica y auditoría EPSG:3115 (48 km²)
+# Validación estática, cartográfica, red vial y barrios (48 km²)
 python3 tools/audit_cartography_71.py
+python3 tools/audit_roads_barrios_72.py
 python3 tools/validate_cartography.py
 python3 tools/validate_project.py
 
@@ -55,7 +57,10 @@ godot --headless --path . --rendering-method gl_compatibility --script res://too
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/bench 11 3 0 0
 godot --headless --path . --rendering-method gl_compatibility --script res://tools/profile_load.gd
 
-# Ejecución gráfica real (requiere sesión X11/Wayland activa con GPU)
+# Benchmark gráfico real y QA visual (sesión X11/Wayland con GPU real, 1280x720)
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 0 45
+
+# Ejecución gráfica interactiva (requiere sesión X11/Wayland activa con GPU)
 ~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility
 ```
 

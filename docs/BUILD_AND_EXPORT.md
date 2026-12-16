@@ -87,3 +87,17 @@ python3 build_terrain.py --dem N01W078.hgt.gz
 cd ..
 python3 tools/validate_project.py
 ```
+
+## Validación Gráfica Real en Linux (Fase 7.2)
+
+Probado en **Linux Mint (X11 `:0`)** con **Godot 4.7.2-stable**, `--rendering-method gl_compatibility`, resolución `1280×720` y GPU **AMD Radeon Graphics (Vega / `radeonsi`, OpenGL 4.6 Mesa 25.2.8, 2048 MB VRAM)**:
+
+```bash
+# Benchmark GPU automatizado + capturas PNG de QA visual (0=BAJO, 1=MEDIO)
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 0 45
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 1 45
+```
+
+Resultados de referencia en AMD Radeon Vega (`1280×720`):
+- **BAJO:** `45,2 FPS` promedio (`212k–385k` primitivas, `197 MB` VRAM, `341–351 MB` RAM).
+- **MEDIO:** `28,3 FPS` promedio (`400k–1,31M` primitivas, `211 MB` VRAM, `359–372 MB` RAM).

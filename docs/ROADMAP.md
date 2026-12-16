@@ -104,4 +104,19 @@
   - Arranque: **`31.209 ms` → `12.547 ms` (-59,8 %)** en `bench.gd` (`34.690 ms` → `16.699 ms` frío / `12.989 ms` caliente en `profile_load.gd`).
   - RAM estática: **`1.143–1.178 MB` → `626–699 MB` (-45 %)** (`590,5 MB` en arranque).
 - [x] Suite de 17 pruebas (`tools/test_phase71.gd`) + regresión completa **9/9 suites en Godot 4.7.2** con **0 errores**.
-- [ ] Validación visual interactiva en sesión de escritorio Linux Mint con GPU (`amdgpu`) y presets de exportación Windows/Linux/Android.
+
+### Fase 7.2 — Validación Visual Real, GPU y Calidad del Mundo (Completada)
+- [x] **Ejecución gráfica real con GPU AMD Radeon Vega** (`X11 :0`, `radeonsi/amdgpu`, OpenGL 4.6 Mesa 25.2.8, `1280×720`, `gl_compatibility`) mediante `tools/gpu_bench_visual.gd`.
+- [x] **Inspección visual real de capturas PNG** en las 7 zonas de Pasto (Plaza de Nariño, Centro Histórico, Pandiaco, Torobajo, Universidad de Nariño, Terminal de Transportes, Nueva Aranda) + lluvia intensa, niebla, interior (`Tienda Don Hernando`) y menú de pausa.
+- [x] **Optimizaciones GPU aplicadas sin eliminar elementos urbanos:**
+  - `scripts/props_builder.gd`: partición espacial en celdas de `500×500 m` para postes, luminarias, catenarias, árboles, motos parqueadas y puestos callejeros + `visibility_range_end` por perfil + simplificación de esferas de copa (`9×6` → `7×4`) + sombras selectivas.
+  - `scripts/city_builder.gd` + `scripts/graphics_profiles.gd`: `near_dist` dinámico por perfil (`BAJO: 220 m`, `MEDIO: 300 m`, `ALTO: 420 m`, `ULTRA: 500 m`) y `set_lod_distances` para props/árboles.
+  - `scripts/hud.gd`: título inicial actualizado de `"PASTO / Barrios del norte"` a `"PASTO / San Juan de Pasto"`.
+- [x] **Resultados medidos en GPU real (AMD Radeon Vega, `1280×720`):**
+  - **BAJO:** **`24,0` → `45,2 FPS` promedio (+88,3 %)**, primitivas **`3,92M–4,15M` → `212k–385k` (−92 %)**, VRAM `197 MB`, RAM `341–351 MB` (objetivo de 30 FPS superado).
+  - **MEDIO:** **`13,8` → `28,3 FPS` promedio (+105 %)**, primitivas **`6,92M–7,67M` → `400k–1,31M` (−85 a −94 %)**, VRAM `211 MB`, RAM `359–372 MB`.
+- [x] **Auditoría vial, reconciliación de barrios y geometría 3D (`tools/audit_roads_barrios_72.py`):**
+  - Red vial: `97,91 %` en red principal (`20.807` nodos); las 36 componentes secundarias (`445` nodos) son legítimas (`21` senderos peatonales, `11` cortes del polígono de 48 km², `4` accesos privados).
+  - Barrios: fuente Geoportal cruda `444` polígonos (`435` nombres únicos, `1` sin nombre, `8` nombres repetidos); `map.json` integra `451` registros (`432` oficiales + `19` conjuntos/barrios OSM).
+  - Edificios vs. terreno: `0` flotantes, `0` enterrados sobre `31.260` edificios (máx. `|y0 - min_terreno| = 0,005 m`).
+- [ ] **Pendiente para Fase 8:** Faldones de andenes en laderas pronunciadas (observado en Pandiaco), sesión de estrés GPU interactiva de 5+ min y presets de exportación Windows/Linux/Android.
