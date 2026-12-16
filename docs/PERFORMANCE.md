@@ -41,6 +41,17 @@ El perfilado en vivo (`TIME_PROCESS`, `TIME_PHYSICS_PROCESS` y trazador de picos
 | **MEDIO 5 min — régimen estable (PSEC v3)** | **300 s** | **13.590** | **45,3** | **24,1** | **12,6** | **21,75** | **30,27** | **34,95** | **79,25** | **368,1 MB** | **198,7 MB** |
 | **BAJO 5 min — Validación Final Bloque G (A–F completo, PSEC v4)** | **300 s** | **15.413** | **51,4** | **25,0** | **13,6** | **18,71** | **26,49** | **32,64** | **73,50** | **434,1 MB** | **198,6 MB** |
 
+### Post-Instalación Fase 10 (Bloque K — con `ETC2/ASTC` y `max_renderable_lights=24/8`)
+
+Tras instalar la cadena de herramientas (Bloque H), exportar Linux/Windows/Android (Bloque I) y generar los `.glb` con Blender 4.2.23 (Bloque J):
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | VRAM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BAJO 60 s — Post-Fase 10** (caché caliente, `boot 14,6 s`) | **60 s** | **3.435** | **57,2** | **26,0** | 5,2 | **17,09** | **21,16** | **24,65** | 191,57 | 373,6 MB | 197,6 MB |
+| **MEDIO 60 s — Post-Fase 10** (caché caliente, `boot 14,5 s`) | **60 s** | **3.120** | **52,0** | **32,3** | **20,6** | **18,85** | **24,29** | **27,10** | **48,65** | 375,0 MB | 197,6 MB |
+
+- **Verificación de umbrales Bloque K:** `BAJO` `26,0 FPS ≥ 25 FPS` (**PASS**) y `MEDIO` `32,3 FPS ≥ 20 FPS` (**PASS**, con mejora neta de `+6,7 FPS` promedio y `+8,2 FPS` en 1% low gracias al ajuste de `max_renderable_lights=24` / `max_lights_per_object=8`).
+
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
 - **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).

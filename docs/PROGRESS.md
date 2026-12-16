@@ -1,4 +1,4 @@
-# GTA PASTO — Seguimiento de Progreso (Fase 9 — Cierre Técnico)
+# GTA PASTO — Seguimiento de Progreso (Fase 10 — Empaquetado y Distribución)
 
 Estados oficiales:
 - **Diseñado / Implementado / Integrado**: arquitectura y código operativos en el repositorio.
@@ -24,4 +24,8 @@ Estados oficiales:
 | 10 | Guardado atómico, migración legacy y recuperación `.bak` | **Probado en Godot** | `test_phase9_content` + `test_phase6`: guardado heredado `v1` mínimo y recuperación automática ante JSON corrupto. |
 | 11 | Policía, búsqueda (1–5 ★) y vehículos/daños | **Probado en Godot** | `play_test car`, `play_test police`, patrulla respeta rojo fuera de `chase` (`test_living_city`). |
 | 12 | HUD, PauseMenu, Audio procedural y Controles táctiles Android | **Probado visualmente / Probado en Godot** | Solapamiento HUD F1 corregido; ciclo de vida Android (`NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_GO_BACK_REQUEST`) y escalado `canvas_items/expand` en `test_export_android` (`12/12 PASS`). |
-| 13 | Exportación binaria (Linux / Windows / Android APK) | **Bloqueado (no exportado)** | `tools/export_presets.template.cfg` listo y validado; **faltan Export Templates 4.7.2, OpenJDK 17 y Android SDK** (no instalados sin autorización; `docs/BUILD_AND_EXPORT.md`). |
+| 13 | Exportación Linux (`gta_pasto.x86_64`) | **Exportado y probado en ejecución** | `70,1 MB` + `175,7 MB .pck`; arrancado en AMD Radeon Vega (`OpenGL 4.6`, `1280×720`), 4 capturas reales (`docs/evidence/exports/linux/`). |
+| 14 | Exportación Windows (`gta_pasto.exe`) | **Exportado (ejecución Windows nativa pendiente)** | `104,1 MB` + `175,7 MB .pck`; PE32+ x86-64 verificado (`docs/evidence/exports/windows/verify_artifact.log`); Wine no instalado. |
+| 15 | Exportación Android (`gta_pasto.apk`, `com.pasto.gta`) | **Exportado y arrancado en emulador (dispositivo físico pendiente)** | `223,4 MB` (`arm64-v8a` + `x86_64`, offline); `adb install -> Success`, arrancado en Android 34 (`OpenGL ES 3.1` GPU host, 0 errores shader, capturas 46% y 92% + `logcat` + `dumpsys`). |
+| 16 | Pipeline Blender `4.2.23 LTS` → `.glb` | **Probado en Godot (`5/5 PASS`)** | 5 `.glb` reales en `assets/blender/` con colisiones `-colonly` validados por `tools/test_blender_glb.gd`. |
+| 17 | Regresión post-instalación (Bloque K) | **Sesión larga / Probado en Godot** | **14/14 suites Godot**, **3/3 validadores Python**, `BAJO 57,2 FPS / 26,0` 1% low, `MEDIO 52,0 FPS / 32,3` 1% low (`docs/PERFORMANCE.md`). |

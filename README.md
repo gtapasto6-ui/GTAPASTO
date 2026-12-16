@@ -18,9 +18,18 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 
 ## Requisitos y Ejecución
 
-1. Instala **Godot 4.3+** (Standard Edition).
+1. Instala **Godot 4.7.2** (Standard Edition).
 2. Abre Godot → **Importar** → selecciona `project.godot`.
 3. Espera la primera importación de recursos y presiona **F5** para jugar.
+
+## Descargas / Binarios Empaquetados (Fase 10)
+
+Los ejecutables generados se almacenan fuera del repositorio (`~/exports/`) para no inflar el historial Git. Se reproducen con [tools/export_presets.template.cfg](tools/export_presets.template.cfg) siguiendo [docs/BUILD_AND_EXPORT.md](docs/BUILD_AND_EXPORT.md):
+
+- **Linux (`x86_64`):** `~/exports/gta_pasto_linux/gta_pasto.x86_64` (`70,1 MB`) + `gta_pasto.pck` (`175,7 MB`) — **Exportado y probado en GPU real** (evidencia en `docs/evidence/exports/linux/`).
+- **Windows (`x86_64`):** `~/exports/gta_pasto_windows/gta_pasto.exe` (`104,1 MB`) + `gta_pasto.pck` (`175,7 MB`) — **Exportado y verificado PE32+** (prueba nativa Windows pendiente).
+- **Android (`arm64-v8a` + `x86_64`):** `~/exports/gta_pasto_android/gta_pasto.apk` (`223,4 MB`, `com.pasto.gta`) — **Exportado, instalado y arrancado en emulador Android 34** (evidencia en `docs/evidence/exports/android/`; prueba interactiva en dispositivo físico pendiente).
+- **Assets 3D Blender (`4.2.23 LTS`):** 5 modelos `.glb` con colisiones `-colonly` generados en `assets/blender/` y validados (`5/5 PASS`) en Godot 4.7.2.
 
 ## Controles Principales (PC)
 

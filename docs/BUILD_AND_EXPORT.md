@@ -1,124 +1,78 @@
-# Compilación, Exportación y Objetivos de Rendimiento — GTA PASTO
+# Compilación, Exportación y Distribución — GTA PASTO (Fase 10)
 
-## Plataformas Objetivo
+## 1. Cadena de Herramientas Instalada y Verificada (Bloque H)
 
-- **Windows (x86_64):** Renderizador `GL Compatibility` (`opengl3`).
-- **Linux (x86_64):** Renderizador `GL Compatibility` (`opengl3`).
-- **Android (arm64-v8a / GLES3):** Renderizador `GL Compatibility` con controles táctiles automáticos (`TouchControls`).
+Instalada en espacio de usuario (`~/.local/`, `~/Applications/`, `~/Android/Sdk/`, sin `sudo` destructivo ni archivos binarios versionados en el repositorio):
 
-## Preparación del Entorno de Exportación
-
-1. Instalar **Godot 4.3+** (Standard) y sus **Export Templates** oficiales correspondientes a la versión exacta del editor.
-2. Para Android:
-   - Instalar OpenJDK 17 y Android SDK (Platform Tools + Build Tools + NDK r23c o recomendado por Godot 4).
-   - Configurar keystore de firma en Godot (`Editor -> Editor Settings -> Export -> Android`).
-3. Ejecutar la validación previa al empaquetado:
-   ```bash
-   python3 tools/validate_project.py
-   ```
-4. Ejecutar verificación en motor (**Godot 4.7.2-stable** recomendado, `--rendering-method gl_compatibility`):
-   ```bash
-   godot --headless --path . --editor --quit --verbose
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_streaming.gd
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/test_phase6.gd
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/verify.gd -- /tmp/pasto_verify
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- car /tmp/pasto_car
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- police /tmp/pasto_police
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/play_test.gd -- mission /tmp/pasto_mission
-   godot --headless --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/pasto_bench 11 3 0 0
-   ```
-
-## Medición Real de Referencia (Fase 6.3 — Streaming + Caché, Headless)
-
-- **Entorno:** Godot `4.7.2.stable.official.ed1daf0bf`, Linux x86_64, 2 vCPU, 9,6 GiB RAM, `--headless --rendering-method gl_compatibility` (sin GPU/ventana).
-- **Evolución de carga y RAM:**
-  - Fase 6.1 (monolítico): carga `30.156 ms`, RAM estática `944 MB`.
-  - Fase 6.2 (optimización CPU/CityBuilder): carga `15.508 ms`, RAM estática `936–944 MB`.
-  - Fase 6.3 (3,135 km², streaming 250×250 m + `WorldCache`): carga `11.240 ms` frío / `7.959 ms` caliente (`8.195 ms` en `bench.gd`), RAM `678,3–799 MB`.
-  - Fase 7 (48,000 km², sin streaming de vías/landmarks/terreno): carga `31.209 ms`, RAM `1.107–1.178 MB`.
-  - Fase 7.1 (**48,000 km²**, streaming total terreno + vías + landmarks + edificios + caché PSEC v2): carga **`12.547 ms`** en `bench.gd` (**-59,8 %**; `16.699 ms` frío / `12.989 ms` caliente en `profile_load.gd`), RAM estática **`590,5 MB`** en arranque (`626–699 MB` en recorrido, **-45 %**), sector `(0,0)` completo `145,4 ms` frío → `19,4 ms` caliente (`7,5×`).
-
-## Procedimiento de Validación Visual en Escritorio Linux Mint (con GPU AMD Radeon Vega)
-
-Desde una sesión gráfica activa (`DISPLAY` o `WAYLAND_DISPLAY` configurado):
-```bash
-cd /home/johanxinho/GTAPASTO
-# 1) Benchmark gráfico real en perfil BAJO (guarda capturas PNG y mide FPS/draw calls reales en GPU)
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --script res://tools/bench.gd -- /tmp/pasto_gpu_bajo 11 3 0 0
-# 2) Sesión interactiva jugable
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility
-```
-- **Nota:** Al ejecutarse sin GPU (`draw_calls = 0`), los FPS finales con renderizado real deben medirse en un equipo con GPU y sesión gráfica activa.
-
-## Exportación por Línea de Comandos (CI / Local — Bloque E)
-
-El repositorio incluye la plantilla limpia [tools/export_presets.template.cfg](../tools/export_presets.template.cfg) (sin credenciales ni rutas locales; `export_presets.cfg` está en `.gitignore`) con los tres presets oficiales:
-1. **`Linux/X11`** (`x86_64`, `gl_compatibility`, `build/linux/gtapasto.x86_64`)
-2. **`Windows Desktop`** (`x86_64`, `gl_compatibility`, `build/windows/gtapasto.exe`)
-3. **`Android`** (`arm64-v8a`, `gl_compatibility` / GLES3, `co.gtapasto.sanjuandepasto`, `min_sdk=24`, `target_sdk=34`, modo inmersivo horizontal, **sin permiso `INTERNET`** porque todo el juego opera 100 % offline)
-
-### Estado Real de Exportación en Este Equipo (Verificado 2026-12-16)
-
-| Plataforma | Preset y Configuración | Prerrequisitos en este equipo | Estado honesto |
+| Componente | Versión Exacta Verificada | Ruta Local | Integridad / Evidencia |
 |---|---|---|---|
-| **Linux (x86_64)** | Listo (`tools/export_presets.template.cfg`) | `~/.local/share/godot/export_templates/4.7.2.stable/` **vacío** | **Bloqueado (faltan Export Templates 4.7.2)** |
-| **Windows (x86_64)** | Listo (`tools/export_presets.template.cfg`) | `~/.local/share/godot/export_templates/4.7.2.stable/` **vacío** | **Bloqueado (faltan Export Templates 4.7.2)** |
-| **Android (APK/AAB)** | Listo (`canvas_items`/`expand`, `TouchControls`, `ChaseCam` touch drag, `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_GO_BACK_REQUEST`, perfil por defecto `BAJO`) | `adb` instalado (`/usr/bin/adb`), pero **faltan Export Templates 4.7.2, OpenJDK 17 (`java`/`keytool`) y Android SDK (`ANDROID_HOME`)** | **Bloqueado (sin Templates/JDK/SDK; no instalados sin autorización)** |
+| **Godot Engine** | `4.7.2.stable.official.ed1daf0bf` | `~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64` | `godot --version` → `4.7.2.stable.official.ed1daf0bf` |
+| **Godot Export Templates** | `4.7.2.stable` (`35` plantillas) | `~/.local/share/godot/export_templates/4.7.2.stable/` | SHA-512 oficial verificado (`ca4d71c4...ccb84079`); `version.txt = 4.7.2.stable`, incluye `linux_release.x86_64` (`71 MB`), `windows_release_x86_64.exe` (`105 MB`), `android_debug.apk` (`122 MB`), `android_release.apk` (`100 MB`) |
+| **Temurin OpenJDK 17** | `17.0.21.1+2` | `~/Applications/jdk-17/` | `java -version` → `openjdk version "17.0.21.1"`; `debug.keystore` generado en `~/.android/debug.keystore` y copiado a `~/.local/share/godot/keystores/debug.keystore`; configurado en `editor_settings-4.7.tres` (`export/android/java_sdk_path`) |
+| **Android SDK** | `cmdline-tools 13114758`, `platform-tools 37.0.3` (`adb 1.0.41`), `platforms;android-34`, `build-tools;34.0.0`, `emulator 37.3.10.0`, `system-images;android-34;google_apis;x86_64` | `~/Android/Sdk/` | `adb version` + `ls ~/Android/Sdk/platforms/android-34/` + `ls ~/Android/Sdk/build-tools/34.0.0/` verificados; configurado en `editor_settings-4.7.tres` (`export/android/android_sdk_path`) |
+| **Blender 4.x** | `4.2.23 LTS` (`d0cbe84903e8`) | `~/Applications/blender/blender` | `blender --version` → `Blender 4.2.23 LTS` |
 
-> **Regla de honestidad:** Ningún binario Linux, Windows ni APK Android se marca como «Exportado» hasta instalar las plantillas oficiales y generar/verificar el artefacto ejecutable real.
+---
 
-### Procedimiento Exacto para Generar Binarios (tras instalar Export Templates / SDK)
+## 2. Exportación Multiplataforma Verificada (Bloque I)
 
+Plantilla reproducible en el repositorio: [tools/export_presets.template.cfg](../tools/export_presets.template.cfg) (copiada localmente a `export_presets.cfg`, ignorado por `.gitignore`).  
+Artefactos generados fuera del repositorio en `~/exports/`:
+
+| Plataforma | Artefacto(s) en `~/exports/` | Tamaño | Verificación Técnica | Estado Honesto | Evidencia en Repo |
+|---|---|---|---|---|---|
+| **Linux (x86_64)** | `~/exports/gta_pasto_linux/gta_pasto.x86_64` + `gta_pasto.pck` | `70,1 MB` + `175,7 MB` | `EXIT=0`, ELF 64-bit x86-64. Ejecutado en GPU real AMD Radeon Vega (`DISPLAY=:0`, OpenGL 4.6 Mesa 25.2.8, `1280×720`); mundo 3D completo (Galeras, barrios, atardecer, `451` pandillas) renderizado con 4 capturas de framebuffer reales. | **Exportado y verificado en ejecución** | [export_build.log](evidence/exports/linux/export_build.log), [runtime_boot.log](evidence/exports/linux/runtime_boot.log), [linux_bin_0.png](evidence/exports/linux/linux_bin_0.png), [linux_bin_1.png](evidence/exports/linux/linux_bin_1.png), [linux_bin_2.png](evidence/exports/linux/linux_bin_2.png), [linux_bin_3.png](evidence/exports/linux/linux_bin_3.png) |
+| **Windows (x86_64)** | `~/exports/gta_pasto_windows/gta_pasto.exe` + `gta_pasto.pck` | `104,1 MB` + `175,7 MB` | `EXIT=0`, PE32+ GUI x86-64 verificado con `file` y `sha256sum`. **Wine no está instalado** en el equipo Linux; ejecución interactiva en Windows nativo pendiente. | **Exportado (ejecución Windows nativa pendiente)** | [export_build.log](evidence/exports/windows/export_build.log), [verify_artifact.log](evidence/exports/windows/verify_artifact.log) |
+| **Android (APK)** | `~/exports/gta_pasto_android/gta_pasto.apk` | `223,4 MB` | `EXIT=0`, firmado debug, `aapt dump badging`: `package='com.pasto.gta'`, `versionName='0.10.0'`, `sdkVersion=24`, `targetSdkVersion=36`, `native-code: 'arm64-v8a' 'x86_64'`, offline (`permissions/internet=false`). Instalado (`adb install -> Success`) y arrancado en frío en emulador Android 34 (`Status: ok`, `Displayed +6.1s`, `OpenGL ES 3.1` vía GPU host AMD Vega, `0` errores de shaders tras ajustar `limits/opengl/max_renderable_lights=24/16` y `max_lights_per_object=8/4`). Pantalla de carga verificada hasta `46%` y `92%` (`android_01_boot.png`, `android_02_world.png`; bajo SwiftShader alcanzó `[pandillas] 451 pandillas / 1907 integrantes`). **Nota honesta:** el paso final `92% → 100%` en emulador superó el timeout de 200 s; queda pendiente prueba interactiva en teléfono físico `arm64-v8a`. | **Exportado, instalado y arrancado en emulador (prueba en teléfono físico pendiente)** | [export_build.log](evidence/exports/android/export_build.log), [aapt_badging.txt](evidence/exports/android/aapt_badging.txt), [logcat_godot.log](evidence/exports/android/logcat_godot.log), [dumpsys_package.txt](evidence/exports/android/dumpsys_package.txt), [android_01_boot.png](evidence/exports/android/android_01_boot.png), [android_02_world.png](evidence/exports/android/android_02_world.png) |
+
+### Correcciones Reales Descubiertas al Exportar y Probar en Android
+1. **`project.godot` — Compresión VRAM ETC2/ASTC:** Se habilitó `textures/vram_compression/import_etc2_astc=true` y se reimportaron las 54 texturas para compatibilidad real con GPUs móviles Android GLES3.
+2. **`project.godot` — Límite de uniformes GLES3:** La prueba en emulador detectó `Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS` cuando `max_renderable_lights=48` / `max_lights_per_object=16`. Se calibró a `24 / 8` en escritorio y `16 / 4` en `.mobile` (reduciendo además el coste de shaders en AMD Vega).
+3. **`scripts/world.gd` + `scripts/pedestrian.gd` — Carga perezosa en Android:** Se omitió la precarga síncrona masiva de los 11 `.glb` de peatones al arrancar en `OS.has_feature("android")` (`ResourceLoader.exists(...)` en `Pedestrian.setup()`), manteniendo instanciación progresiva a `1/frame`.
+
+### Comandos para Reproducir las Exportaciones
 ```bash
-# 1) Copiar plantilla de presets (ignorado por Git)
 cp tools/export_presets.template.cfg export_presets.cfg
-mkdir -p build/linux build/windows build/android
+mkdir -p ~/exports/gta_pasto_linux ~/exports/gta_pasto_windows ~/exports/gta_pasto_android
 
-# 2) Instalar Export Templates oficiales 4.7.2 en ~/.local/share/godot/export_templates/4.7.2.stable/
-#    (desde Godot Editor -> Editor -> Manage Export Templates, o descarga oficial de godotengine.org)
-
-# 3) Exportar Linux y Windows
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Linux/X11" build/linux/gtapasto.x86_64
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Windows Desktop" build/windows/gtapasto.exe
-
-# 4) Para Android (requiere OpenJDK 17 + Android SDK + debug.keystore configurado en Editor Settings):
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/gtapasto.apk
-adb install -r build/android/gtapasto.apk
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Linux/X11" ~/exports/gta_pasto_linux/gta_pasto.x86_64
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Windows Desktop" ~/exports/gta_pasto_windows/gta_pasto.exe
+JAVA_HOME=~/Applications/jdk-17 ANDROID_HOME=~/Android/Sdk \
+  ~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" ~/exports/gta_pasto_android/gta_pasto.apk
 ```
 
-## Objetivos Medibles de Rendimiento
+---
 
-> Estos son objetivos de referencia que deben verificarse con `tools/bench.gd` en hardware real (no se consideran alcanzados sin medición directa).
+## 3. Pipeline Blender 4.2.23 LTS → Godot 4.7.2 (Bloque J)
 
-| Perfil | Dispositivo Objetivo | FPS Objetivo | Memoria RAM Máx. | Distancia Ciudad | Farolas Activas | Partículas Lluvia |
-|---|---|---|---|---|---|---|
-| **BAJO** | Android gama media / PC integrada | ≥ 30 FPS | ≤ 1,5 GB | 750 m | 2 | 600 |
-| **MEDIO** | PC portátil / GPU gama entrada | ≥ 45–60 FPS | ≤ 2,2 GB | 1.100 m | 4 | 1.200 |
-| **ALTO** | PC gamer gama media (GTX 1660 / RX 6600) | ≥ 60 FPS | ≤ 3,0 GB | 1.500 m | 6 | 2.200 |
-| **ULTRA** | PC gama alta (RTX 3060+ / RX 6700+) | ≥ 60 FPS | ≤ 4,0 GB | 2.000 m | 8 | 3.400 |
+Ejecutado con:
+```bash
+~/Applications/blender/blender --background --python tools/blender/generate_pasto_assets.py -- --output assets/blender
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --rendering-method gl_compatibility --script res://tools/test_blender_glb.gd
+```
 
-## Expansión Geográfica (Territorio Exclusivo de Pasto)
+Resultado de validación en Godot 4.7.2 (**5/5 PASS**):
 
-Para sumar nuevos sectores de Pasto desde OpenStreetMap manteniendo el origen real (Plaza de Nariño) y el relieve SRTM real:
+| Archivo `.glb` | Tamaño | Mallas (`MeshInstance3D`) | Superficies PBR | Colisión `-colonly` (`CollisionShape3D`) |
+|---|---:|---:|---:|---:|
+| `assets/blender/landmarks/monumento_narino.glb` | `16 KB` | `6` | `6` | `1` |
+| `assets/blender/landmarks/udenar_totem.glb` | `6,3 KB` | `3` | `3` | `1` |
+| `assets/blender/props/banca_plaza_narino.glb` | `7,8 KB` | `4` | `4` | `1` |
+| `assets/blender/props/farol_republicano.glb` | `20 KB` | `5` | `5` | `0` (luminaria aérea) |
+| `assets/blender/props/semaforo_pasto.glb` | `8,5 KB` | `6` | `6` | `1` |
+
+---
+
+## 4. Validación y Pruebas Automatizadas (Bloque K)
 
 ```bash
-cd tools
-python3 convert_osm.py --sumar osm/nuevo_sector_pasto.osm
-python3 build_terrain.py --dem N01W078.hgt.gz
-cd ..
+# Validadores Python (3/3 PASS, 0 errores)
 python3 tools/validate_project.py
+python3 tools/validate_cartography.py
+python3 tools/audit_roads_barrios_72.py
+
+# 14 suites Godot 4.7.2 (13 núcleo + 1 Blender GLB -> 14/14 PASS)
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --rendering-method gl_compatibility --script res://tools/test_blender_glb.gd
 ```
 
-## Validación Gráfica Real en Linux (Fase 7.2)
-
-Probado en **Linux Mint (X11 `:0`)** con **Godot 4.7.2-stable**, `--rendering-method gl_compatibility`, resolución `1280×720` y GPU **AMD Radeon Graphics (Vega / `radeonsi`, OpenGL 4.6 Mesa 25.2.8, 2048 MB VRAM)**:
-
-```bash
-# Benchmark GPU automatizado + capturas PNG de QA visual (0=BAJO, 1=MEDIO)
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 0 45
-~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 1 45
-```
-
-Resultados de referencia en AMD Radeon Vega (`1280×720`, Fase 8.1 con 5 Vertical Slices, 48 semáforos y 60 frames/zona):
-- **BAJO:** `47,1 FPS` promedio / `19,7 FPS` 1% low (`60,7 FPS` Udenar, `51,3 FPS` Plaza de Nariño, `200–201 MB` VRAM, `339–356 MB` RAM).
-- **MEDIO:** `29,7 FPS` promedio / `8,9 FPS` 1% low (`214–215 MB` VRAM, `351–375 MB` RAM).
+Ver métricas de rendimiento completas en [docs/PERFORMANCE.md](PERFORMANCE.md).
