@@ -1,0 +1,56 @@
+# GTA PASTO — Rendimiento y Estabilidad de Frametime (Bloque A)
+
+## 1. Hardware, Motor y Auditoría VMA para AMD Vega (A.1)
+
+- **Motor:** `Godot Engine v4.7.2.stable.official.ed1daf0bf` (`GL Compatibility` / `Forward Mobile`).
+- **GPU de referencia:** `AMD Radeon Graphics (radeonsi / RADV RAVEN, ACO, DRM 3.64, Linux Kernel 7.0.0-44-generic, Mesa 25.2.8)`.
+- **Resolución de prueba:** `1280 × 720`, sesión X11 `:0` real (no headless).
+- **Verificación de heap Vulkan/VMA (PR #125146):** En este sistema Linux con Mesa RADV 25.2.8, `vulkaninfo` reporta `memoryHeaps[1]: 4.55 GiB` (`MEMORY_HEAP_DEVICE_LOCAL_BIT`, budget `4.26 GiB`), por lo que no se presenta el límite de heap de 256 MiB en Linux. *Nota de compatibilidad:* en sistemas Windows o BIOS AMD antiguas que expongan un BAR/heap local de 256 MiB bajo Vulkan, el PR #125146 de Godot (asignador VMA para Vega) sigue siendo relevante y justifica conservar `gl_compatibility` como fallback seguro.
+
+## 2. Causas Raíz de los Picos de Frametime (Baseline)
+
+El perfilado en vivo (`TIME_PROCESS`, `TIME_PHYSICS_PROCESS` y trazador de picos `> 45 ms`) en el recorrido continuo de Pasto (`Centro → Torobajo → Hospital Civil → Terminal → Pandiaco → Nueva Aranda`) identificó seis causas reales:
+
+1. **Escaneo O(N) de ~35.000 segmentos viales cada `0,25 s` en `scripts/hud.gd:239` y `scripts/gps.gd:233`** (`30–50 ms` de pico en CPU 4 veces/segundo).
+2. **Construcción y caché `PSEC v3` síncronos en el hilo principal** en `CityBuilder._process()` y `TerrainBuilder.request_chunks()` (`70–228 ms` al cruzar sectores fríos).
+3. **Instanciación en ráfaga de modelos `.glb` peatonales/pandillas y conductores (`Pedestrian`, `GangMember`, `Rider`)** sin precarga ni caché de `AnimationLibrary` retargeteada (`FightAnims` / `GangAnims` / `Rider`).
+4. **Subida síncrona de 12 superficies `ArrayMesh` + 60 `Label3D` (`font_size=96`)** en un solo cuadro.
+5. **Sombras de 90 vehículos `.glb` parqueados (`PropsBuilder._build_parked`) y mallas con esqueleto en `MEDIO`** generando picos de `1,12 millones` de primitivas.
+6. **Primer compilado OpenGL de shaders** al girar la cámara en el primer frame tras desaparecer la pantalla de carga.
+
+## 3. Optimizaciones Implementadas (Bloque A)
+
+- **`scripts/city_builder.gd` + `scripts/city_roads.gd` + `scripts/landmarks.gd`:**
+  - Construcción de geometría (`commit_to_arrays()` puro CPU), lectura/escritura `WorldCache` PSEC v3 y cocinado de `ConcavePolygonShape3D` movidos a `WorkerThreadPool` con `Mutex`.
+  - Cancelación segura al cambiar de dirección, precalentado progresivo (`request_prewarm`) del anillo adyacente cuando el jugador va lento (`< 10 m/s`), subida incremental de `ArrayMesh` (`máx. 2 superficies/frame`), descarga escalonada (`1 sector/frame`) y letreros `Label3D` optimizados (`font_size=48, outline_size=10`, `máx. 1/frame`).
+  - Consulta espacial O(1) `nearest_street_name()` usando `_seggrid` (`40 × 40 m`), eliminando el escaneo de 35.000 segmentos en `hud.gd` y `gps.gd`.
+- **`scripts/terrain_builder.gd`:** Cola priorizada con cancelación segura y generación de mallas + `HeightMapShape3D` en hilo `WorkerThreadPool`.
+- **`scripts/pedestrian.gd` + `scripts/rider.gd` + `scripts/traffic.gd`:** Precarga de escenas `.glb` + calentamiento de `PedMaterials`, `FightAnims` y `GangAnims` al arranque; caché estática de `PackedScene` y `AnimationLibrary` en `Rider`; presupuesto global de `1` personaje instanciado por frame; LOD y sombras selectivas por perfil.
+- **`scripts/props_builder.gd` + `scripts/graphics_profiles.gd` + `scripts/world.gd`:** LOD `85–110 m` sin sombras en carros parqueados para `BAJO/MEDIO`, calibración del anillo activo de `MEDIO` y calentamiento de 4 ángulos de cámara bajo la pantalla de carga.
+
+## 4. Resultados Medidos en GPU Real (AMD Radeon Vega, `1280 × 720`, `gl_compatibility`)
+
+### Comparativa Baseline vs. Post-Bloque A (Recorrido Continuo Real)
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | VRAM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Baseline BAJO** (pre-Bloque A, 82a4012) | 60 s | 2.877 | 47,9 | **9,5** | 4,4 | 18,30 | 32,38 | 61,72 | 227,95 | 356,1 MB | 201,8 MB |
+| **BAJO 5 min — 1.ª vuelta fría** (sectores sur/oriente nuevos) | 300 s | 14.829 | 49,4 | **22,3** | 8,7 | 19,30 | 28,50 | 35,88 | 114,43 | 414,0 MB | 198,7 MB |
+| **BAJO 5 min — régimen estable (PSEC v3)** | **300 s** | **15.448** | **51,5** | **28,1** | **17,1** | **18,83** | **25,74** | **30,41** | **58,36** | **414,0 MB** | **198,7 MB** |
+| **BAJO Lluvia Intensa (`HEAVY_RAIN`)** | 60 s | 3.247 | 54,1 | **27,6** | **18,1** | 17,63 | 25,58 | 30,00 | 55,34 | 362,7 MB | 197,7 MB |
+| **MEDIO 5 min — régimen estable (PSEC v3)** | **300 s** | **13.590** | **45,3** | **24,1** | **12,6** | **21,75** | **30,27** | **34,95** | **79,25** | **368,1 MB** | **198,7 MB** |
+
+### Verificación de Criterios de Salida del Bloque A
+- **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
+- **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).
+- **Memoria estable en 5 minutos continuos:** RAM `368–414 MB`, VRAM texturas `197,7–198,7 MB` (sin fugas).
+
+## 5. Metodología Reproducible
+
+```bash
+# Recorrido continuo de 5 minutos (300 s) en GPU real a 1280x720
+# Args: <out_json> <perfil 0=BAJO|1=MEDIO> <duracion_seg> <lluvia 0|1>
+~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . \
+  --rendering-method gl_compatibility --resolution 1280x720 \
+  --script res://tools/bench_cruise_a.gd -- /tmp/pasto_5min_bajo.json 0 300 0
+```

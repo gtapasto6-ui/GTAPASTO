@@ -24,6 +24,47 @@ const TRANSITO_PROB := 0.15    # 15 % transito
 const ANIM_DIST := 90.0         # mas cerca que esto se anima; mas lejos va "congelado"
 const HIDE_DIST := 140.0        # mas lejos que esto no se dibuja
 static var _scenes: Dictionary = {}
+static var _spawn_frame := -1
+static var _spawns_in_frame := 0
+const MAX_CHAR_SPAWNS_PER_FRAME := 1
+
+static func can_spawn_char_this_frame() -> bool:
+	var f := Engine.get_process_frames()
+	if f != _spawn_frame:
+		_spawn_frame = f
+		_spawns_in_frame = 0
+	return _spawns_in_frame < MAX_CHAR_SPAWNS_PER_FRAME
+
+static func consume_char_spawn_slot() -> void:
+	var f := Engine.get_process_frames()
+	if f != _spawn_frame:
+		_spawn_frame = f
+		_spawns_in_frame = 0
+	_spawns_in_frame += 1
+
+static func preload_scenes() -> void:
+	for id in MODELS:
+		_warm_scene(id)
+	for extra in [CUY, POLICIA, TRANSITO]:
+		_warm_scene(extra)
+
+static func _warm_scene(id: String) -> void:
+	var ps := _scene(id)
+	if ps == null:
+		return
+	var tmp := ps.instantiate()
+	if tmp == null:
+		return
+	PedMaterials.solidify(tmp)
+	var aps := tmp.find_children("*", "AnimationPlayer", true, false)
+	var sks := tmp.find_children("*", "Skeleton3D", true, false)
+	if not aps.is_empty() and not sks.is_empty() and id != CUY:
+		var ap := aps[0] as AnimationPlayer
+		var sk := sks[0] as Skeleton3D
+		if ap.has_animation("walk"):
+			FightAnims.attach(ap, sk, "walk")
+			GangAnims.attach(ap, sk)
+	tmp.free()
 var _model: Node3D
 var _anim: AnimationPlayer
 var _anim_on := true
@@ -130,8 +171,11 @@ func _build_model() -> bool:
 	_anim.seek(rng.randf() * _anim.get_animation("walk").length, true)   # que no caminen todos al mismo paso
 	_anim.speed_scale = speed / 1.1
 	for m in _model.find_children("*", "MeshInstance3D", true, false):
-		(m as MeshInstance3D).visibility_range_end = HIDE_DIST
-		(m as MeshInstance3D).extra_cull_margin = 1.0   # la malla con huesos puede salirse de su caja
+		var mi := m as MeshInstance3D
+		mi.visibility_range_end = HIDE_DIST
+		mi.extra_cull_margin = 1.0   # la malla con huesos puede salirse de su caja
+		if GraphicsProfiles.level <= 1:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_on_model_built()
 	return true
 
@@ -382,7 +426,8 @@ func _process(delta: float) -> void:
 		var dt_far := _far_acc
 		_far_acc = 0.0
 		var d_far := focus.global_position.distance_to(global_position) if focus != null else 0.0
-		if d_far < _show_dist() and _slot_free():
+		if d_far < _show_dist() and _slot_free() and can_spawn_char_this_frame():
+			consume_char_spawn_slot()
 			if not _build_model():
 				_use_models = false
 				_build_procedural()

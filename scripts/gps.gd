@@ -228,16 +228,7 @@ func eta_text() -> String:
 
 ## Nombre legible de un punto del mapa: lugar, calle o barrio mas cercano.
 func describe(p: Vector2) -> String:
-	var best := 18.0
-	var nm := ""
-	for s in w.city.segments:
-		if String(s[2]) == "":
-			continue
-		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var d := p.distance_to(c)
-		if d < best:
-			best = d
-			nm = String(s[2])
+	var nm: String = w.city.nearest_street_name(p, 18.0) if w != null and w.city != null else ""
 	if nm != "":
 		return nm
 	var bn := ""

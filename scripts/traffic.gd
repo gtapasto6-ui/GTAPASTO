@@ -88,6 +88,11 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 			cs.position.y = 0.1 + box.size.y * 0.5
 	if parts.is_empty():
 		parts = CarModel.build_bus(self, col) if bus else CarModel.build(self, col, taxi, false)
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		gi.visibility_range_end = 135.0
+		if GraphicsProfiles.level <= 1:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cs.shape = box
 	add_child(cs)
 	is_bus = bus
@@ -102,6 +107,8 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 	yaw = atan2(-d.x, -d.y)
 	rotation.y = yaw
 	position = Vector3(p.x, Ground.h(p.x, p.y), p.y)
+	_drv_cd = rng.randf_range(0.0, 0.6)
+	_far_cd = rng.randf_range(0.0, 0.25)
 	_pick_target()
 
 func _lane_point(a: Vector2i, b: Vector2i) -> Vector3:
@@ -233,11 +240,14 @@ func _driver_lod(fd: float) -> void:
 	if is_bus or damage.wrecked or model_id == "":
 		return
 	if driver == null and fd < DRIVER_SHOW and drivers_active < MAX_DRIVERS:
+		if not Pedestrian.can_spawn_char_this_frame():
+			return
 		var ids: Array = Pedestrian.MODELS
 		var did: String = ids[rng.randi() % ids.size()]
 		var path := "res://models/peatones/%s.glb" % did
 		if not ResourceLoader.exists(path):
 			return
+		Pedestrian.consume_char_spawn_slot()
 		driver = Rider.new()
 		driver.model_path = path
 		add_child(driver)

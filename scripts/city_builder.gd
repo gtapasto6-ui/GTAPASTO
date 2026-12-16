@@ -42,6 +42,20 @@ var _places_by_sec: Dictionary = {}       # Vector2i -> Array[Dictionary] (place
 var _lines_by_sec: Dictionary = {}        # Vector2i -> Array[Dictionary] (muros/rejas/rios)
 var _load_queue: Array = []               # Array[Vector2i] ordenada por prioridad
 var _queued_set: Dictionary = {}          # Vector2i -> true
+var _prewarm_queue: Array = []            # sectores adyacentes para precalentar PSEC en segundo plano
+var _prewarm_set: Dictionary = {}
+var _unload_queue: Array = []             # descarga escalonada (max 1 sector/frame)
+var _pending_near_meshes: Array = []      # [{holder, surf_dict, sec}] malla detallada diferida (1/frame)
+var _pending_collisions: Array = []       # [{holder, shape, sec}] colisiones diferidas (1/frame)
+var _pending_sign_jobs: Array = []        # [{snode, sd}] letreros Label3D escalonados (max 2/frame)
+var _build_mutex := Mutex.new()
+var _bg_task_id := -1
+var _bg_inflight := Vector2i(999999, 999999)
+var _bg_inflight_prewarm := false
+var _bg_result: Dictionary = {}
+var _last_center := Vector2i(999999, 999999)
+var _last_unload_r := 3
+var _last_pinned: Dictionary = {}
 var _pending_signs: Array = []            # captura temporal de letreros por sector
 var _collecting_signs := false
 var active_building_count := 0
@@ -207,7 +221,7 @@ func _index_roads() -> void:
 					seen_c[cc] = true
 					if not _seggrid.has(cc):
 						_seggrid[cc] = []
-					(_seggrid[cc] as Array).append([sa, sb, shw, c.type])
+					(_seggrid[cc] as Array).append([sa, sb, shw, c.type, c.name])
 			if c.type in CityRoads.MAJOR:
 				_shop_segs.append([sa, sb])
 				for cc in seen_c:
@@ -237,6 +251,26 @@ func _index_buildings() -> void:
 				if not _bgrid.has(k):
 					_bgrid[k] = []
 				(_bgrid[k] as Array).append(i)
+
+func nearest_street_name(p: Vector2, max_d: float = 14.0) -> String:
+	var best_d2 := max_d * max_d
+	var sn := ""
+	var c := _cell(p, 40.0)
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var k := Vector2i(c.x + dx, c.y + dy)
+			if not _seggrid.has(k):
+				continue
+			for s in _seggrid[k]:
+				var nm: String = s[4]
+				if nm == "":
+					continue
+				var q := Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
+				var d2 := p.distance_squared_to(q)
+				if d2 < best_d2:
+					best_d2 = d2
+					sn = nm
+	return sn
 
 func _dist_to_road(p: Vector2) -> Array:
 	var best := 999.0
@@ -466,25 +500,85 @@ func ensure_area_loaded(pos: Vector2, radius: int = 1) -> void:
 		for dy in range(-radius, radius + 1):
 			ensure_sector_loaded(Vector2i(center.x + dx, center.y + dy))
 
+func _exit_tree() -> void:
+	if _bg_task_id != -1:
+		WorkerThreadPool.wait_for_task_completion(_bg_task_id)
+		_bg_task_id = -1
+
+func _is_sector_empty(sec: Vector2i) -> bool:
+	var bcount := sector_building_count(sec)
+	if bcount > 0:
+		return false
+	if not (_walls_by_sec.get(sec, []) as Array).is_empty():
+		return false
+	if roads != null and not (roads.chains_by_sector.get(sec, []) as Array).is_empty():
+		return false
+	if not (_places_by_sec.get(sec, []) as Array).is_empty():
+		return false
+	if not (_lines_by_sec.get(sec, []) as Array).is_empty():
+		return false
+	return true
+
+func request_prewarm(center: Vector2i, ring: int) -> void:
+	if not _streaming_ready or not _load_queue.is_empty():
+		return
+	for dx in range(-ring, ring + 1):
+		for dy in range(-ring, ring + 1):
+			if maxi(absi(dx), absi(dy)) < ring:
+				continue
+			var s := Vector2i(center.x + dx, center.y + dy)
+			if loaded_sectors.has(s) or _queued_set.has(s) or _prewarm_set.has(s):
+				continue
+			if _is_sector_empty(s):
+				continue
+			if FileAccess.file_exists(cache.sector_path(s)):
+				continue
+			_prewarm_set[s] = true
+			_prewarm_queue.append(s)
+	if _prewarm_queue.size() > 1:
+		_prewarm_queue.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(center) < b.distance_squared_to(center))
+
 func request_sectors(center: Vector2i, load_r: int, unload_r: int, pinned: Dictionary = {}) -> void:
-	var to_unload: Array = []
+	_last_center = center
+	_last_unload_r = unload_r
+	_last_pinned = pinned.duplicate()
+	# Cancelacion segura de sectores en cola fuera del nuevo radio de carga
+	if not _load_queue.is_empty():
+		var kept: Array = []
+		for q in _load_queue:
+			var s: Vector2i = q
+			if pinned.has(s) or maxi(absi(s.x - center.x), absi(s.y - center.y)) <= load_r:
+				kept.append(s)
+			else:
+				_queued_set.erase(s)
+		_load_queue = kept
+	# Limpiar prewarm obsoleto
+	if not _prewarm_queue.is_empty():
+		var kept_pw: Array = []
+		for q in _prewarm_queue:
+			var s: Vector2i = q
+			if maxi(absi(s.x - center.x), absi(s.y - center.y)) <= unload_r + 1:
+				kept_pw.append(s)
+			else:
+				_prewarm_set.erase(s)
+		_prewarm_queue = kept_pw
+	# Encolar descargas lejanas escalonadas (max 1/frame en _process)
 	for sec in loaded_sectors.keys():
 		var s: Vector2i = sec
 		if pinned.has(s):
 			continue
 		if maxi(absi(s.x - center.x), absi(s.y - center.y)) > unload_r:
-			to_unload.append(s)
-	for s in to_unload:
-		unload_sector(s)
+			if not (s in _unload_queue):
+				_unload_queue.append(s)
 	var wanted: Array = []
 	for dx in range(-load_r, load_r + 1):
 		for dy in range(-load_r, load_r + 1):
 			var s := Vector2i(center.x + dx, center.y + dy)
-			if not loaded_sectors.has(s) and not _queued_set.has(s):
+			if not loaded_sectors.has(s) and not _queued_set.has(s) and s != _bg_inflight:
 				wanted.append(s)
 	for s in pinned.keys():
 		var ps: Vector2i = s
-		if not loaded_sectors.has(ps) and not _queued_set.has(ps):
+		if not loaded_sectors.has(ps) and not _queued_set.has(ps) and ps != _bg_inflight:
 			wanted.append(ps)
 	if not wanted.is_empty():
 		for s in wanted:
@@ -492,20 +586,157 @@ func request_sectors(center: Vector2i, load_r: int, unload_r: int, pinned: Dicti
 			_load_queue.append(s)
 		_load_queue.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(center) < b.distance_squared_to(center))
 
-func _process(_delta: float) -> void:
-	if not _streaming_ready or _load_queue.is_empty():
-		return
+func _worker_build_sector(sec: Vector2i, prewarm_only: bool) -> void:
 	var t0 := Time.get_ticks_usec()
-	var built := 0
-	while not _load_queue.is_empty() and built < 2:
-		var sec: Vector2i = _load_queue.pop_front()
-		_queued_set.erase(sec)
-		if loaded_sectors.has(sec):
-			continue
-		ensure_sector_loaded(sec)
-		built += 1
-		if (Time.get_ticks_usec() - t0) / 1000.0 >= frame_budget_ms:
+	_build_mutex.lock()
+	var cached := cache.load_sector(sec)
+	if not cached.is_empty():
+		var col_shape: ConcavePolygonShape3D = null
+		if not prewarm_only:
+			var faces_c: PackedVector3Array = cached.get("faces", PackedVector3Array())
+			if faces_c.size() > 0:
+				col_shape = ConcavePolygonShape3D.new()
+				col_shape.set_faces(faces_c)
+				col_shape.backface_collision = true
+		_bg_result = {
+			"sec": sec,
+			"payload": cached,
+			"col_shape": col_shape,
+			"from_cache": true,
+			"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
+			"prewarm_only": prewarm_only,
+		}
+		_build_mutex.unlock()
+		return
+	var payload := _build_sector_payload(sec)
+	cache.save_sector(sec, payload)
+	var col_shape2: ConcavePolygonShape3D = null
+	if not prewarm_only:
+		var faces_p: PackedVector3Array = payload.get("faces", PackedVector3Array())
+		if faces_p.size() > 0:
+			col_shape2 = ConcavePolygonShape3D.new()
+			col_shape2.set_faces(faces_p)
+			col_shape2.backface_collision = true
+	_bg_result = {
+		"sec": sec,
+		"payload": payload,
+		"col_shape": col_shape2,
+		"from_cache": false,
+		"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
+		"prewarm_only": prewarm_only,
+	}
+	_build_mutex.unlock()
+
+func _process(_delta: float) -> void:
+	if not _streaming_ready:
+		return
+	var t_start := Time.get_ticks_usec()
+
+	# 0) Malla detallada incremental (max 2 superficies/frame para eliminar picos de subida VBO en OpenGL)
+	var did_heavy := false
+	if not _pending_near_meshes.is_empty():
+		var nj: Dictionary = _pending_near_meshes[0]
+		var holder_n: Node3D = nj["holder"]
+		var sec_n: Vector2i = nj["sec"]
+		if holder_n == null or not is_instance_valid(holder_n) or not loaded_sectors.has(sec_n):
+			_pending_near_meshes.pop_front()
+		else:
+			var mesh_n: ArrayMesh = nj.get("mesh")
+			if mesh_n == null:
+				mesh_n = ArrayMesh.new()
+				nj["mesh"] = mesh_n
+			var pairs: Array = nj["pairs"]
+			var idx_p: int = int(nj["idx"])
+			var added_s := 0
+			while idx_p < pairs.size() and added_s < 2:
+				var pair: Array = pairs[idx_p]
+				var s_idx := mesh_n.get_surface_count()
+				mesh_n.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pair[0])
+				mesh_n.surface_set_material(s_idx, pair[1])
+				idx_p += 1
+				added_s += 1
+			nj["idx"] = idx_p
+			did_heavy = true
+			if idx_p >= pairs.size():
+				_pending_near_meshes.pop_front()
+				if mesh_n.get_surface_count() > 0:
+					var ni := MeshInstance3D.new()
+					ni.mesh = mesh_n
+					ni.visibility_range_end = active_near_dist
+					ni.visibility_range_end_margin = 40.0
+					ni.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+					near_nodes.append(ni)
+					holder_n.add_child(ni)
+					(loaded_sectors[sec_n] as Dictionary)["near_node"] = ni
+
+	# 1) Colisiones diferidas (max 1 sector/frame; usa shape ya cocinado en el worker thread)
+	if not did_heavy and not _pending_collisions.is_empty():
+		var cjob: Dictionary = _pending_collisions.pop_front()
+		var holder: Node = cjob["holder"]
+		var shape: ConcavePolygonShape3D = cjob.get("shape")
+		if holder != null and is_instance_valid(holder) and shape != null:
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.shape = shape
+			body.add_child(cs)
+			holder.add_child(body)
+			did_heavy = true
+
+	# 1b) Letreros Label3D escalonados (max 1/frame para evitar picos del atlas de fuente en GPU)
+	if not did_heavy and not _pending_sign_jobs.is_empty():
+		var sj: Dictionary = _pending_sign_jobs.pop_front()
+		var sn: Node3D = sj["snode"]
+		if sn != null and is_instance_valid(sn):
+			_spawn_sign_node(sn, sj["sd"] as Dictionary)
+
+	# 2) Descarga escalonada (max 1 sector/frame)
+	if not did_heavy and not _unload_queue.is_empty():
+		var u: Vector2i = _unload_queue.pop_front()
+		if not _last_pinned.has(u) and maxi(absi(u.x - _last_center.x), absi(u.y - _last_center.y)) > _last_unload_r:
+			unload_sector(u)
+			did_heavy = true
+
+	# 3) Cosechar resultado del worker en segundo plano (instanciacion rapida < 2 ms)
+	if not did_heavy and _bg_task_id != -1 and WorkerThreadPool.is_task_completed(_bg_task_id):
+		WorkerThreadPool.wait_for_task_completion(_bg_task_id)
+		_bg_task_id = -1
+		var res := _bg_result
+		_bg_result = {}
+		var done_sec := _bg_inflight
+		_bg_inflight = Vector2i(999999, 999999)
+		_bg_inflight_prewarm = false
+		if not res.is_empty() and not bool(res.get("prewarm_only", false)):
+			var still_needed: bool = _last_pinned.has(done_sec) or _last_center.x == 999999 or maxi(absi(done_sec.x - _last_center.x), absi(done_sec.y - _last_center.y)) <= _last_unload_r
+			if still_needed and not loaded_sectors.has(done_sec):
+				_instantiate_sector_from_payload(done_sec, res["payload"] as Dictionary, bool(res["from_cache"]), float(res["build_ms"]), true, res.get("col_shape"))
+
+	# 4) Lanzar siguiente tarea en segundo plano (sin bloquear el hilo principal)
+	if _bg_task_id == -1:
+		while not _load_queue.is_empty():
+			var sec: Vector2i = _load_queue.pop_front()
+			_queued_set.erase(sec)
+			if loaded_sectors.has(sec):
+				continue
+			if _is_sector_empty(sec):
+				loaded_sectors[sec] = {
+					"node": null, "near_node": null, "far_node": null,
+					"building_count": 0, "empty": true, "from_cache": false, "build_ms": 0.0,
+				}
+				if (Time.get_ticks_usec() - t_start) / 1000.0 >= frame_budget_ms:
+					break
+				continue
+			_bg_inflight = sec
+			_bg_inflight_prewarm = false
+			_bg_task_id = WorkerThreadPool.add_task(_worker_build_sector.bind(sec, false))
 			break
+		# Si no hay carga activa, precalentar en segundo plano 1 sector del anillo siguiente
+		if _bg_task_id == -1 and not _prewarm_queue.is_empty():
+			var psec: Vector2i = _prewarm_queue.pop_front()
+			_prewarm_set.erase(psec)
+			if not loaded_sectors.has(psec) and not _is_sector_empty(psec) and not FileAccess.file_exists(cache.sector_path(psec)):
+				_bg_inflight = psec
+				_bg_inflight_prewarm = true
+				_bg_task_id = WorkerThreadPool.add_task(_worker_build_sector.bind(psec, true))
 
 func set_lod_distances(near_d: float, far_d: float) -> void:
 	active_near_dist = near_d
@@ -557,13 +788,16 @@ func ensure_sector_loaded(sec: Vector2i) -> bool:
 			"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
 		}
 		return true
+	_build_mutex.lock()
 	var cached := cache.load_sector(sec)
 	if not cached.is_empty():
-		_instantiate_sector_from_payload(sec, cached, true, (Time.get_ticks_usec() - t0) / 1000.0)
+		_build_mutex.unlock()
+		_instantiate_sector_from_payload(sec, cached, true, (Time.get_ticks_usec() - t0) / 1000.0, false)
 		return true
 	var payload := _build_sector_payload(sec)
 	cache.save_sector(sec, payload)
-	_instantiate_sector_from_payload(sec, payload, false, (Time.get_ticks_usec() - t0) / 1000.0)
+	_build_mutex.unlock()
+	_instantiate_sector_from_payload(sec, payload, false, (Time.get_ticks_usec() - t0) / 1000.0, false)
 	return true
 
 func _build_sector_payload(sec: Vector2i) -> Dictionary:
@@ -608,24 +842,23 @@ func _build_sector_payload(sec: Vector2i) -> Dictionary:
 		if not farr.is_empty():
 			all_faces.append_array(PackedVector3Array(farr))
 	for sname in merged_sts:
-		var tmp_mesh := ArrayMesh.new()
+		var arr_list: Array = []
 		for st_obj in merged_sts[sname]:
 			var st: SurfaceTool = st_obj
 			if sname != "detail":
 				st.generate_tangents()
-			st.commit(tmp_mesh)
-		var arr_list: Array = []
-		for si in tmp_mesh.get_surface_count():
-			arr_list.append(tmp_mesh.surface_get_arrays(si))
+			var arr := st.commit_to_arrays()
+			if not arr.is_empty() and arr[Mesh.ARRAY_VERTEX] != null and not (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+				arr_list.append(arr)
 		if not arr_list.is_empty():
 			surf_arrays[sname] = arr_list
 
 	var far_st := _build_far_for_sector(reg_ids, lm_ids)
 	var far_arrays: Array = []
 	if far_st != null:
-		var fm := far_st.commit()
-		if fm != null and fm.get_surface_count() > 0:
-			far_arrays = fm.surface_get_arrays(0)
+		var fa := far_st.commit_to_arrays()
+		if not fa.is_empty() and fa[Mesh.ARRAY_VERTEX] != null and not (fa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			far_arrays = fa
 
 	return {
 		"surfaces": surf_arrays,
@@ -636,30 +869,41 @@ func _build_sector_payload(sec: Vector2i) -> Dictionary:
 		"building_count": reg_ids.size() + lm_ids.size(),
 	}
 
-func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_cache: bool, build_ms: float) -> void:
+func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_cache: bool, build_ms: float, defer_collision := false, prebuilt_shape: ConcavePolygonShape3D = null) -> void:
 	var holder := Node3D.new()
 	holder.name = "Sector_%d_%d" % [sec.x, sec.y]
 	add_child(holder)
 
 	var surf_dict: Dictionary = payload.get("surfaces", {})
-	var mesh := ArrayMesh.new()
-	for sname in surf_dict:
-		var mat: Material = _mats.get(sname)
-		if mat == null:
-			continue
-		for arr in surf_dict[sname]:
-			var s_idx := mesh.get_surface_count()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			mesh.surface_set_material(s_idx, mat)
 	var ni: MeshInstance3D = null
-	if mesh.get_surface_count() > 0:
-		ni = MeshInstance3D.new()
-		ni.mesh = mesh
-		ni.visibility_range_end = active_near_dist
-		ni.visibility_range_end_margin = 40.0
-		ni.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		near_nodes.append(ni)
-		holder.add_child(ni)
+	if defer_collision and not surf_dict.is_empty():
+		var pairs: Array = []
+		for sname in surf_dict:
+			var mat: Material = _mats.get(sname)
+			if mat == null:
+				continue
+			for arr in surf_dict[sname]:
+				pairs.append([arr, mat])
+		if not pairs.is_empty():
+			_pending_near_meshes.append({"holder": holder, "pairs": pairs, "idx": 0, "mesh": null, "sec": sec})
+	else:
+		var mesh := ArrayMesh.new()
+		for sname in surf_dict:
+			var mat: Material = _mats.get(sname)
+			if mat == null:
+				continue
+			for arr in surf_dict[sname]:
+				var s_idx := mesh.get_surface_count()
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				mesh.surface_set_material(s_idx, mat)
+		if mesh.get_surface_count() > 0:
+			ni = MeshInstance3D.new()
+			ni.mesh = mesh
+			ni.visibility_range_end = active_near_dist
+			ni.visibility_range_end_margin = 40.0
+			ni.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			near_nodes.append(ni)
+			holder.add_child(ni)
 
 	var road_dict: Dictionary = payload.get("road_surfaces", {})
 	if not road_dict.is_empty() and roads != null:
@@ -696,23 +940,34 @@ func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_c
 		holder.add_child(fi)
 
 	var faces: PackedVector3Array = payload.get("faces", PackedVector3Array())
-	if faces.size() > 0:
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(faces)
-		shape.backface_collision = true
-		cs.shape = shape
-		body.add_child(cs)
-		holder.add_child(body)
+	if faces.size() > 0 or prebuilt_shape != null:
+		if defer_collision and prebuilt_shape != null:
+			_pending_collisions.append({"holder": holder, "shape": prebuilt_shape, "sec": sec})
+		else:
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var shape := prebuilt_shape
+			if shape == null:
+				shape = ConcavePolygonShape3D.new()
+				shape.set_faces(faces)
+				shape.backface_collision = true
+			cs.shape = shape
+			body.add_child(cs)
+			holder.add_child(body)
 
 	var signs: Array = payload.get("signs", [])
 	if not signs.is_empty():
 		var snode := Node3D.new()
 		snode.name = "Signs"
 		holder.add_child(snode)
-		for sd in signs:
-			_spawn_sign_node(snode, sd)
+		if defer_collision:
+			# En perfiles BAJO/MEDIO solo encolar letreros cercanos (hasta 12/sector) para evitar picos del atlas de fuente
+			var lim := 12 if GraphicsProfiles.level <= 1 else signs.size()
+			for idx_s in mini(lim, signs.size()):
+				_pending_sign_jobs.append({"snode": snode, "sd": signs[idx_s]})
+		else:
+			for sd in signs:
+				_spawn_sign_node(snode, sd)
 
 	var bcnt := int(payload.get("building_count", 0))
 	active_building_count += bcnt
@@ -1132,11 +1387,11 @@ func _spawn_sign_node(parent: Node3D, sd: Dictionary) -> void:
 	var width: float = float(sd["width"])
 	var lb := Label3D.new()
 	lb.text = text
-	lb.font_size = 96
-	lb.outline_size = 22
+	lb.font_size = 48
+	lb.outline_size = 10
 	lb.modulate = sd["col"]
 	lb.outline_modulate = sd["edge"]
-	lb.pixel_size = minf(0.0042, width / maxf(text.length() * 66.0, 1.0))
+	lb.pixel_size = minf(0.0084, width / maxf(text.length() * 33.0, 1.0))
 	lb.position = sd["pos"]
 	lb.rotation = Vector3(0, atan2(out.x, out.z), float(sd["tilt"]))
 	lb.double_sided = false

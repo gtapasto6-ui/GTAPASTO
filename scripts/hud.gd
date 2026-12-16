@@ -218,12 +218,15 @@ func _process(delta: float) -> void:
 	_timer = 0.25
 	var p := Vector2(pos.x, pos.z)
 	var bn := ""
-	var bd := INF
-	for b in w.data["barrios"]:
-		var d := p.distance_to(Vector2(b["p"][0], b["p"][1]))
-		if d < bd:
-			bd = d
-			bn = b["name"]
+	if w.sectors != null and w.sectors.current_barrio != "":
+		bn = w.sectors.current_barrio
+	else:
+		var bd := INF
+		for b in w.data["barrios"]:
+			var d := p.distance_squared_to(Vector2(b["p"][0], b["p"][1]))
+			if d < bd:
+				bd = d
+				bn = b["name"]
 	if bn != _zone:
 		_zone = bn
 		lbl_zone.text = bn
@@ -234,17 +237,7 @@ func _process(delta: float) -> void:
 		_zone_tween.tween_property(lbl_zone, "modulate:a", 1.0, 0.4)
 		_zone_tween.tween_interval(3.0)
 		_zone_tween.tween_property(lbl_zone, "modulate:a", 0.0, 1.0)
-	var sn := ""
-	var sd := 14.0
-	for s in w.city.segments:
-		if s[2] == "":
-			continue
-		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, s[0], s[1])
-		var d := p.distance_to(c)
-		if d < sd:
-			sd = d
-			sn = s[2]
-	lbl_street.text = sn
+	lbl_street.text = w.city.nearest_street_name(p, 14.0)
 
 ## Aviso "[E] ..." cuando hay algo con lo que puedes interactuar (carro, avioneta).
 func _update_prompt() -> void:

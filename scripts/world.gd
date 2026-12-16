@@ -88,6 +88,7 @@ func _ready() -> void:
 	traffic_lights.build(city)
 	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trafico y gente... 92%")
+	Pedestrian.preload_scenes()
 	_build_nets()
 	_spawn_actors()
 	load_profile["06_actors"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
@@ -163,6 +164,15 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	load_profile["10_ui_audio_rest"] = Time.get_ticks_msec() - _t
+	# Calentamiento breve de shaders en GPU bajo pantalla de carga (evita pico en el primer cuadro)
+	if DisplayServer.get_name() != "headless" and rig != null:
+		var old_yaw := rig.yaw
+		for k_w in 4:
+			rig.yaw = old_yaw + float(k_w) * (PI * 0.5)
+			rig.snap_to_target(false)
+			await get_tree().process_frame
+		rig.yaw = old_yaw
+		rig.snap_to_target(false)
 	load_profile["total_ms"] = Time.get_ticks_msec() - _t_all
 	_carga.queue_free()
 	listo = true

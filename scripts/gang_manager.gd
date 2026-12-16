@@ -262,9 +262,10 @@ func _process(delta: float) -> void:
 	var f: Vector3 = w.actor().global_position
 	var f2 := Vector2(f.x, f.z)
 	var on_foot: bool = not w.in_veh() and not w.player.dead
+	var act_r2 := ACTIVE_R * ACTIVE_R
 	for g in gangs:
 		var gg := g as Gang
-		var near := f2.distance_to(gg.center2) < ACTIVE_R
+		var near := f2.distance_squared_to(gg.center2) < act_r2
 		if near != gg.active:
 			gg.set_active(near)
 		if near:

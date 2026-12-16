@@ -24,10 +24,13 @@ func set_lod_distances(prop_dist: float, tree_dist: float, tree_shadows: bool) -
 			var gi := n as GeometryInstance3D
 			gi.visibility_range_end = tree_dist
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var car_dist := minf(prop_dist * 0.55, 110.0) if not tree_shadows else prop_dist
 	for holder in _lod:
 		if is_instance_valid(holder):
 			for g in holder.find_children("*", "GeometryInstance3D", true, false):
-				(g as GeometryInstance3D).visibility_range_end = prop_dist
+				var gi := g as GeometryInstance3D
+				gi.visibility_range_end = car_dist
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func build(data: Dictionary, city: CityBuilder) -> void:
 	rng.seed = 42

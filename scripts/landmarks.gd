@@ -96,6 +96,9 @@ static func obb(poly: PackedVector2Array) -> Array:
 func sign_text(text: String, pos: Vector3, facing: Vector2, size := 0.5, col := Color.WHITE) -> void:
 	if text == "":
 		return
+	if city != null and city._collecting_signs:
+		city._sign(text.to_upper(), pos, Vector3(facing.x, 0.0, facing.y), maxf(size * 6.0, 2.5), col, Color(0.08, 0.10, 0.14))
+		return
 	var lb := Label3D.new()
 	lb.text = text.to_upper()
 	lb.font_size = 64

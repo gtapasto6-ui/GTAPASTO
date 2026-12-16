@@ -8,10 +8,10 @@ extends RefCounted
 const NAMES := ["BAJO", "MEDIO", "ALTO", "ULTRA"]
 const CFG := "user://graficos.cfg"
 const P := [
-	{"atlas": 1024, "soft": 1, "mode": 0, "sdist": 55.0, "msaa": 0, "aniso": 1, "lod": 2.5, "near": 220.0, "far": 750.0, "prop_dist": 160.0, "tree_dist": 240.0, "tree_shadow": false, "lamps": 2, "trees": 0.55, "refl": false, "fogsky": 0.2},
-	{"atlas": 2048, "soft": 3, "mode": 1, "sdist": 130.0, "msaa": 1, "aniso": 2, "lod": 1.0, "near": 300.0, "far": 1100.0, "prop_dist": 220.0, "tree_dist": 340.0, "tree_shadow": true, "lamps": 4, "trees": 0.8, "refl": true, "fogsky": 0.4},
-	{"atlas": 4096, "soft": 4, "mode": 1, "sdist": 220.0, "msaa": 1, "aniso": 3, "lod": 0.7, "near": 420.0, "far": 1500.0, "prop_dist": 280.0, "tree_dist": 450.0, "tree_shadow": true, "lamps": 6, "trees": 1.0, "refl": true, "fogsky": 0.45},
-	{"atlas": 4096, "soft": 5, "mode": 2, "sdist": 300.0, "msaa": 2, "aniso": 4, "lod": 0.4, "near": 500.0, "far": 2000.0, "prop_dist": 360.0, "tree_dist": 600.0, "tree_shadow": true, "lamps": 8, "trees": 1.0, "refl": true, "fogsky": 0.5},
+	{"atlas": 1024, "soft": 1, "mode": 0, "sdist": 50.0, "msaa": 0, "fxaa": false, "aniso": 1, "lod": 2.5, "near": 200.0, "far": 750.0, "prop_dist": 150.0, "tree_dist": 220.0, "tree_shadow": false, "lamps": 2, "trees": 0.55, "refl": false, "fogsky": 0.2},
+	{"atlas": 2048, "soft": 2, "mode": 1, "sdist": 105.0, "msaa": 0, "fxaa": true, "aniso": 2, "lod": 1.0, "near": 260.0, "far": 1050.0, "prop_dist": 200.0, "tree_dist": 300.0, "tree_shadow": false, "lamps": 4, "trees": 0.8, "refl": true, "fogsky": 0.4},
+	{"atlas": 4096, "soft": 4, "mode": 1, "sdist": 200.0, "msaa": 1, "fxaa": true, "aniso": 3, "lod": 0.7, "near": 400.0, "far": 1500.0, "prop_dist": 280.0, "tree_dist": 450.0, "tree_shadow": true, "lamps": 6, "trees": 1.0, "refl": true, "fogsky": 0.45},
+	{"atlas": 4096, "soft": 5, "mode": 2, "sdist": 300.0, "msaa": 2, "fxaa": true, "aniso": 4, "lod": 0.4, "near": 500.0, "far": 2000.0, "prop_dist": 360.0, "tree_dist": 600.0, "tree_shadow": true, "lamps": 8, "trees": 1.0, "refl": true, "fogsky": 0.5},
 ]
 static var level := -1
 
@@ -38,6 +38,8 @@ static func apply(w: Node, lv: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(p["soft"] as RenderingServer.ShadowQuality)
 	var vp := w.get_viewport()
 	vp.msaa_3d = p["msaa"] as Viewport.MSAA
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(p.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
 	if "anisotropic_filtering_level" in vp:
 		vp.set("anisotropic_filtering_level", p["aniso"])
 	vp.mesh_lod_threshold = p["lod"]
@@ -63,5 +65,5 @@ static func apply(w: Node, lv: int) -> void:
 		if w.props.has_method("set_lod_distances"):
 			w.props.set_lod_distances(float(p["prop_dist"]), float(p["tree_dist"]), bool(p["tree_shadow"]))
 	if "sectors" in w and w.sectors != null:
-		var rings := [1, 2, 2, 3]
+		var rings := [1, 1, 2, 3]
 		w.sectors.set_active_ring(rings[level])

@@ -240,13 +240,14 @@ func init_materials() -> void:
 	}
 
 func build_sector_surfaces(sec: Vector2i) -> Dictionary:
-	init_materials()
 	var sec_chains: Array = chains_by_sector.get(sec, [])
 	if sec_chains.is_empty():
 		return {}
 	_st = {}
-	for k in road_mats:
-		_sb(k, road_mats[k])
+	for k in ["road", "curb", "walk", "path", "grass", "paint", "paintx"]:
+		var st_new := SurfaceTool.new()
+		st_new.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_st[k] = st_new
 	for c: Chain in sec_chains:
 		if c.type in PATH_TYPES:
 			_path_ribbon(c)
@@ -262,12 +263,11 @@ func build_sector_surfaces(sec: Vector2i) -> Dictionary:
 		var probe := st.commit_to_arrays()
 		if probe.is_empty() or probe[Mesh.ARRAY_VERTEX] == null or (probe[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			continue
-		var tmp := ArrayMesh.new()
 		if sname in ["road", "curb", "walk", "path", "grass"]:
 			st.generate_tangents()
-		st.commit(tmp)
-		if tmp.get_surface_count() > 0:
-			out[sname] = tmp.surface_get_arrays(0)
+			out[sname] = st.commit_to_arrays()
+		else:
+			out[sname] = probe
 	_st = {}
 	return out
 

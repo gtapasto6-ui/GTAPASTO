@@ -103,6 +103,13 @@ func _process(delta: float) -> void:
 		_rebuild_active_ring(sec)
 		_sync_city_streaming()
 		sector_changed.emit(sec, barrio)
+	elif w.city != null and current_sector.x != 999999:
+		# Precalentado progresivo de sectores adyacentes cuando el jugador va lento o detenido
+		var spd := 0.0
+		if "velocity" in w.focus_node:
+			spd = (w.focus_node.velocity as Vector3).length()
+		if spd < 10.0:
+			w.city.request_prewarm(current_sector, active_ring + 1)
 
 func set_active_ring(r: int) -> void:
 	active_ring = clampi(r, 1, PRELOAD_RING)
