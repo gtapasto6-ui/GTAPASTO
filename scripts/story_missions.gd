@@ -144,6 +144,8 @@ func start_current() -> void:
 	_marker.position = Vector3(target_pos.x, Ground.h(target_pos.x, target_pos.y), target_pos.y)
 	if w.gps != null:
 		w.gps.set_dest(target_pos, target_label)
+	if w.sectors != null:
+		w.sectors._sync_city_streaming()
 	w._show_toast("HISTORIA — %s\n%s" % [ch["title"], ch["desc"]])
 	progress_changed.emit(step_idx, CHAPTERS.size())
 
@@ -185,6 +187,8 @@ func _process(delta: float) -> void:
 		_complete_current()
 
 func _complete_current() -> void:
+	if not active or is_finished():
+		return
 	var ch := current_chapter()
 	var reward := int(ch["reward"])
 	active = false

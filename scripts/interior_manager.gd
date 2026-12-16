@@ -236,6 +236,11 @@ func exit_interior(silent := false) -> void:
 	if _room != null:
 		_room.queue_free()
 		_room = null
+	var rp2 := Vector2(return_pos.x, return_pos.z)
+	if w.terrain != null:
+		w.terrain.ensure_area_loaded(rp2, 1)
+	if w.city != null:
+		w.city.ensure_area_loaded(rp2, 1)
 	w.player.global_position = return_pos
 	w.player.velocity = Vector3.ZERO
 	if w.rig != null:

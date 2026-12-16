@@ -158,6 +158,8 @@ func _set_phase_target(p: Vector2, col: Color, label: String) -> void:
 	_marker.position = Vector3(p.x, Ground.h(p.x, p.y), p.y)
 	_beam_mat.albedo_color = Color(col, 0.28)
 	w.gps.set_dest(p, label)
+	if w.sectors != null:
+		w.sectors._sync_city_streaming()
 
 # ---------------------------------------------------------------- bucle
 func _process(delta: float) -> void:
