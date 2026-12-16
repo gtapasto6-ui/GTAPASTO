@@ -3,8 +3,10 @@ extends Node3D
 ## Ciudad de Nueva Aranda y alrededores: calles (CityRoads) + casas con estilo vernaculo de Pasto.
 
 const CHUNK := 250.0         # unificado con SectorManager.SECTOR_SIZE (250x250 m)
+var near_nodes: Array = []  # casas cercanas detalladas (distancia segun perfil grafico)
 var far_nodes: Array = []   # casas lejanas (distancia de dibujado segun el perfil grafico)
-const NEAR_DIST := 420.0     # mas lejos se dibuja una version liviana de las casas
+const NEAR_DIST := 420.0     # valor por defecto; ajustado por perfil grafico
+var active_near_dist := NEAR_DIST
 const PAINTS := [Color(0.24, 0.45, 0.78), Color(0.90, 0.76, 0.22), Color(0.22, 0.60, 0.58), Color(0.58, 0.76, 0.64),
 	Color(0.88, 0.58, 0.44), Color(0.78, 0.30, 0.28), Color(0.93, 0.91, 0.85), Color(0.90, 0.72, 0.76),
 	Color(0.66, 0.74, 0.88), Color(0.92, 0.66, 0.26), Color(0.76, 0.76, 0.74), Color(0.96, 0.96, 0.93),
@@ -505,11 +507,25 @@ func _process(_delta: float) -> void:
 		if (Time.get_ticks_usec() - t0) / 1000.0 >= frame_budget_ms:
 			break
 
+func set_lod_distances(near_d: float, far_d: float) -> void:
+	active_near_dist = near_d
+	for ni in near_nodes:
+		if is_instance_valid(ni):
+			(ni as MeshInstance3D).visibility_range_end = near_d
+	for fi in far_nodes:
+		if is_instance_valid(fi):
+			var fm := fi as MeshInstance3D
+			fm.visibility_range_begin = near_d
+			fm.visibility_range_end = far_d
+
 func unload_sector(sec: Vector2i) -> bool:
 	if not loaded_sectors.has(sec):
 		return false
 	var t0 := Time.get_ticks_usec()
 	var rec: Dictionary = loaded_sectors[sec]
+	var nn: Node = rec.get("near_node")
+	if nn != null:
+		near_nodes.erase(nn)
 	var fn: Node = rec.get("far_node")
 	if fn != null:
 		far_nodes.erase(fn)
@@ -635,13 +651,15 @@ func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_c
 			var s_idx := mesh.get_surface_count()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			mesh.surface_set_material(s_idx, mat)
+	var ni: MeshInstance3D = null
 	if mesh.get_surface_count() > 0:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.visibility_range_end = NEAR_DIST
-		mi.visibility_range_end_margin = 40.0
-		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		holder.add_child(mi)
+		ni = MeshInstance3D.new()
+		ni.mesh = mesh
+		ni.visibility_range_end = active_near_dist
+		ni.visibility_range_end_margin = 40.0
+		ni.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		near_nodes.append(ni)
+		holder.add_child(ni)
 
 	var road_dict: Dictionary = payload.get("road_surfaces", {})
 	if not road_dict.is_empty() and roads != null:
@@ -668,7 +686,7 @@ func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_c
 		fmesh.surface_set_material(0, _mats["detail"])
 		fi = MeshInstance3D.new()
 		fi.mesh = fmesh
-		fi.visibility_range_begin = NEAR_DIST
+		fi.visibility_range_begin = active_near_dist
 		fi.visibility_range_begin_margin = 40.0
 		fi.visibility_range_end = GraphicsProfiles.far_for(GraphicsProfiles.saved_level())
 		fi.visibility_range_end_margin = 120.0
@@ -700,6 +718,7 @@ func _instantiate_sector_from_payload(sec: Vector2i, payload: Dictionary, from_c
 	active_building_count += bcnt
 	loaded_sectors[sec] = {
 		"node": holder,
+		"near_node": ni,
 		"far_node": fi,
 		"building_count": bcnt,
 		"empty": false,

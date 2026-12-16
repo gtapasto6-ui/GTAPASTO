@@ -162,7 +162,7 @@ func setup(world: Node) -> void:
 	lbl_title.anchor_right = 1.0
 	lbl_title.anchor_top = 0.35
 	lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_title.text = "PASTO\nBarrios del norte"
+	lbl_title.text = "PASTO\nSan Juan de Pasto"
 	lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var tw := create_tween()
 	tw.tween_interval(3.0)

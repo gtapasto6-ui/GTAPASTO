@@ -2,12 +2,32 @@ class_name PropsBuilder
 extends Node3D
 ## Postes de luz (con halo de noche) y arboles (calles y parques).
 
+const PROP_CELL := 500.0
 var lamp_head_mat: StandardMaterial3D
 var pool_mat: StandardMaterial3D
 var tree_mms: Array = []   # MultiMesh de arboles (los perfiles graficos cambian cuantos se ven)
+var prop_lod_nodes: Array = []   # nodos de postes/cables/puestos/motos con culling por distancia
+var tree_lod_nodes: Array = []   # MultiMeshes de arboles con culling por distancia
 var lamp_pos: PackedVector3Array   # posicion de cada farola (para las luces reales de StreetLamps)
 var rng := RandomNumberGenerator.new()
 var _lod: Array = []
+
+func _cell_key(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / PROP_CELL), floori(z / PROP_CELL))
+
+func set_lod_distances(prop_dist: float, tree_dist: float, tree_shadows: bool) -> void:
+	for n in prop_lod_nodes:
+		if is_instance_valid(n):
+			(n as GeometryInstance3D).visibility_range_end = prop_dist
+	for n in tree_lod_nodes:
+		if is_instance_valid(n):
+			var gi := n as GeometryInstance3D
+			gi.visibility_range_end = tree_dist
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for holder in _lod:
+		if is_instance_valid(holder):
+			for g in holder.find_children("*", "GeometryInstance3D", true, false):
+				(g as GeometryInstance3D).visibility_range_end = prop_dist
 
 func build(data: Dictionary, city: CityBuilder) -> void:
 	rng.seed = 42
@@ -17,7 +37,7 @@ func build(data: Dictionary, city: CityBuilder) -> void:
 	_build_parked(city)
 	for holder in _lod:
 		for g in holder.find_children("*", "GeometryInstance3D", true, false):
-			(g as GeometryInstance3D).visibility_range_end = 220.0
+			(g as GeometryInstance3D).visibility_range_end = 200.0
 
 func _v2(p) -> Vector2:
 	return Vector2(p[0], p[1])
@@ -160,15 +180,52 @@ func _build_lamps(data: Dictionary, city: CityBuilder) -> void:
 			s += sp * rng.randf_range(0.8, 1.2)
 			side = -side if rng.randf() < 0.65 else side
 	if xf.size() > 0:
-		var mm := _multimesh(pole_mesh, xf)
-		add_child(mm)
-		add_child(_multimesh(arm_mesh, xf))
+		var pole_cells := {}
+		for tf in xf:
+			var p3: Vector3 = (tf as Transform3D).origin
+			var ck := _cell_key(p3.x, p3.z)
+			if not pole_cells.has(ck):
+				pole_cells[ck] = []
+			(pole_cells[ck] as Array).append(tf)
+		for ck in pole_cells:
+			var arr: Array = pole_cells[ck]
+			var mm := _multimesh(pole_mesh, arr)
+			mm.visibility_range_end = 220.0
+			mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mm)
+			prop_lod_nodes.append(mm)
+			var amm := _multimesh(arm_mesh, arr)
+			amm.visibility_range_end = 180.0
+			amm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(amm)
+			prop_lod_nodes.append(amm)
 	if xf_l.size() > 0:
-		add_child(_multimesh(lamp_mesh, xf_l))
-		add_child(_multimesh(head_mesh, xf_l))
-		var pmi := _multimesh(pm, pools)
-		pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(pmi)
+		var lamp_cells := {}
+		var pool_cells := {}
+		for i_l in xf_l.size():
+			var tf: Transform3D = xf_l[i_l]
+			var ck := _cell_key(tf.origin.x, tf.origin.z)
+			if not lamp_cells.has(ck):
+				lamp_cells[ck] = []
+				pool_cells[ck] = []
+			(lamp_cells[ck] as Array).append(tf)
+			(pool_cells[ck] as Array).append(pools[i_l])
+		for ck in lamp_cells:
+			var lmm := _multimesh(lamp_mesh, lamp_cells[ck])
+			lmm.visibility_range_end = 180.0
+			lmm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(lmm)
+			prop_lod_nodes.append(lmm)
+			var hmm := _multimesh(head_mesh, lamp_cells[ck])
+			hmm.visibility_range_end = 220.0
+			hmm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(hmm)
+			prop_lod_nodes.append(hmm)
+			var pmi := _multimesh(pm, pool_cells[ck])
+			pmi.visibility_range_end = 180.0
+			pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(pmi)
+			prop_lod_nodes.append(pmi)
 	_build_wires(poles)
 
 func _catenary(pts: PackedVector3Array, a: Vector3, b: Vector3, sag: float) -> void:
@@ -183,7 +240,7 @@ func _catenary(pts: PackedVector3Array, a: Vector3, b: Vector3, sag: float) -> v
 		prev = p
 
 func _build_wires(poles: Array) -> void:
-	var pts := PackedVector3Array()
+	var cell_pts := {}
 	var grid := {}
 	var by_chain := {}
 	for idx in poles.size():
@@ -208,10 +265,15 @@ func _build_wires(poles: Array) -> void:
 			var db: Vector3 = B[0]
 			if da.distance_to(db) > 60.0:
 				continue
+			var wcell := _cell_key((da.x + db.x) * 0.5, (da.z + db.z) * 0.5)
+			if not cell_pts.has(wcell):
+				cell_pts[wcell] = PackedVector3Array()
+			var pts: PackedVector3Array = cell_pts[wcell]
 			for o in offs:
 				var oa: Vector3 = (A[3] as Basis) * o
 				var ob: Vector3 = (B[3] as Basis) * o
 				_catenary(pts, da + oa, db + ob, da.distance_to(db) * 0.025)
+			cell_pts[wcell] = pts
 	# cruzando la calle: poste -> poste mas cercano del otro lado
 	for idx in poles.size():
 		var pl: Array = poles[idx]
@@ -237,30 +299,39 @@ func _build_wires(poles: Array) -> void:
 		if best >= 0 and rng.randf() < 0.85:
 			var q2: Array = poles[best]
 			var qb: Vector3 = q2[0]
+			var wcell := _cell_key((base.x + qb.x) * 0.5, (base.z + qb.z) * 0.5)
+			if not cell_pts.has(wcell):
+				cell_pts[wcell] = PackedVector3Array()
+			var pts: PackedVector3Array = cell_pts[wcell]
 			for h in [8.6, 8.3, 6.8]:
 				_catenary(pts, base + Vector3(0, h, 0), qb + Vector3(0, h - 0.05, 0), bd * 0.03)
-	if pts.is_empty():
+			cell_pts[wcell] = pts
+	if cell_pts.is_empty():
 		return
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = pts
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.07, 0.07, 0.08)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.surface_set_material(0, m)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	for wcell in cell_pts:
+		var pts: PackedVector3Array = cell_pts[wcell]
+		if pts.is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pts
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+		mesh.surface_set_material(0, m)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.visibility_range_end = 160.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		prop_lod_nodes.append(mi)
 
 ## Motos y carros parqueados junto al bordillo.
 func _build_parked(city: CityBuilder) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bike_cells := {}
 	var bike_cols := [Color(0.1, 0.1, 0.12), Color(0.75, 0.1, 0.1), Color(0.15, 0.3, 0.75), Color(0.85, 0.85, 0.85), Color(0.9, 0.55, 0.1)]
-	var nbikes := 0
 	var cars: Array = []
 	for c: CityRoads.Chain in city.roads.chains:
 		if not (c.type in ["residential", "tertiary", "service"]):
@@ -283,22 +354,32 @@ func _build_parked(city: CityBuilder) -> void:
 					var q := p + nrm * float(sd) * (c.hw - 0.5)
 					var y := Ground.h(q.x, q.y)
 					var col: Color = bike_cols[rng.randi() % bike_cols.size()]
+					var ck := _cell_key(q.x, q.y)
+					if not bike_cells.has(ck):
+						var bst := SurfaceTool.new()
+						bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+						bike_cells[ck] = bst
+					var st: SurfaceTool = bike_cells[ck]
 					_box(st, Vector3(q.x, y + 0.55, q.y), Vector3(0.28, 0.35, 1.0), col, yaw)
 					_box(st, Vector3(q.x, y + 0.3, q.y), Vector3(0.14, 0.6, 0.62), Color(0.08, 0.08, 0.08), yaw)
 					var fw := Vector2(-sin(yaw), -cos(yaw))
 					_box(st, Vector3(q.x + fw.x * 0.7, y + 0.3, q.y + fw.y * 0.7), Vector3(0.12, 0.6, 0.6), Color(0.08, 0.08, 0.08), yaw)
 					_box(st, Vector3(q.x - fw.x * 0.2, y + 0.82, q.y - fw.y * 0.2), Vector3(0.3, 0.12, 0.55), Color(0.1, 0.1, 0.1), yaw)
 					_box(st, Vector3(q.x + fw.x * 0.55, y + 0.98, q.y + fw.y * 0.55), Vector3(0.6, 0.05, 0.05), Color(0.2, 0.2, 0.2), yaw)
-					nbikes += 1
 				elif r < 0.68:
 					var q2 := p + nrm * float(sd) * (c.hw - 1.15)
 					cars.append([q2, yaw])
 			s += rng.randf_range(16.0, 42.0)
-	if nbikes > 0:
-		st.set_material(_vc_mat())
+	var bmat := _vc_mat()
+	for ck in bike_cells:
+		var st: SurfaceTool = bike_cells[ck]
+		st.set_material(bmat)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
+		mi.visibility_range_end = 180.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		prop_lod_nodes.append(mi)
 	var palette := [Color(0.8, 0.12, 0.12), Color(0.15, 0.3, 0.65), Color(0.9, 0.9, 0.9), Color(0.12, 0.12, 0.14), Color(0.55, 0.57, 0.6), Color(0.9, 0.78, 0.1)]
 	while cars.size() > 90:     # repartidos por todo el mapa
 		cars.remove_at(rng.randi() % cars.size())
@@ -326,12 +407,24 @@ func _build_street_life(data: Dictionary, city: CityBuilder) -> void:
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(q.x, float(m[1]), q.y)))
 		cols.append(Color(rng.randf_range(0.45, 0.62), rng.randf_range(0.6, 0.74), rng.randf_range(0.33, 0.5)))
 	if xf.size() > 0:
-		add_child(_multimesh(_tree_mesh(false), xf, cols))
+		var m_mesh := _tree_mesh(false)
+		var med_cells := {}
+		for i_m in xf.size():
+			var tf: Transform3D = xf[i_m]
+			var ck := _cell_key(tf.origin.x, tf.origin.z)
+			if not med_cells.has(ck):
+				med_cells[ck] = [[], []]
+			(med_cells[ck][0] as Array).append(tf)
+			(med_cells[ck][1] as Array).append(cols[i_m])
+		for ck in med_cells:
+			var mmi := _multimesh(m_mesh, med_cells[ck][0], med_cells[ck][1])
+			mmi.visibility_range_end = 280.0
+			add_child(mmi)
+			tree_mms.append(mmi)
+			tree_lod_nodes.append(mmi)
 	# puestos ambulantes
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stall_cells := {}
 	var umb := [Color(0.85, 0.15, 0.15), Color(0.95, 0.78, 0.15), Color(0.93, 0.55, 0.65), Color(0.2, 0.45, 0.85), Color(0.2, 0.65, 0.4)]
-	var count := 0
 	for c: CityRoads.Chain in city.roads.chains:
 		if c.type != "tertiary":
 			continue
@@ -352,19 +445,29 @@ func _build_street_life(data: Dictionary, city: CityBuilder) -> void:
 				var y := Ground.h(q.x, q.y) + 0.14
 				var col: Color = umb[rng.randi() % umb.size()]
 				var yaw := rng.randf() * TAU
+				var ck := _cell_key(q.x, q.y)
+				if not stall_cells.has(ck):
+					var sst := SurfaceTool.new()
+					sst.begin(Mesh.PRIMITIVE_TRIANGLES)
+					stall_cells[ck] = sst
+				var st: SurfaceTool = stall_cells[ck]
 				_box(st, Vector3(q.x, y + 0.85, q.y), Vector3(1.2, 0.07, 0.8), Color(0.85, 0.85, 0.8), yaw)
 				_box(st, Vector3(q.x, y + 0.4, q.y), Vector3(1.1, 0.8, 0.7), Color(0.55, 0.45, 0.3), yaw)
 				_box(st, Vector3(q.x, y + 1.0, q.y), Vector3(0.04, 2.0, 0.04), Color(0.25, 0.25, 0.25), yaw)
 				_box(st, Vector3(q.x, y + 2.05, q.y), Vector3(2.2, 0.06, 2.2), col, yaw)
 				_box(st, Vector3(q.x, y + 1.92, q.y), Vector3(1.6, 0.14, 1.6), col.darkened(0.15), yaw)
 				_box(st, Vector3(q.x + 0.9, y + 0.25, q.y + 0.2), Vector3(0.5, 0.5, 0.5), Color(0.2, 0.4, 0.8), yaw)
-				count += 1
 			s += rng.randf_range(34.0, 70.0)
-	if count > 0:
-		st.set_material(_vc_mat())
+	var smat := _vc_mat()
+	for ck in stall_cells:
+		var st: SurfaceTool = stall_cells[ck]
+		st.set_material(smat)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
+		mi.visibility_range_end = 180.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		prop_lod_nodes.append(mi)
 
 func _tree_mesh_variant(v: int) -> ArrayMesh:
 	if v == 0:
@@ -390,8 +493,8 @@ func _tree_mesh_variant(v: int) -> ArrayMesh:
 		var sm := SphereMesh.new()
 		sm.radius = spec[1]
 		sm.height = spec[1] * 2.0
-		sm.radial_segments = 8
-		sm.rings = 5
+		sm.radial_segments = 6
+		sm.rings = 4
 		lf.append_from(sm, 0, Transform3D(Basis().scaled(Vector3(1, spec[2], 1)), spec[0]))
 	var lm := ShaderMaterial.new()
 	lm.shader = load("res://shaders/foliage.gdshader")
@@ -425,8 +528,8 @@ func _tree_mesh(tall: bool) -> ArrayMesh:
 		var sm := SphereMesh.new()
 		sm.radius = spec[1]
 		sm.height = spec[1] * 2.0
-		sm.radial_segments = 9
-		sm.rings = 6
+		sm.radial_segments = 7
+		sm.rings = 4
 		st_leaf.append_from(sm, 0, Transform3D(Basis().scaled(Vector3(1, spec[2] / spec[1] if tall else spec[2], 1)), spec[0]))
 	var lm := ShaderMaterial.new()
 	lm.shader = load("res://shaders/foliage.gdshader")
@@ -518,19 +621,39 @@ func _build_trees(data: Dictionary, city: CityBuilder) -> void:
 		cs.position = Vector3(q.x, Ground.h(q.x, q.y) + 1.5, q.y)
 		body.add_child(cs)
 	add_child(body)
-	# variantes de forma (copa redonda, ancha y ovalada) para que no se repitan; mismo conteo total
-	var groups: Array = [[], [], []]
-	var gcols: Array = [[], [], []]
+	# variantes de forma (copa redonda, ancha y ovalada) agrupadas en celdas espaciales de 500 m
+	var var_meshes: Array = [_tree_mesh_variant(0), _tree_mesh_variant(1), _tree_mesh_variant(2)]
+	var cell_groups: Array = [{}, {}, {}]
 	for i in xf.size():
 		var v := rng.randi() % 3
-		groups[v].append(xf[i])
-		gcols[v].append(cols[i])
+		var tf: Transform3D = xf[i]
+		var ck := _cell_key(tf.origin.x, tf.origin.z)
+		var gd: Dictionary = cell_groups[v]
+		if not gd.has(ck):
+			gd[ck] = [[], []]
+		(gd[ck][0] as Array).append(tf)
+		(gd[ck][1] as Array).append(cols[i])
 	for v in 3:
-		if groups[v].size() > 0:
-			var mmi := _multimesh(_tree_mesh_variant(v), groups[v], gcols[v])
+		var gd: Dictionary = cell_groups[v]
+		for ck in gd:
+			var mmi := _multimesh(var_meshes[v], gd[ck][0], gd[ck][1])
+			mmi.visibility_range_end = 300.0
 			add_child(mmi)
 			tree_mms.append(mmi)
+			tree_lod_nodes.append(mmi)
 	if xf_t.size() > 0:
-		var mmt := _multimesh(_tree_mesh(true), xf_t, cols_t)
-		add_child(mmt)
-		tree_mms.append(mmt)
+		var t_mesh := _tree_mesh(true)
+		var tall_cells := {}
+		for i_t in xf_t.size():
+			var tf: Transform3D = xf_t[i_t]
+			var ck := _cell_key(tf.origin.x, tf.origin.z)
+			if not tall_cells.has(ck):
+				tall_cells[ck] = [[], []]
+			(tall_cells[ck][0] as Array).append(tf)
+			(tall_cells[ck][1] as Array).append(cols_t[i_t])
+		for ck in tall_cells:
+			var mmt := _multimesh(t_mesh, tall_cells[ck][0], tall_cells[ck][1])
+			mmt.visibility_range_end = 320.0
+			add_child(mmt)
+			tree_mms.append(mmt)
+			tree_lod_nodes.append(mmt)
