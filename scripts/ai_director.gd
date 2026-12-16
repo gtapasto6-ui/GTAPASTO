@@ -8,10 +8,31 @@ var w: Node
 var routine_name := "Mañana en Pasto"
 var ped_speed_mult := 1.0
 var traffic_speed_mult := 1.0
+var desired_ped_cap := 30
+var tier_counts := {"near": 0, "mid": 0, "far": 0}
 var _tick_t := 0.0
 var _prune_t := 15.0
 var _ped_base_speeds: Dictionary = {}      # int (instance_id) -> float
 var _traffic_base_speeds: Dictionary = {}  # int (instance_id) -> float
+
+static func tier_for_distance(dist: float) -> int:
+	if dist < 65.0:
+		return 0   # Cerca: percepcion completa (semaforos, dialogo, reacciones)
+	if dist < 140.0:
+		return 1   # Media distancia: rutina de caminata
+	return 2       # Lejos: abstraccion por sector
+
+func compute_density_cap(barrio: String, hour: float) -> int:
+	var b_up := barrio.to_upper()
+	var is_center := b_up.contains("CENTRO") or b_up.contains("SANTIAGO") or b_up.contains("SAN ANDRES") or b_up.contains("UNIVERSITARIO")
+	var base := 36 if is_center else 22
+	if hour >= 10.0 and hour < 18.0:
+		return base
+	if hour >= 6.0 and hour < 10.0:
+		return int(round(float(base) * 0.85))
+	if hour >= 18.0 and hour < 21.5:
+		return int(round(float(base) * 0.65))
+	return maxi(10, int(round(float(base) * 0.35)))
 
 func setup(world: Node) -> void:
 	w = world
@@ -67,17 +88,38 @@ func _evaluate_city_state() -> void:
 	if fog > 0.005:
 		traffic_speed_mult *= 0.82
 
+	var cur_barrio := "CENTRO"
+	if w.sectors != null and String(w.sectors.current_barrio) != "":
+		cur_barrio = String(w.sectors.current_barrio)
+	desired_ped_cap = compute_density_cap(cur_barrio, h)
+	Pedestrian.dynamic_max_active = desired_ped_cap
+
 func _apply_to_agents() -> void:
-	for p in Pedestrian.active:
+	var focus_p := Vector3.ZERO
+	if w.focus_node != null:
+		focus_p = (w.focus_node as Node3D).global_position
+	var c_near := 0
+	var c_mid := 0
+	var c_far := 0
+	for p in w.peds:
 		if not is_instance_valid(p):
 			continue
 		var ped := p as Pedestrian
 		if ped == null or ped is GangMember:
 			continue
-		var id := ped.get_instance_id()
-		if not _ped_base_speeds.has(id):
-			_ped_base_speeds[id] = ped.speed
-		ped.speed = clampf(float(_ped_base_speeds[id]) * ped_speed_mult, 0.9, 2.8)
+		var tier := tier_for_distance(ped.global_position.distance_to(focus_p))
+		if tier == 0:
+			c_near += 1
+		elif tier == 1:
+			c_mid += 1
+		else:
+			c_far += 1
+		if tier < 2:
+			var id := ped.get_instance_id()
+			if not _ped_base_speeds.has(id):
+				_ped_base_speeds[id] = ped.speed
+			ped.speed = clampf(float(_ped_base_speeds[id]) * ped_speed_mult, 0.9, 2.8)
+	tier_counts = {"near": c_near, "mid": c_mid, "far": c_far}
 
 	for t in w.traffic:
 		if not is_instance_valid(t):

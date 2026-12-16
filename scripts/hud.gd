@@ -155,8 +155,9 @@ func setup(world: Node) -> void:
 	lbl_clock.offset_top = 14
 	lbl_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lbl_help = _label(14)
-	lbl_help.position = Vector2(20, 14)
+	lbl_help.position = Vector2(20, 74)
 	lbl_help.text = "WASD mover | Shift correr | Espacio saltar / freno de mano | E subir-bajar / entrar a locales | H pito\nT cambiar momento del dia | R reubicar carro | V cambiar vehiculo | C clima | F9 graficos | F5/F6 guardar-cargar | ESC pausa e inventario | F1 ayuda\nM mapa grande (clic = destino) | X quitar destino | G guia 3D | Q radio | Z siguiente tema | F2-F3 fotos | F4 lugares\nClic izq golpear | Clic der guardia | F burlarse | J buscar trabajo | N historia de Pasto\nAVIONETA (E junto a ella; P = ir hasta ella): Shift/Ctrl potencia | W/S nariz | A/D girar | Espacio freno | I invertir W/S | R pista"
+	lbl_help.visible = false
 	lbl_title = _label(54)
 	lbl_title.anchor_left = 0.0
 	lbl_title.anchor_right = 1.0

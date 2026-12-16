@@ -16,6 +16,7 @@ var city: CityBuilder
 var props: PropsBuilder
 var slices: VerticalSliceManager
 var traffic_lights: TrafficLights
+var bus_transit: BusTransit
 var daynight: DayNight
 var hud: Hud
 var gps: GPS
@@ -105,6 +106,9 @@ func _ready() -> void:
 	gps = GPS.new()
 	add_child(gps)
 	await gps.setup(self)
+	bus_transit = BusTransit.new()
+	add_child(bus_transit)
+	bus_transit.setup(self)
 	load_profile["09_gps"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	daynight = DayNight.new()
 	add_child(daynight)

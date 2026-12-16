@@ -10,7 +10,11 @@ const YELLOW_DUR := 3.0
 const MAX_INTERSECTIONS := 48
 const VIS_DIST := 180.0
 
+static var instance: TrafficLights = null
+
 var intersections: Array = []   # Array[{pos: Vector2, phase_offset: float}]
+var vehicles_stopped_events := 0
+var peds_stopped_events := 0
 var _t := 0.0
 var _mat_ns_g: StandardMaterial3D
 var _mat_ns_y: StandardMaterial3D
@@ -19,7 +23,12 @@ var _mat_ew_g: StandardMaterial3D
 var _mat_ew_y: StandardMaterial3D
 var _mat_ew_r: StandardMaterial3D
 
+func _exit_tree() -> void:
+	if instance == self:
+		instance = null
+
 func build(city: CityBuilder) -> void:
+	instance = self
 	if city == null or city.roads == null:
 		return
 	_init_mats()
@@ -148,6 +157,41 @@ func is_red_for(pos: Vector2, dir: Vector2) -> bool:
 	for it in intersections:
 		if (it["pos"] as Vector2).distance_squared_to(pos) < 18.0 * 18.0:
 			return true
+	return false
+
+## Verdadero cuando un vehiculo se aproxima a la linea de pare (7..19 m) de un semaforo en ROJO.
+## Si ya entro al cruce (< 7 m), devuelve false para despejar la interseccion sin atascos.
+func should_stop_vehicle(pos: Vector2, dir: Vector2) -> bool:
+	var ns := absf(dir.y) >= absf(dir.x)
+	var st := current_state_ns() if ns else current_state_ew()
+	if st != "RED":
+		return false
+	var dnorm := dir.normalized()
+	for it in intersections:
+		var ip: Vector2 = it["pos"]
+		var to := ip - pos
+		var d2 := to.length_squared()
+		if d2 >= 49.0 and d2 <= 361.0:
+			if to.normalized().dot(dnorm) > 0.55:
+				vehicles_stopped_events += 1
+				return true
+	return false
+
+## Verdadero cuando un peaton se acerca a un cruce peatonal (6..13 m) con luz en ROJO para su eje.
+func should_stop_pedestrian(pos: Vector2, dir: Vector2) -> bool:
+	var ns := absf(dir.y) >= absf(dir.x)
+	var st := current_state_ns() if ns else current_state_ew()
+	if st != "RED":
+		return false
+	var dnorm := dir.normalized()
+	for it in intersections:
+		var ip: Vector2 = it["pos"]
+		var to := ip - pos
+		var d2 := to.length_squared()
+		if d2 >= 36.0 and d2 <= 169.0:
+			if to.normalized().dot(dnorm) > 0.65:
+				peds_stopped_events += 1
+				return true
 	return false
 
 func _apply_phase() -> void:

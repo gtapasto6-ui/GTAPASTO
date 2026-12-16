@@ -28,6 +28,8 @@ var _stun := 0.0
 var _wreck_t := 0.0
 var _drv_cd := 0.0
 var _far_cd := 0.0
+var _red_wait_t := 0.0
+var is_emergency := false
 static var drivers_active := 0
 const DRIVER_SHOW := 62.0
 const MAX_DRIVERS := 14
@@ -165,6 +167,15 @@ func _physics_process(delta: float) -> void:
 	yaw = lerp_angle(yaw, want, clampf(3.0 * delta, 0.0, 1.0))
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var target_speed := max_speed * clampf(1.2 - diff * 1.2, 0.25, 1.0)
+	# Respetar semaforos funcionales en rojo (con valvula anti-bloqueo de 20 s y prioridad emergencias)
+	if not is_emergency and TrafficLights.instance != null:
+		var p2 := Vector2(global_position.x, global_position.z)
+		var f2 := Vector2(fwd.x, fwd.z)
+		if TrafficLights.instance.should_stop_vehicle(p2, f2) and _red_wait_t < 20.0:
+			target_speed = 0.0
+			_red_wait_t += delta
+		else:
+			_red_wait_t = maxf(_red_wait_t - delta * 2.0, 0.0)
 	if _stun > 0.0:
 		target_speed = 0.0
 	elif damage.health < 40.0:

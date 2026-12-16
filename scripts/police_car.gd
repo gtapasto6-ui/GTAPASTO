@@ -207,6 +207,10 @@ func _physics_process(delta: float) -> void:
 	yaw = lerp_angle(yaw, want, clampf(3.2 * delta, 0.0, 1.0))
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	tgt_speed *= clampf(1.25 - diff * 1.1, 0.3, 1.0)
+	# Patrulla fuera de persecucion respeta semaforos reales; en persecucion (chase) tiene prioridad de emergencia
+	if mode != "chase" and TrafficLights.instance != null:
+		if TrafficLights.instance.should_stop_vehicle(gp, Vector2(fwd.x, fwd.z)):
+			tgt_speed = 0.0
 	# frenar: cerca del jugador (se queda a 6 m, no lo atraviesa) y ante otros carros
 	if mode == "chase":
 		var in_car: bool = w.in_car

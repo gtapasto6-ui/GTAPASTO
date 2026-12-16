@@ -76,6 +76,7 @@ var _model_id := ""
 # Con 260 peatones a la vez se agotan los objetos de Vulkan (VkResult -10),
 # asi que solo los peatones CERCANOS tienen modelo; los demas son invisibles.
 const MAX_ACTIVE := 40
+static var dynamic_max_active := 36     # ajustado dinamicamente por AIDirector segun hora y barrio
 const MAX_GANG_ACTIVE := 24             # cupo aparte para los pandilleros (GangMember), asi no le quitan modelos a la gente
 static var _active := 0
 static var _active_gang := 0
@@ -469,6 +470,13 @@ func _process(delta: float) -> void:
 		return
 	if _model != null and dist < 40.0 and _react(delta):
 		return
+	if _model != null and _mode == 0 and dist < 65.0 and TrafficLights.instance != null:
+		var d2 := Vector2(_target.x - global_position.x, _target.z - global_position.z)
+		if d2.length_squared() > 0.25 and TrafficLights.instance.should_stop_pedestrian(Vector2(global_position.x, global_position.z), d2):
+			_set_anim_speed(0.0)
+			return
+		elif _anim != null and _anim.speed_scale < 0.05:
+			_set_anim_speed(speed / 1.1)
 	_walk(delta)
 	if not _use_models:
 		animate(delta, speed / 2.6)
@@ -480,7 +488,7 @@ func _show_dist() -> float:
 func _slot_free() -> bool:
 	if _is_unit:
 		return _active_unit < MAX_UNIT_ACTIVE
-	return _active < MAX_ACTIVE
+	return _active < mini(MAX_ACTIVE, dynamic_max_active)
 
 func _resume_anim() -> void:
 	_anim.play("walk")
