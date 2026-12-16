@@ -142,13 +142,14 @@ func _initialize() -> void:
 	w.gps.clear_dest()
 	_check(gps_ok, "15. GPS calcula ruta logica completa a traves de sectores no cargados")
 
-	# 16) Movimiento entre sectores (Centro -> Terminal)
+	# 16) Movimiento entre sectores (Centro -> Terminal, streaming asincrono en WorkerThreadPool)
 	var dst := Vector2(1347.0, 1394.0)
+	var dst_sec := SectorManager.world_to_sector(dst)
 	w.player.global_position = Vector3(dst.x, Ground.h(dst.x, dst.y) + 1.0, dst.y)
 	w.sectors._check_t = 0.0
-	for _f in range(10):
+	var t_wait := Time.get_ticks_msec()
+	while (not city.is_sector_loaded(dst_sec) or not terr.is_chunk_loaded(dst_sec)) and Time.get_ticks_msec() - t_wait < 4000:
 		await process_frame
-	var dst_sec := SectorManager.world_to_sector(dst)
 	_check(city.is_sector_loaded(dst_sec) and terr.is_chunk_loaded(dst_sec),
 		"16. Movimiento entre sectores activa ciudad y terreno en destino %s" % str(dst_sec))
 

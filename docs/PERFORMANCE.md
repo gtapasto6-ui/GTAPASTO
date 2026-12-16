@@ -39,6 +39,7 @@ El perfilado en vivo (`TIME_PROCESS`, `TIME_PHYSICS_PROCESS` y trazador de picos
 | **BAJO 5 min — régimen estable (PSEC v3)** | **300 s** | **15.448** | **51,5** | **28,1** | **17,1** | **18,83** | **25,74** | **30,41** | **58,36** | **414,0 MB** | **198,7 MB** |
 | **BAJO Lluvia Intensa (`HEAVY_RAIN`)** | 60 s | 3.247 | 54,1 | **27,6** | **18,1** | 17,63 | 25,58 | 30,00 | 55,34 | 362,7 MB | 197,7 MB |
 | **MEDIO 5 min — régimen estable (PSEC v3)** | **300 s** | **13.590** | **45,3** | **24,1** | **12,6** | **21,75** | **30,27** | **34,95** | **79,25** | **368,1 MB** | **198,7 MB** |
+| **BAJO 5 min — Validación Final Bloque G (A–F completo, PSEC v4)** | **300 s** | **15.413** | **51,4** | **25,0** | **13,6** | **18,71** | **26,49** | **32,64** | **73,50** | **434,1 MB** | **198,6 MB** |
 
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).

@@ -636,11 +636,12 @@ func _process(_delta: float) -> void:
 	var did_heavy := false
 	if not _pending_near_meshes.is_empty():
 		var nj: Dictionary = _pending_near_meshes[0]
-		var holder_n: Node3D = nj["holder"]
+		var raw_holder = nj["holder"]
 		var sec_n: Vector2i = nj["sec"]
-		if holder_n == null or not is_instance_valid(holder_n) or not loaded_sectors.has(sec_n):
+		if not is_instance_valid(raw_holder) or not loaded_sectors.has(sec_n):
 			_pending_near_meshes.pop_front()
 		else:
+			var holder_n: Node3D = raw_holder
 			var mesh_n: ArrayMesh = nj.get("mesh")
 			if mesh_n == null:
 				mesh_n = ArrayMesh.new()
@@ -672,9 +673,10 @@ func _process(_delta: float) -> void:
 	# 1) Colisiones diferidas (max 1 sector/frame; usa shape ya cocinado en el worker thread)
 	if not did_heavy and not _pending_collisions.is_empty():
 		var cjob: Dictionary = _pending_collisions.pop_front()
-		var holder: Node = cjob["holder"]
+		var raw_c = cjob["holder"]
 		var shape: ConcavePolygonShape3D = cjob.get("shape")
-		if holder != null and is_instance_valid(holder) and shape != null:
+		if is_instance_valid(raw_c) and shape != null:
+			var holder: Node = raw_c
 			var body := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
 			cs.shape = shape
@@ -685,8 +687,9 @@ func _process(_delta: float) -> void:
 	# 1b) Letreros Label3D escalonados (max 1/frame para evitar picos del atlas de fuente en GPU)
 	if not did_heavy and not _pending_sign_jobs.is_empty():
 		var sj: Dictionary = _pending_sign_jobs.pop_front()
-		var sn: Node3D = sj["snode"]
-		if sn != null and is_instance_valid(sn):
+		var raw_sn = sj["snode"]
+		if is_instance_valid(raw_sn):
+			var sn: Node3D = raw_sn
 			_spawn_sign_node(sn, sj["sd"] as Dictionary)
 
 	# 2) Descarga escalonada (max 1 sector/frame)

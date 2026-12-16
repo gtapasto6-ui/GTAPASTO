@@ -65,10 +65,11 @@ func _initialize() -> void:
 	_check(not bool(rec_cold["from_cache"]) and has_col and has_mesh and int(rec_cold["building_count"]) > 0,
 		"2. Generacion de sector urbano en frio (%d edif, %.1f ms)" % [int(rec_cold["building_count"]), cold_ms])
 
-	# 3) Sectores vecinos + cola de prioridades
+	# 3) Sectores vecinos + cola de prioridades asincrona
 	var neigh := Vector2i(urban_sec.x + 1, urban_sec.y)
 	city.request_sectors(urban_sec, 1, 2, {urban_sec: true})
-	for _f in range(12):
+	var t_n3 := Time.get_ticks_msec()
+	while not city.is_sector_loaded(neigh) and Time.get_ticks_msec() - t_n3 < 4000:
 		await process_frame
 	_check(city.is_sector_loaded(neigh), "3. Sectores vecinos cargados progresivamente por cola")
 
@@ -134,7 +135,7 @@ func _initialize() -> void:
 	_check(city.is_sector_loaded(urban_sec) and city.cache.corrupt_recovered == corr0 + 1,
 		"9. Recuperacion automatica ante archivo de cache corrupto")
 
-	# 10) Movimiento rapido del jugador entre sectores + histeresis
+	# 10) Movimiento rapido del jugador entre sectores + histeresis (streaming asincrono)
 	var p_a := Vector2(600.0, -600.0)
 	var p_b := Vector2(1800.0, -2400.0)
 	w.player.global_position = Vector3(p_a.x, Ground.h(p_a.x, p_a.y) + 1.0, p_a.y)
@@ -143,9 +144,10 @@ func _initialize() -> void:
 		await process_frame
 	w.player.global_position = Vector3(p_b.x, Ground.h(p_b.x, p_b.y) + 1.0, p_b.y)
 	w.sectors._check_t = 0.0
-	for _f in range(12):
-		await process_frame
 	var sec_b := SectorManager.world_to_sector(p_b)
+	var t_n10 := Time.get_ticks_msec()
+	while not city.is_sector_loaded(sec_b) and Time.get_ticks_msec() - t_n10 < 4000:
+		await process_frame
 	_check(city.is_sector_loaded(sec_b) and w.sectors.unload_ring == w.sectors.active_ring + 1,
 		"10. Movimiento rapido entre sectores e histeresis (load=%d, unload=%d)" % [w.sectors.active_ring, w.sectors.unload_ring])
 
@@ -186,7 +188,17 @@ func _initialize() -> void:
 	# 15) Ausencia de fugas de memoria/nodos persistentes tras 5 ciclos carga/descarga
 	city._load_queue.clear()
 	city._queued_set.clear()
-	await process_frame
+	city._prewarm_queue.clear()
+	city._prewarm_set.clear()
+	city._unload_queue.clear()
+	city._pending_near_meshes.clear()
+	city._pending_collisions.clear()
+	city._pending_sign_jobs.clear()
+	var t_drain := Time.get_ticks_msec()
+	while city._bg_task_id != -1 and Time.get_ticks_msec() - t_drain < 2000:
+		await process_frame
+	for _d in range(3):
+		await process_frame
 	var nodes_before := _count_nodes(city)
 	var ram_before := OS.get_static_memory_usage() / 1048576.0
 	for _cy in range(5):

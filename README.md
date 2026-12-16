@@ -5,8 +5,11 @@ Videojuego de mundo abierto ambientado **exclusivamente en San Juan de Pasto, Na
 ## Características Principales
 
 - **Mapa real de Pasto (48,001 km²):** Basado en OpenStreetMap, Geoportal Oficial de Pasto y relieve real SRTM (`N01W078`), con **31.260 edificios reales**, **5.371 vías** (`97,91 %` conectadas), **451 registros de barrios** (`432` oficiales del Geoportal + `19` sectores/conjuntos OSM), **958 POIs** y **663 sectores de 250×250 m** (Centro Histórico / Plaza de Nariño, Pandiaco, Torobajo / Universidad de Nariño, Terminal de Transportes, Nueva Aranda y horizonte del Volcán Galeras).
-- **Producción artística y Vertical Slices urbanas (Fases 8–8.1):** 10 familias arquitectónicas deterministas (`PastoArchitecture`), 5 Vertical Slices con streaming por proximidad (`VerticalSliceManager`: Plaza de Nariño, Teatro Imperial, Universidad de Nariño Torobajo, Hospital Civil y Terminal de Transportes), 48 intersecciones con semáforos sincronizados (`TrafficLights`), faldones de contención en aceras de ladera y 6 interiores 3D amoblados.
-- **Rendimiento verificado en GPU real (AMD Radeon Vega, Linux X11, OpenGL 4.6 Mesa 25.2.8, `1280×720`):** Perfil **BAJO** a **`47,1 FPS` promedio** (`1% low 19,7 FPS`, `60,7 FPS` en Udenar, `51,3 FPS` en Plaza de Nariño, `200–201 MB` VRAM, `339–356 MB` RAM); perfil **MEDIO** a **`29,7 FPS` promedio** (`1% low 8,9 FPS`, `214–215 MB` VRAM, `351–375 MB` RAM).
+- **Estabilidad de frametime y calidad gráfica (Fase 9 — Bloques A–C):** Streaming asíncrono en `WorkerThreadPool` con caché `PSEC v4`, consulta de calles `O(1)` (`nearest_street_name`), decisión de renderizador con evidencia (`gl_compatibility` supera a `mobile` Vulkan en ~2,8× FPS y −94 MB VRAM en AMD Vega), tonemapping **ACES + LUT andino** en `MEDIO`, sombras de contacto bajo vehículos, variación arquitectónica por manzana (`75×75 m`), camineras conformes al relieve en Plaza de Nariño y neblina fría andina matutina/nocturna.
+- **Ciudad viva conectada (Fase 9 — Bloque D):** 48 intersecciones semaforizadas sincronizadas con vehículos (`Traffic`), peatones (`Pedestrian`) y patrullas (`PoliceCar`, prioridad de emergencia en `chase`), **transporte público urbano simulado (`BusTransit` Ruta T1)** recorriendo vías reales (`Terminal ↔ Hospital Civil ↔ Plaza de Nariño ↔ Pandiaco ↔ Udenar Torobajo`) con paradas y abordaje visible, e `AIDirector` escalonado en 3 tiers (`near/mid/far`) con densidad dinámica por barrio y hora.
+- **Rendimiento verificado en sesión continua de 5 min en GPU real (AMD Radeon Vega, Linux X11, OpenGL 4.6 Mesa 25.2.8, `1280×720`):**
+  - **Post-Fase 9 completo (Bloques A–F, 300 s, 15.413 frames, `BAJO`):** **`51,4 FPS` promedio / `25,0 FPS` 1% low** (`min 13,6 FPS`, `p50=18,71 / p95=26,49 / p99=32,64 ms`, `RAM 434,1 MB`, `VRAM 198,6 MB`, **0 caídas a un dígito**).
+  - **Bloque A–B (`MEDIO`, 300 s, 13.590 frames):** **`45,3 FPS` promedio / `24,1 FPS` 1% low** (`min 12,6 FPS`, `RAM 368,1 MB`, `VRAM 198,7 MB`); `MEDIO` con ACES/LUT en Plaza de Nariño **`53,8 FPS` prom / `33,4 FPS` 1% low**.
 - **Arquitectura modular de mundo abierto:** Partición espacial por sectores (`SectorManager`), interiores 3D accesibles instanciados bajo demanda (`InteriorManager`), persistencia completa (`SaveSystem`) y estadísticas/inventario (`PlayerStats`).
 - **Vehículos y transporte local:** Taxi Spark, Kia Picanto, Mazda Demio, Kia Sportage, Toyota Prius, Chevrolet Onix, motocicleta, buses y avioneta jugable en la Avenida Aranda, con sistema de daños y deformación real (`CarDamage`).
 - **Inteligencia Artificial urbana:** Peatones con rutinas horarias y reacción climática (`AIDirector`), 95 pandillas territoriales distribuidas en los 38 barrios (`GangManager`), reputación comunitaria (`ReputationSystem`), diálogo pastuso contextual offline (`NPCDialogue`), policía con búsqueda de 1 a 5 estrellas y patrullas A* (`Wanted`).
@@ -67,6 +70,11 @@ godot --headless --path . --rendering-method gl_compatibility --script res://too
 
 ## Documentación
 
+- [Rendimiento y Estabilidad de Frametime (Bloque A/G)](docs/PERFORMANCE.md)
+- [Decisión de Renderizador con Evidencia (Bloque B)](docs/RENDERER_DECISION.md)
+- [QA Visual y Fidelidad Pastusa (Bloque C)](docs/VISUAL_QA.md)
+- [Ciudad Viva Conectada y Video 2 min (Bloque D)](docs/LIVING_CITY.md)
+- [Auditoría Económica y Contenido (Bloque F)](docs/ECONOMY_AUDIT.md)
 - [Hoja de Ruta Técnica](docs/ROADMAP.md)
 - [Seguimiento de Progreso](docs/PROGRESS.md)
 - [Arquitectura Técnica](docs/ARCHITECTURE.md)
