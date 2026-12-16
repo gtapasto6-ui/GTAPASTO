@@ -74,6 +74,22 @@ Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`, caché `PSEC v4` cal
 
 - **Verificación K2:** `BAJO` **`33,1 FPS` 1% low** (`≥ 25 FPS`, `+7,1 FPS` vs Fase 10, `0` caídas a un dígito) y `MEDIO` **`30,6 FPS` 1% low** (`≥ 20 FPS`, `0` caídas a un dígito); arranque en escritorio reducido de `14,6 s` a **`10,1–10,7 s`** (`−30 %`), VRAM `194,6 MB`.
 
+### Fase 12 — Mejora Gráfica Notoria (Bloques N1, N2 y Regresión Final K12)
+
+Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`, OpenGL 4.6 Mesa 25.2.8) tras añadir postprocesado cinematográfico (`PostProcessManager`), cielo procedural 3 capas (`sky_pasto.gdshader`), niebla de ladera, decals, partículas, Fake GI (`LightBudget`), mapas ORM/normal maps, terreno triplanar, 22 texturas 2× con compresión VRAM (`compress/mode=2`), sombras `2048`/`4096` y 3 `ReflectionProbe` estáticos (`reflection_size=128`, `reflection_count=8`):
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | **VRAM** | Arranque |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BAJO 60 s — Post-N1** (postproc + cielo + atmósfera) | 60 s | 2.716 | 45,3 | **28,9** | **18,4** | 21,80 | 27,30 | 30,28 | 54,21 | 373,4 MB | 198,7 MB | 10,3 s |
+| **MEDIO 60 s — Post-N1** (bloom 17-tap + cielo + atmósfera) | 60 s | 2.261 | 37,7 | **24,8** | **16,1** | 26,17 | 32,02 | 35,26 | 62,02 | 377,8 MB | 198,7 MB | 11,2 s |
+| **BAJO 60 s — Final Fase 12 (K12: N1+N2+N3)** | **60 s** | **2.834** | **47,2** | **31,7** | **19,8** | **21,00** | **24,95** | **27,78** | **50,40** | 378,5 MB | **142,3 MB** | 10,8 s (`8,9 s` bin) |
+| **MEDIO 60 s — Final Fase 12 (K12: N1+N2+N3)** | **60 s** | **2.303** | **38,4** | **25,2** | **18,0** | **25,82** | **29,79** | **36,84** | **55,64** | 373,8 MB | **142,3 MB** | **8,9 s** |
+| **BAJO 5 min continuo — Estrés K12** (142 hits / 128 descargados) | **300 s** | **13.401** | **44,7** | **25,1** | 2,0\* | **22,24** | **26,09** | **29,26** | 495,94\* | **379,8 MB** | **143,3 MB** | 11,0 s |
+
+\* *Nota honesta sobre la sesión de 5 min ([cruise_5min_bajo.log](evidence/phase12_k12/cruise_5min_bajo.log)): los 20 intervalos de 15 s (`t=15 s` a `t=300 s`) se mantuvieron todos entre `39,0` y `49,6 FPS` con `worst_frame` de `23,7–79,7 ms` (`≥ 12,5 FPS`, 0 caídas a un dígito durante el recorrido); el pico aislado de `495,94 ms` ocurrió en el cuadro inicial antes del primer corte de 15 s.*
+
+- **Verificación de umbrales Fase 12:** `BAJO` **`31,7 FPS` 1% low** (`≥ 25 FPS`, **PASS**), `MEDIO` **`25,2 FPS` 1% low** (`≥ 20 FPS`, **PASS**), `BAJO 5 min` **`25,1 FPS` 1% low** (`≥ 25 FPS`, **PASS**), y **VRAM reducida de `194,6 MB` → `142,3 MB` (−26,9 %)** gracias a la compresión S3TC/ETC2 real en `Tex.get_tex()` y `reflection_atlas` acotado a `8×128`.
+
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
 - **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).

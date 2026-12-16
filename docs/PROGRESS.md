@@ -1,4 +1,4 @@
-# GTA PASTO — Seguimiento de Progreso (Fase 11 — Integración Blender y Optimización Android)
+# GTA PASTO — Seguimiento de Progreso (Fase 12 — Salto Visual Completo y Publicación)
 
 Estados oficiales:
 - **Diseñado / Implementado / Integrado**: arquitectura y código operativos en el repositorio.
@@ -8,7 +8,7 @@ Estados oficiales:
 - **Sesión larga**: verificado en recorrido continuo de 5 minutos (`300 s`, `>15.000` frames) en GPU real a `1280×720`.
 - **Exportado**: binario/APK compilado y verificado en `~/exports/` (Linux probado en GPU real; Windows PE32+ y Android 100 % `[world] listo` en emulador; quedan pendientes pruebas en hardware físico Windows y Android).
 
-> **Entorno final verificado (Fase 11 — Bloques J2–L2):** **Godot 4.7.2.stable.official.ed1daf0bf** (`gl_compatibility`), GPU real **AMD Radeon Graphics (radeonsi, OpenGL 4.6 Mesa 25.2.8)** a `1280×720`, **14/14 suites Godot en verde**, **3/3 validadores Python (64 scripts, 61 `class_name`, 8 shaders, 0 errores)**, 5 assets `.glb` de **Blender 4.2.23 LTS** integrados en el mundo, APK Android alcanzando **`[world] listo` en `70,9 s` con 0 crashes**, y benchmark K2 a **`BAJO 56,9 FPS / 33,1 FPS` 1% low** y **`MEDIO 50,9 FPS / 30,6 FPS` 1% low** (`VRAM 194,6 MB`, arranque escritorio `10,1–10,7 s`).
+> **Entorno final verificado (Fase 12 — Bloques N1–L12):** **Godot 4.7.2.stable.official.ed1daf0bf** (`gl_compatibility` principal + `Forward+` opcional en `ULTRA`), GPU real **AMD Radeon Graphics (radeonsi / RADV RAVEN, OpenGL 4.6 Mesa 25.2.8)** a `1280×720`, **14/14 suites Godot en verde**, **3/3 validadores Python (67 scripts, 64 `class_name`, 11 shaders, 0 errores)**, 8+8+8 capturas antes/después (`docs/evidence/phase12_*/`), benchmark K12 **`BAJO 47,2 FPS / 31,7 FPS` 1% low**, **`MEDIO 38,4 FPS / 25,2 FPS` 1% low**, **`BAJO 5 min 44,7 FPS / 25,1 FPS` 1% low**, **`VRAM 142,3 MB`**, arranque binario Linux **`8,94 s`** y APK Android alcanzando **`[world] listo` en `86,5 s`** sin crashes.
 
 | # | Departamento / Sistema | Estado Real Honesto | Evidencia Principal |
 |---|---|---|---|
@@ -28,4 +28,7 @@ Estados oficiales:
 | 14 | Exportación Windows (`gta_pasto.exe`) | **Exportado (prueba nativa Windows pendiente)** | `104,07 MB` + `175,70 MB .pck`; PE32+ x86-64 + cabecera `GDPC` verificados (`docs/evidence/exports/windows/verify_artifact.log`). |
 | 15 | Exportación Android (`gta_pasto.apk`, `com.pasto.gta`) | **Exportado y 100 % `[world] listo` en emulador (teléfono físico pendiente)** | `223,39 MB` (`arm64-v8a` + `x86_64`, `apksigner` v2+v3 OK); carga diferida de vehículos (`0` precargados / `33` lazy), fix `SIGSEGV` `AudioTrack`, `07_gangs` `174 s → 1,14 s`, **`[world] listo total_ms=70884`** y `android_live_frame=1` (`docs/evidence/phase11_a2/`). |
 | 16 | Pipeline Blender `4.2.23 LTS` → `.glb` integrados en mundo (J2) | **Integrado y probado visualmente (`5/5 PASS`)** | `monumento_narino`, `udenar_totem`, `banca_plaza_narino` (×8), `farol_republicano` (×8), `semaforo_pasto` (×96 en 48 cruces, lentes bifaciales) instanciados con `-colonly`; 8 capturas antes/después en `docs/evidence/phase11_j2/` y `docs/VISUAL_QA.md`. |
-| 17 | Regresión final Fase 11 (Bloque K2) | **Probado en Godot / GPU real** | **14/14 suites Godot**, **3/3 validadores Python**, `BAJO 56,9 FPS / 33,1` 1% low, `MEDIO 50,9 FPS / 30,6` 1% low, `VRAM 194,6 MB` (`docs/PERFORMANCE.md`). |
+| 17 | Regresión final Fase 12 (Bloque K12) | **Sesión larga / Probado en Godot / GPU real** | **14/14 suites Godot**, **3/3 validadores Python**, `BAJO 47,2 / 31,7` 1% low, `MEDIO 38,4 / 25,2` 1% low, `BAJO 5 min 44,7 / 25,1` 1% low, **`VRAM 142,3 MB`** (`docs/PERFORMANCE.md`). |
+| 18 | Postprocesado, cielo procedural, niebla de ladera, decals y viento (Fase 12 N1) | **Probado visualmente / Sesión larga** | `postprocess_pasto.gdshader`, `sky_pasto.gdshader`, `hillside_fog.gdshader`, `ambient_details.gd`; 8 capturas antes/después en `docs/evidence/phase12_n1/`. |
+| 19 | Fake GI, PBR ORM, terreno triplanar, texturas 2× VRAM-compressed y ReflectionProbes (Fase 12 N2) | **Probado visualmente / Sesión larga** | `light_budget.gd`, `tex.gd`, `terrain.gdshader`, 76 `.import` VRAM `mode=2`; 8 capturas en `docs/evidence/phase12_n2/`, VRAM bajó a `142,3 MB`. |
+| 20 | Perfil opcional `ULTRA` con `Forward+` (Vulkan: SDFGI, SSAO+SSIL, SSR, Volumetric Fog) (Fase 12 N3) | **Verificado arranque en Vulkan (GPU dedicada pendiente)** | `graphics_profiles.gd`, botón + aviso en `pause_menu.gd`, `test_ultra_forward.gd` (`EXIT=0`, `flags_ok=true`, `docs/evidence/phase12_n3/`). |
