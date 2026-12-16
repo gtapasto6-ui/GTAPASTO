@@ -121,7 +121,8 @@ func _build_tab_settings() -> void:
 	_tabs.add_child(vb)
 
 	var l_gfx := Label.new()
-	l_gfx.text = "Perfil Gráfico (GL Compatibility):"
+	var rm := RenderingServer.get_current_rendering_method()
+	l_gfx.text = "Perfil Gráfico (Renderizador activo: %s):" % ("Forward+ Vulkan" if rm == "forward_plus" else "GL Compatibility")
 	vb.add_child(l_gfx)
 
 	var hb := HBoxContainer.new()
@@ -141,6 +142,24 @@ func _build_tab_settings() -> void:
 		)
 		hb.add_child(b)
 		_gfx_btns.append(b)
+
+	var l_ultra_warn := Label.new()
+	l_ultra_warn.text = "Aviso: ULTRA (Forward+) requiere GPU dedicada (Vulkan). En GPUs integradas el rendimiento será bajo."
+	l_ultra_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l_ultra_warn.modulate = Color(1.0, 0.86, 0.52)
+	l_ultra_warn.add_theme_font_size_override("font_size", 13)
+	vb.add_child(l_ultra_warn)
+
+	if not OS.has_feature("android"):
+		var b_fwd := Button.new()
+		if GraphicsProfiles.is_forward_plus():
+			b_fwd.text = "Reiniciar en GL Compatibility (Recomendado GPU integrada)"
+			b_fwd.pressed.connect(func(): GraphicsProfiles.relaunch_with_renderer("gl_compatibility", get_tree()))
+		else:
+			b_fwd.text = "Reiniciar en ULTRA (Forward+ / Vulkan — GPU dedicada)"
+			b_fwd.pressed.connect(func(): GraphicsProfiles.relaunch_with_renderer("forward_plus", get_tree()))
+		b_fwd.custom_minimum_size = Vector2(0, 36)
+		vb.add_child(b_fwd)
 
 	var l_vol := Label.new()
 	l_vol.text = "Volumen General:"

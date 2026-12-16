@@ -31,6 +31,25 @@ static func save(lv: int) -> void:
 	cf.set_value("graficos", "perfil", lv)
 	cf.save(CFG)
 
+static func is_forward_plus() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+static func relaunch_with_renderer(method: String, tree: SceneTree) -> bool:
+	var target := "forward_plus" if method == "forward_plus" else "gl_compatibility"
+	save(3 if target == "forward_plus" else 1)
+	var exe := OS.get_executable_path()
+	var args: PackedStringArray = []
+	if OS.has_feature("editor"):
+		args.append("--path")
+		args.append(ProjectSettings.globalize_path("res://"))
+	args.append("--rendering-method")
+	args.append(target)
+	var pid := OS.create_process(exe, args)
+	if pid > 0 and tree != null:
+		tree.quit(0)
+		return true
+	return false
+
 static func apply(w: Node, lv: int) -> void:
 	level = clampi(lv, 0, 3)
 	var p: Dictionary = P[level]
@@ -38,6 +57,7 @@ static func apply(w: Node, lv: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(p["soft"] as RenderingServer.ShadowQuality)
 	var vp := w.get_viewport()
 	vp.msaa_3d = p["msaa"] as Viewport.MSAA
+	var is_fwd := is_forward_plus()
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(p.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
 	if "anisotropic_filtering_level" in vp:
@@ -50,6 +70,42 @@ static func apply(w: Node, lv: int) -> void:
 		dn.sun.directional_shadow_max_distance = p["sdist"]
 		dn.env.reflected_light_source = Environment.REFLECTION_SOURCE_BG if p["refl"] else Environment.REFLECTION_SOURCE_DISABLED
 		dn.env.fog_sky_affect = p["fogsky"]
+		# Perfil ULTRA opcional en Forward+ (Vulkan): SDFGI, SSAO+SSIL, SSR, niebla volumetrica y bloom HDR
+		var ultra_fwd := is_fwd and level == 3
+		dn.env.sdfgi_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.sdfgi_use_occlusion = true
+			dn.env.sdfgi_cascades = 4
+			dn.env.sdfgi_min_cell_size = 0.4
+			dn.env.sdfgi_energy = 1.0
+			dn.env.sdfgi_bounce_feedback = 0.5
+		dn.env.ssao_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.ssao_radius = 1.4
+			dn.env.ssao_intensity = 1.6
+		dn.env.ssil_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.ssil_radius = 4.0
+			dn.env.ssil_intensity = 0.85
+		dn.env.ssr_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.ssr_max_steps = 48
+			dn.env.ssr_fade_in = 0.15
+			dn.env.ssr_fade_out = 2.0
+		dn.env.volumetric_fog_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.volumetric_fog_density = 0.008
+			dn.env.volumetric_fog_albedo = Color(0.84, 0.88, 0.94)
+			dn.env.volumetric_fog_anisotropy = 0.55
+			dn.env.volumetric_fog_length = 220.0
+		dn.env.glow_enabled = ultra_fwd
+		if ultra_fwd:
+			dn.env.glow_intensity = 0.65
+			dn.env.glow_strength = 0.95
+			dn.env.glow_bloom = 0.18
+			dn.env.glow_hdr_threshold = 0.92
+			dn.env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+		dn.sun.shadow_blur = 1.5 if ultra_fwd else 1.0
 		if dn.has_method("set_lighting_quality"):
 			dn.set_lighting_quality(level)
 		if dn.lamps != null:

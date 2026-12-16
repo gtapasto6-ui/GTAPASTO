@@ -28,3 +28,21 @@ Para no prometer capacidades imposibles en este renderizador:
 - No dispone de `SSAO`, `SSR`, `SDFGI`, `FXAA` nativo ni `Glow/Bloom` HDR lineal de `Forward+`.
 - La iluminación dinámica por objeto tiene límite estricto de luces simultáneas (por eso `StreetLamps` rota dinámicamente `2–8` `SpotLight3D` alrededor del jugador).
 - La sensación de profundidad se sostiene con sombras direccionales, sombras de contacto, normal maps PBR, humedad en shaders (`wet_surface.gdshader`) y color grading ACES.
+
+---
+
+## 4. Perfil `ULTRA` (Opcional, `Forward+` / Vulkan — Fase 12 Bloque N3)
+
+Para jugadores con **GPU dedicada moderna (NVIDIA RTX / AMD RX 6000+)**, se implementó un modo opcional `ULTRA` en [scripts/graphics_profiles.gd](../scripts/graphics_profiles.gd) y [scripts/pause_menu.gd](../scripts/pause_menu.gd) **sin modificar el renderer principal por defecto (`gl_compatibility` en `project.godot`)**:
+
+- **Qué activa al ejecutarse con `--rendering-method forward_plus` y perfil `ULTRA (3)`:**
+  - **SDFGI** (`4` cascadas, oclusión y `bounce_feedback = 0.5`).
+  - **SSAO + SSIL** en tiempo real.
+  - **SSR** (reflejos en espacio de pantalla, `48` pasos).
+  - **Volumetric Fog** (`density = 0.008`, `length = 220 m`, anisotropía `0.55`).
+  - **Sombras direccionales 4-splits PSSM** (`atlas = 4096`, `SHADOW_QUALITY_SOFT_ULTRA`, `shadow_blur = 1.5`).
+  - **Glow / Bloom HDR nativo de Forward+** (el shader de bloom de `PostProcessManager` cede automáticamente al HDR nativo en `Forward+`).
+- **Cómo se activa:** En `Menú de Pausa (ESC) → Ajustes`, botón explícito **"Reiniciar en ULTRA (Forward+ / Vulkan — GPU dedicada)"** (acompañado de aviso visible de que en GPUs integradas el rendimiento será bajo), o mediante `--rendering-method forward_plus`.
+- **Verificación real en AMD Radeon Vega (`RADV RAVEN`, Vulkan 1.4.318, `1280×720`) vía `tools/test_ultra_forward.gd`:**
+  - **Arranque sin crasheos (`EXIT=0`):** `boot_ms = 84.052 ms`, `method_ok = true`, `flags_ok = true` (`sdfgi=true ssao=true ssil=true ssr=true vfog=true glow=true`), captura real en [ultra_forward_plus_plaza.png](evidence/phase12_n3/ultra_forward_plus_plaza.png).
+  - **Rendimiento medido en Vega integrada:** **`0,3 FPS` / `727,4 MB` VRAM** — confirma de forma concluyente que `Forward+` NO es viable para GPU integrada y debe permanecer exclusivamente como perfil opcional para GPUs dedicadas (validación de rendimiento en RTX/RX 6000+ pendiente de hardware físico).
