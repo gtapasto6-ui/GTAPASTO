@@ -56,6 +56,10 @@ static func apply(w: Node, lv: int) -> void:
 			dn.lamps.set_count(p["lamps"])
 	if w.weather != null:
 		w.weather.set_quality(level)
+	if "postprocess" in w and w.postprocess != null:
+		w.postprocess.apply_profile(level)
+	if "ambient_details" in w and w.ambient_details != null:
+		w.ambient_details.set_quality(level)
 	if w.city != null:
 		var budgets := [6.0, 8.0, 10.0, 14.0]
 		w.city.frame_budget_ms = budgets[level]

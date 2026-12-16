@@ -54,6 +54,8 @@ var ai_director: AIDirector          # rutinas urbanas horarias y adaptacion cli
 var story: StoryMissions             # cadena narrativa original de Pasto (N)
 var pause_menu: PauseMenu            # menu de pausa, ajustes e inventario (ESC)
 var touch_controls: TouchControls    # controles tactiles adaptativos para Android
+var postprocess: PostProcessManager  # postprocesado fullscreen cinematografico (Fase 12 N1)
+var ambient_details: AmbientDetails  # niebla de ladera, decals y particulas ambientales (Fase 12 N1)
 
 func _ready() -> void:
 	var _t_all := Time.get_ticks_msec()
@@ -126,6 +128,12 @@ func _ready() -> void:
 	weather = WeatherSystem.new()
 	add_child(weather)
 	weather.setup(daynight, rig)
+	postprocess = PostProcessManager.new()
+	add_child(postprocess)
+	postprocess.setup(daynight)
+	ambient_details = AmbientDetails.new()
+	add_child(ambient_details)
+	ambient_details.setup(self)
 	sectors = SectorManager.new()
 	add_child(sectors)
 	sectors.setup(self)

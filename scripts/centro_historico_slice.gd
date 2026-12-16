@@ -241,14 +241,22 @@ func _build_republican_furniture() -> void:
 			var y := Ground.h(cx, cz) + 0.08
 			_add_box(st_stone, Vector3(cx, y + 0.25, cz), Vector3(5.4, 0.5, 5.4))
 			_add_box(st_bush, Vector3(cx, y + 0.65, cz), Vector3(4.6, 0.55, 4.6))
-			# Arbol ornamental central en jardinera
-			_add_cyl(st_wood, Vector3(cx, y + 2.2, cz), 0.14, 0.20, 3.6, 6)
-			var sm := SphereMesh.new()
-			sm.radius = 1.85
-			sm.height = 3.2
-			sm.radial_segments = 7
-			sm.rings = 4
-			st_bush.append_from(sm, 0, Transform3D(Basis(), Vector3(cx, y + 4.4, cz)))
+			# Arbol ornamental central en jardinera con copa organica multilobulada
+			_add_cyl(st_wood, Vector3(cx, y + 2.2, cz), 0.14, 0.22, 3.6, 7)
+			var crown_lobes := [
+				[Vector3(0.0, 4.4, 0.0), 1.65, 2.7],
+				[Vector3(0.85, 4.1, 0.55), 1.15, 2.0],
+				[Vector3(-0.80, 4.15, 0.45), 1.10, 1.9],
+				[Vector3(0.25, 4.2, -0.85), 1.15, 2.0],
+				[Vector3(-0.35, 5.05, -0.15), 1.10, 1.8],
+			]
+			for lb in crown_lobes:
+				var sm := SphereMesh.new()
+				sm.radius = float(lb[1])
+				sm.height = float(lb[2])
+				sm.radial_segments = 8
+				sm.rings = 5
+				st_bush.append_from(sm, 0, Transform3D(Basis(), Vector3(cx, y, cz) + (lb[0] as Vector3)))
 
 	# 8 bancas republicanas (Blender GLB + -colonly, materiales PBR compartidos)
 	var bench_specs := [
@@ -315,7 +323,11 @@ func _build_republican_furniture() -> void:
 		pm.size = Vector2(9.5, 9.5)
 		st_pool.append_from(pm, 0, Transform3D(Basis(), Vector3(px, y + 0.06, pz)))
 
-	var m_bush := Tex.flat(Color(0.22, 0.46, 0.22), 0.9)
+	var m_bush := ShaderMaterial.new()
+	m_bush.shader = load("res://shaders/foliage.gdshader")
+	m_bush.set_shader_parameter("albedo_tex", Tex.get_tex("grass2.png"))
+	m_bush.set_shader_parameter("wind", 0.9)
+	m_bush.set_shader_parameter("tint", Color(0.76, 0.94, 0.72))
 	_commit_mi(st_stone, _pbr["stone_andean"], false, 240.0)
 	_commit_mi(st_wood, _pbr["wood_republican"], false, 220.0)
 	_commit_mi(st_iron, _pbr["wrought_iron"], false, 220.0)
