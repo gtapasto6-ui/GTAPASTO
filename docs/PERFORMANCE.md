@@ -63,6 +63,17 @@ Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`) con `monumento_narin
 
 - **Verificación J2.4:** `BAJO` `30,0 FPS ≥ 25 FPS` (**PASS**, +4,0 FPS 1% low vs Fase 10) y `MEDIO` `32,2 FPS ≥ 20 FPS` (**PASS**, 0 caídas a un dígito). Ningún `.glb` requirió reversión.
 
+### Fase 11 — Regresión Final Post-J2 + A2 (Bloque K2)
+
+Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`, caché `PSEC v4` caliente) tras integrar los 5 `.glb` de Blender (J2) y aplicar las optimizaciones de arranque, `AudioStreamWAV` y cámara diferida (A2):
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | VRAM | Arranque |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BAJO 60 s — Final Fase 11 (K2)** | **60 s** | **3.414** | **56,9** | **33,1** | **10,9** | **17,18** | **21,59** | **24,12** | 91,55 | 377,2 MB | **194,6 MB** | **10,4 s** (`10,1 s` bin) |
+| **MEDIO 60 s — Final Fase 11 (K2)** | **60 s** | **3.056** | **50,9** | **30,6** | **17,0** | **19,31** | **24,70** | **27,69** | **58,79** | 375,5 MB | **194,6 MB** | **10,7 s** |
+
+- **Verificación K2:** `BAJO` **`33,1 FPS` 1% low** (`≥ 25 FPS`, `+7,1 FPS` vs Fase 10, `0` caídas a un dígito) y `MEDIO` **`30,6 FPS` 1% low** (`≥ 20 FPS`, `0` caídas a un dígito); arranque en escritorio reducido de `14,6 s` a **`10,1–10,7 s`** (`−30 %`), VRAM `194,6 MB`.
+
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
 - **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).

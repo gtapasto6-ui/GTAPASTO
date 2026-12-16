@@ -1,4 +1,4 @@
-# GTA PASTO — Seguimiento de Progreso (Fase 10 — Empaquetado y Distribución)
+# GTA PASTO — Seguimiento de Progreso (Fase 11 — Integración Blender y Optimización Android)
 
 Estados oficiales:
 - **Diseñado / Implementado / Integrado**: arquitectura y código operativos en el repositorio.
@@ -6,9 +6,9 @@ Estados oficiales:
 - **Probado en Godot**: ejecutado con `EXIT=0` y 0 errores en **Godot 4.7.2-stable** (`gl_compatibility`).
 - **Probado visualmente**: inspeccionado mediante capturas PNG o video real en sesión X11 con GPU real AMD Radeon Vega.
 - **Sesión larga**: verificado en recorrido continuo de 5 minutos (`300 s`, `>15.000` frames) en GPU real a `1280×720`.
-- **Exportado**: binario/APK compilado y ejecutado en plataforma destino (**actualmente Bloqueado por ausencia de Export Templates 4.7.2, OpenJDK 17 y Android SDK, no instalados sin autorización**).
+- **Exportado**: binario/APK compilado y verificado en `~/exports/` (Linux probado en GPU real; Windows PE32+ y Android 100 % `[world] listo` en emulador; quedan pendientes pruebas en hardware físico Windows y Android).
 
-> **Entorno final verificado (Fase 9 — Bloques A–G):** **Godot 4.7.2.stable.official.ed1daf0bf** (`gl_compatibility`), GPU real **AMD Radeon Graphics (radeonsi / RADV RAVEN, OpenGL 4.6 Mesa 25.2.8)** a `1280×720` (X11 `:0`), **13/13 suites Godot en verde**, **3/3 validadores Python (64 scripts, 61 `class_name`, 8 shaders, 0 errores)**, video real de **2 min (`120 s`, `2.880` frames)** de ciudad viva y sesión continua final de **5 min (`300 s`, `15.413` frames)** a **`51,4 FPS` prom / `25,0 FPS` 1% low** (`min 13,6 FPS`, 0 caídas a un dígito, `RAM 434,1 MB`, `VRAM 198,6 MB`).
+> **Entorno final verificado (Fase 11 — Bloques J2–L2):** **Godot 4.7.2.stable.official.ed1daf0bf** (`gl_compatibility`), GPU real **AMD Radeon Graphics (radeonsi, OpenGL 4.6 Mesa 25.2.8)** a `1280×720`, **14/14 suites Godot en verde**, **3/3 validadores Python (64 scripts, 61 `class_name`, 8 shaders, 0 errores)**, 5 assets `.glb` de **Blender 4.2.23 LTS** integrados en el mundo, APK Android alcanzando **`[world] listo` en `70,9 s` con 0 crashes**, y benchmark K2 a **`BAJO 56,9 FPS / 33,1 FPS` 1% low** y **`MEDIO 50,9 FPS / 30,6 FPS` 1% low** (`VRAM 194,6 MB`, arranque escritorio `10,1–10,7 s`).
 
 | # | Departamento / Sistema | Estado Real Honesto | Evidencia Principal |
 |---|---|---|---|
@@ -24,8 +24,8 @@ Estados oficiales:
 | 10 | Guardado atómico, migración legacy y recuperación `.bak` | **Probado en Godot** | `test_phase9_content` + `test_phase6`: guardado heredado `v1` mínimo y recuperación automática ante JSON corrupto. |
 | 11 | Policía, búsqueda (1–5 ★) y vehículos/daños | **Probado en Godot** | `play_test car`, `play_test police`, patrulla respeta rojo fuera de `chase` (`test_living_city`). |
 | 12 | HUD, PauseMenu, Audio procedural y Controles táctiles Android | **Probado visualmente / Probado en Godot** | Solapamiento HUD F1 corregido; ciclo de vida Android (`NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_GO_BACK_REQUEST`) y escalado `canvas_items/expand` en `test_export_android` (`12/12 PASS`). |
-| 13 | Exportación Linux (`gta_pasto.x86_64`) | **Exportado y probado en ejecución** | `70,1 MB` + `175,7 MB .pck`; arrancado en AMD Radeon Vega (`OpenGL 4.6`, `1280×720`), 4 capturas reales (`docs/evidence/exports/linux/`). |
-| 14 | Exportación Windows (`gta_pasto.exe`) | **Exportado (ejecución Windows nativa pendiente)** | `104,1 MB` + `175,7 MB .pck`; PE32+ x86-64 verificado (`docs/evidence/exports/windows/verify_artifact.log`); Wine no instalado. |
-| 15 | Exportación Android (`gta_pasto.apk`, `com.pasto.gta`) | **Exportado y arrancado en emulador (dispositivo físico pendiente)** | `223,4 MB` (`arm64-v8a` + `x86_64`, offline); `adb install -> Success`, arrancado en Android 34 (`OpenGL ES 3.1` GPU host, 0 errores shader, capturas 46% y 92% + `logcat` + `dumpsys`). |
-| 16 | Pipeline Blender `4.2.23 LTS` → `.glb` | **Probado en Godot (`5/5 PASS`)** | 5 `.glb` reales en `assets/blender/` con colisiones `-colonly` validados por `tools/test_blender_glb.gd`. |
-| 17 | Regresión post-instalación (Bloque K) | **Sesión larga / Probado en Godot** | **14/14 suites Godot**, **3/3 validadores Python**, `BAJO 57,2 FPS / 26,0` 1% low, `MEDIO 52,0 FPS / 32,3` 1% low (`docs/PERFORMANCE.md`). |
+| 13 | Exportación Linux (`gta_pasto.x86_64`) | **Exportado y probado en ejecución** | `70,11 MB` + `175,70 MB .pck`; arrancado en AMD Radeon Vega (`10,1 s`, `OpenGL 4.6`, `1280×720`), 4 capturas reales (`docs/evidence/exports/linux/`). |
+| 14 | Exportación Windows (`gta_pasto.exe`) | **Exportado (prueba nativa Windows pendiente)** | `104,07 MB` + `175,70 MB .pck`; PE32+ x86-64 + cabecera `GDPC` verificados (`docs/evidence/exports/windows/verify_artifact.log`). |
+| 15 | Exportación Android (`gta_pasto.apk`, `com.pasto.gta`) | **Exportado y 100 % `[world] listo` en emulador (teléfono físico pendiente)** | `223,39 MB` (`arm64-v8a` + `x86_64`, `apksigner` v2+v3 OK); carga diferida de vehículos (`0` precargados / `33` lazy), fix `SIGSEGV` `AudioTrack`, `07_gangs` `174 s → 1,14 s`, **`[world] listo total_ms=70884`** y `android_live_frame=1` (`docs/evidence/phase11_a2/`). |
+| 16 | Pipeline Blender `4.2.23 LTS` → `.glb` integrados en mundo (J2) | **Integrado y probado visualmente (`5/5 PASS`)** | `monumento_narino`, `udenar_totem`, `banca_plaza_narino` (×8), `farol_republicano` (×8), `semaforo_pasto` (×96 en 48 cruces, lentes bifaciales) instanciados con `-colonly`; 8 capturas antes/después en `docs/evidence/phase11_j2/` y `docs/VISUAL_QA.md`. |
+| 17 | Regresión final Fase 11 (Bloque K2) | **Probado en Godot / GPU real** | **14/14 suites Godot**, **3/3 validadores Python**, `BAJO 56,9 FPS / 33,1` 1% low, `MEDIO 50,9 FPS / 30,6` 1% low, `VRAM 194,6 MB` (`docs/PERFORMANCE.md`). |
