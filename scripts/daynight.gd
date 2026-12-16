@@ -21,6 +21,36 @@ var props: PropsBuilder
 var terrain: TerrainBuilder
 var rig: Node3D
 var _last_lights := false
+var _lut_medio: GradientTexture1D
+var _quality := 1
+
+func set_lighting_quality(lv: int) -> void:
+	_quality = clampi(lv, 0, 3)
+	if env == null:
+		return
+	if _quality >= 1:
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_exposure = 1.06
+		env.tonemap_white = 1.85
+		if _lut_medio == null:
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.28, 0.65, 1.0])
+			g.colors = PackedColorArray([
+				Color(0.03, 0.04, 0.07),   # sombras frias andinas limpias
+				Color(0.24, 0.26, 0.30),
+				Color(0.72, 0.70, 0.66),   # medios calidos naturales
+				Color(1.00, 0.98, 0.94),   # altas luces solares calidas
+			])
+			_lut_medio = GradientTexture1D.new()
+			_lut_medio.gradient = g
+			_lut_medio.width = 64
+		env.adjustment_color_correction = _lut_medio
+	else:
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 1.0
+		env.tonemap_white = 1.6
+		env.adjustment_color_correction = null
+	_update()
 
 func setup(root: Node3D, terrain_: TerrainBuilder, city_: CityBuilder, props_: PropsBuilder) -> void:
 	terrain = terrain_
@@ -145,15 +175,15 @@ func _update() -> void:
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor
 	sky_mat.ground_bottom_color = top.darkened(0.3)
-	env.fog_light_color = hor
-	env.ambient_light_color = Color(0.60, 0.65, 0.74).lerp(Color(0.70, 0.73, 0.78), overcast * 0.9).lerp(Color(0.34, 0.40, 0.60), 1.0 - day)
-	env.adjustment_saturation = lerpf(1.04, 0.94, overcast)
-	env.adjustment_contrast = lerpf(1.06, 1.04, overcast)
-	env.ambient_light_energy = lerpf(0.45, 0.8, 1.0 - day) * (1.0 + 0.55 * overcast * day)
-	env.fog_density = 0.0001 + 0.0006 * overcast + fog_extra
-	sun.light_energy = day * (1.0 - 0.58 * overcast) * 0.85
-	sun.shadow_opacity = 1.0 - 0.55 * overcast
-	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.52, 0.22), dusk)
+	env.fog_light_color = hor.lerp(Color(0.95, 0.62, 0.38), dusk * 0.45)
+	env.ambient_light_color = Color(0.52, 0.60, 0.74).lerp(Color(0.68, 0.72, 0.78), overcast * 0.9).lerp(Color(0.22, 0.30, 0.54), 1.0 - day)
+	env.adjustment_saturation = lerpf(1.12 if _quality >= 1 else 1.04, 0.96, overcast)
+	env.adjustment_contrast = lerpf(1.11 if _quality >= 1 else 1.06, 1.05, overcast)
+	env.ambient_light_energy = lerpf(0.38 if _quality >= 1 else 0.45, 0.72, 1.0 - day) * (1.0 + 0.55 * overcast * day)
+	env.fog_density = 0.00014 + 0.00065 * overcast + fog_extra + (0.00018 if dusk > 0.2 else 0.0)
+	sun.light_energy = day * (1.0 - 0.55 * overcast) * (1.08 if _quality >= 1 else 0.85)
+	sun.shadow_opacity = 1.0 - 0.48 * overcast
+	sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.48, 0.18), dusk)
 	sun.visible = day > 0.01
 	moon.light_energy = night * 0.5
 	moon.visible = night > 0.01

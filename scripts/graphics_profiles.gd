@@ -50,6 +50,8 @@ static func apply(w: Node, lv: int) -> void:
 		dn.sun.directional_shadow_max_distance = p["sdist"]
 		dn.env.reflected_light_source = Environment.REFLECTION_SOURCE_BG if p["refl"] else Environment.REFLECTION_SOURCE_DISABLED
 		dn.env.fog_sky_affect = p["fogsky"]
+		if dn.has_method("set_lighting_quality"):
+			dn.set_lighting_quality(level)
 		if dn.lamps != null:
 			dn.lamps.set_count(p["lamps"])
 	if w.weather != null:

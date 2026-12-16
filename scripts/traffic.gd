@@ -93,6 +93,7 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 		gi.visibility_range_end = 135.0
 		if GraphicsProfiles.level <= 1:
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	CarModel.add_contact_shadow(self, Vector2(1.25, 1.65) if bus else Vector2(1.0, 1.0))
 	cs.shape = box
 	add_child(cs)
 	is_bus = bus
