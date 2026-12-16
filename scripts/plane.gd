@@ -249,15 +249,18 @@ func _particles(c: Color, life: float, amount: int, size: float, glow: bool) -> 
 
 # ---------------------------------------------------------------- sonidos
 func _wav(data: PackedByteArray, loop: bool, rate: int) -> AudioStreamWAV:
+	var n := data.size() / 2
+	var padded := data.duplicate()
+	padded.resize((n + 32) * 2)
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = rate
 	w.stereo = false
-	w.data = data
+	w.data = padded
 	if loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
-		w.loop_end = data.size() / 2
+		w.loop_end = maxi(1, n - 4)
 	return w
 
 func _tone(freqs: Array, amps: Array, gain: float, noisy: bool) -> AudioStreamWAV:

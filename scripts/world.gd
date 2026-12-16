@@ -7,6 +7,7 @@ const CAR_COLORS := [Color(0.80, 0.12, 0.12), Color(0.15, 0.30, 0.65), Color(0.9
 	Color(0.55, 0.57, 0.60), Color(0.15, 0.50, 0.30), Color(0.85, 0.50, 0.12), Color(0.45, 0.10, 0.18)]
 
 var data: Dictionary
+var _android_frames := 0
 var listo := false          # true cuando termina de cargar
 var load_profile: Dictionary = {}   # tiempos de carga por etapa (ms)
 var _carga: CanvasLayer
@@ -57,6 +58,9 @@ var touch_controls: TouchControls    # controles tactiles adaptativos para Andro
 func _ready() -> void:
 	var _t_all := Time.get_ticks_msec()
 	var _t := _t_all
+	if OS.has_feature("android"):
+		Engine.physics_ticks_per_second = 60
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	_setup_inputs()
 	_pantalla_carga()
 	await _aviso("Leyendo el mapa de Pasto... 5%")
@@ -88,17 +92,20 @@ func _ready() -> void:
 	add_child(traffic_lights)
 	traffic_lights.build(city)
 	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=05_props ms=%d" % int(load_profile["05_props"]))
 	await _aviso("Trafico y gente... 92%")
 	if not OS.has_feature("android"):
 		Pedestrian.preload_scenes()
 	_build_nets()
 	_spawn_actors()
 	load_profile["06_actors"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=06_actors ms=%d veh_pre=%d veh_lazy=%d" % [int(load_profile["06_actors"]), Traffic.glb_preloaded_count, Traffic.glb_lazy_count])
 	await _aviso("Pandillas de los barrios... 94%")
 	gangs = GangManager.new()
 	add_child(gangs)
 	gangs.setup(self)
 	load_profile["07_gangs"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=07_gangs ms=%d" % int(load_profile["07_gangs"]))
 	wanted = Wanted.new()
 	add_child(wanted)
 	wanted.setup(self)
@@ -111,6 +118,7 @@ func _ready() -> void:
 	add_child(bus_transit)
 	bus_transit.setup(self)
 	load_profile["09_gps"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=09_gps ms=%d" % int(load_profile["09_gps"]))
 	daynight = DayNight.new()
 	add_child(daynight)
 	daynight.setup(self, terrain, city, props)
@@ -146,12 +154,16 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	if OS.has_feature("android"):
+		print("[world] stage=10a_hud ms=%d" % (Time.get_ticks_msec() - _t))
 	radio = Radio.new()
 	add_child(radio)
 	radio.setup(self)
 	var amb := Ambience.new()
 	add_child(amb)
 	amb.setup(daynight, rig, weather, interiors)
+	if OS.has_feature("android"):
+		print("[world] stage=10b_audio ms=%d" % (Time.get_ticks_msec() - _t))
 	missions = Missions.new()
 	add_child(missions)
 	missions.setup(self)
@@ -169,20 +181,29 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	load_profile["10_ui_audio_rest"] = Time.get_ticks_msec() - _t
+	if OS.has_feature("android"):
+		print("[world] stage=10c_rest ms=%d" % int(load_profile["10_ui_audio_rest"]))
+	# Activa la camara 3D recien cuando GraphicsProfiles, DayNight y UI estan listos (evita doble compilacion de shaders)
+	if rig != null and rig.cam != null:
+		rig.cam.current = true
 	# Calentamiento breve de shaders en GPU bajo pantalla de carga (evita pico en el primer cuadro)
 	if DisplayServer.get_name() != "headless" and rig != null:
 		var old_yaw := rig.yaw
-		for k_w in 4:
+		var warmup_steps := 1 if OS.has_feature("android") else 4
+		for k_w in warmup_steps:
 			rig.yaw = old_yaw + float(k_w) * (PI * 0.5)
 			rig.snap_to_target(false)
 			await get_tree().process_frame
 		rig.yaw = old_yaw
 		rig.snap_to_target(false)
 	load_profile["total_ms"] = Time.get_ticks_msec() - _t_all
-	print("[world] listo total_ms=%d" % int(load_profile["total_ms"]))
+	print("[world] listo total_ms=%d vehiculos_glb_precargados=%d vehiculos_glb_lazy=%d" % [
+		int(load_profile["total_ms"]), Traffic.glb_preloaded_count, Traffic.glb_lazy_count
+	])
 	_carga.queue_free()
 	listo = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not OS.has_feature("android"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--shot="):
@@ -357,6 +378,8 @@ func _build_nets() -> void:
 
 # ---------------------------------------------------------------- actores
 func _spawn_actors() -> void:
+	Traffic.glb_preloaded_count = 0
+	Traffic.glb_lazy_count = 0
 	var best := 0.0
 	var pos := Vector2.ZERO
 	var dir := Vector2(1, 0)
@@ -392,6 +415,8 @@ func _spawn_actors() -> void:
 	player.died.connect(_on_player_died)
 	rig = ChaseCam.new()
 	add_child(rig)
+	if rig.cam != null:
+		rig.cam.current = false
 	rig.set_target(player)
 	rig.yaw = car.rotation.y
 	focus_node = Node3D.new()
@@ -433,7 +458,8 @@ func _spawn_actors() -> void:
 	for t in traffic:
 		(t as Traffic).obstacles = obst
 	# peatones
-	for i in range(260):
+	var ped_count := 120 if OS.has_feature("android") else 260
+	for i in range(ped_count):
 		var k := net_walk.random_key(rng)
 		var ped := Pedestrian.new()
 		ped.focus = focus_node
@@ -802,6 +828,9 @@ func _show_toast(t: String) -> void:
 	toast_t = 5.0
 
 func _process(delta: float) -> void:
+	if OS.has_feature("android") and listo and _android_frames < 5:
+		_android_frames += 1
+		print("[world] android_live_frame=%d fps=%.1f" % [_android_frames, Engine.get_frames_per_second()])
 	if focus_node != null and player != null:
 		if interiors != null and interiors.in_interior:
 			focus_node.global_position = interiors.return_pos

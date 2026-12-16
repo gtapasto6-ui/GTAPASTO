@@ -34,7 +34,7 @@ static func _siren_wav() -> AudioStreamWAV:
 	var rate := 22050
 	var n := rate * 2
 	var bytes := PackedByteArray()
-	bytes.resize(n * 2)
+	bytes.resize((n + 32) * 2)
 	var ph := 0.0
 	for i in n:
 		var t := float(i) / rate
@@ -48,7 +48,7 @@ static func _siren_wav() -> AudioStreamWAV:
 	_siren.data = bytes
 	_siren.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	_siren.loop_begin = 0
-	_siren.loop_end = n
+	_siren.loop_end = maxi(1, n - 4)
 	return _siren
 
 func setup_police(world: Node, wn: Wanted, start: Vector2i) -> void:

@@ -396,8 +396,8 @@ func _build_parked(city: CityBuilder) -> void:
 		holder.rotation = Vector3(atan2(hf - hb, 4.0), float(e[1]), 0.0)
 		add_child(holder)
 		_lod.append(holder)
-		var mid := VehicleModels.pick_traffic(rng, false)
-		if mid == "" or CarModel.build_glb(holder, mid, false).is_empty():
+		var mid := "" if OS.has_feature("android") else VehicleModels.pick_traffic(rng, false)
+		if mid == "" or CarModel.build_glb(holder, mid, true).is_empty():
 			CarModel.build(holder, palette[rng.randi() % palette.size()], false, false)
 
 ## Arbolitos jovenes en el separador de la Cra 29 y puestos de venta con sombrilla en los andenes.

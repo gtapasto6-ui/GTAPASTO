@@ -31,9 +31,31 @@ var _far_cd := 0.0
 var _red_wait_t := 0.0
 var is_emergency := false
 static var drivers_active := 0
+static var glb_preloaded_count := 0
+static var glb_lazy_count := 0
+static var _veh_glb_frame := -1
+static var _veh_glb_in_frame := 0
+const MAX_VEH_GLB_PER_FRAME := 1
 const DRIVER_SHOW := 62.0
 const MAX_DRIVERS := 14
 static var _horn_wav: AudioStreamWAV
+
+var _pending_glb_id := ""
+var _col_shape: CollisionShape3D
+
+static func _can_spawn_veh_glb_this_frame() -> bool:
+	var f := Engine.get_process_frames()
+	if f != _veh_glb_frame:
+		_veh_glb_frame = f
+		_veh_glb_in_frame = 0
+	return _veh_glb_in_frame < MAX_VEH_GLB_PER_FRAME
+
+static func _consume_veh_glb_slot() -> void:
+	var f := Engine.get_process_frames()
+	if f != _veh_glb_frame:
+		_veh_glb_frame = f
+		_veh_glb_in_frame = 0
+	_veh_glb_in_frame += 1
 
 ## Pito corto de dos tonos (se genera una sola vez y lo comparten todos los carros).
 static func _make_horn() -> AudioStreamWAV:
@@ -81,13 +103,20 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 	box.size = Vector3(2.5, 2.4, 7.4) if bus else Vector3(2.0, 1.3, 4.3)
 	cs.position.y = 1.3 if bus else 0.75
 	parts = {}
+	_pending_glb_id = ""
 	if not bus and mid_ != "":
-		parts = CarModel.build_glb(self, mid_, true)
-		if not parts.is_empty():
-			model_id = mid_
-			var d := VehicleModels.dims(mid_)
-			box.size = Vector3(maxf(d.x, 0.9), d.y * 0.85, d.z)
-			cs.position.y = 0.1 + box.size.y * 0.5
+		if OS.has_feature("android"):
+			# En Android diferimos la carga del .glb de trafico (max 1/frame al acercarse) para evitar bloqueo en 92%->100%
+			_pending_glb_id = mid_
+			glb_lazy_count += 1
+		else:
+			parts = CarModel.build_glb(self, mid_, true)
+			if not parts.is_empty():
+				model_id = mid_
+				glb_preloaded_count += 1
+				var d := VehicleModels.dims(mid_)
+				box.size = Vector3(maxf(d.x, 0.9), d.y * 0.85, d.z)
+				cs.position.y = 0.1 + box.size.y * 0.5
 	if parts.is_empty():
 		parts = CarModel.build_bus(self, col) if bus else CarModel.build(self, col, taxi, false)
 	for g in find_children("*", "GeometryInstance3D", true, false):
@@ -97,6 +126,7 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	CarModel.add_contact_shadow(self, Vector2(1.25, 1.65) if bus else Vector2(1.0, 1.0))
 	cs.shape = box
+	_col_shape = cs
 	add_child(cs)
 	is_bus = bus
 	damage = CarDamage.new()
@@ -113,6 +143,37 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator, col: Col
 	_drv_cd = rng.randf_range(0.0, 0.6)
 	_far_cd = rng.randf_range(0.0, 0.25)
 	_pick_target()
+
+func _upgrade_to_glb() -> void:
+	var mid := _pending_glb_id
+	_pending_glb_id = ""
+	if mid == "" or is_bus:
+		return
+	var new_parts := CarModel.build_glb(self, mid, true)
+	if new_parts.is_empty():
+		return
+	var old_body = parts.get("body")
+	if is_instance_valid(old_body):
+		(old_body as Node).queue_free()
+	for r in parts.get("roll", []):
+		if is_instance_valid(r):
+			var p := (r as Node).get_parent()
+			if is_instance_valid(p) and p != self:
+				p.queue_free()
+	parts = new_parts
+	model_id = mid
+	for g in (parts["body"] as Node).find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		gi.visibility_range_end = 135.0
+		if GraphicsProfiles.level <= 1:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _col_shape != null and _col_shape.shape is BoxShape3D:
+		var d := VehicleModels.dims(mid)
+		var b := _col_shape.shape as BoxShape3D
+		b.size = Vector3(maxf(d.x, 0.9), d.y * 0.85, d.z)
+		_col_shape.position.y = 0.1 + b.size.y * 0.5
+	if damage != null:
+		damage.body = parts["body"]
 
 func _lane_point(a: Vector2i, b: Vector2i) -> Vector3:
 	var pa := net.pos(a)
@@ -140,6 +201,9 @@ func _physics_process(delta: float) -> void:
 		_far_cd = 0.25
 		return
 	visible = true
+	if _pending_glb_id != "" and fd < 135.0 and _can_spawn_veh_glb_this_frame():
+		_consume_veh_glb_slot()
+		_upgrade_to_glb()
 	_drv_cd -= delta
 	if _drv_cd <= 0.0:
 		_drv_cd = 0.6

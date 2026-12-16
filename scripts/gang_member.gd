@@ -7,6 +7,7 @@ extends Pedestrian
 
 const SHOW_DIST := 95.0
 const STARE_DIST := 14.0
+static var _model_exists_cache: Dictionary = {}
 
 var gang: Gang
 var role := "member"
@@ -33,7 +34,9 @@ func setup_gang(g: Gang, role_: String, model_id: String, pos: Vector3, yaw_: fl
 	rng = RandomNumberGenerator.new()
 	rng.seed = seed_
 	_model_id = model_id
-	_use_models = _scene(_model_id) != null
+	if not _model_exists_cache.has(_model_id):
+		_model_exists_cache[_model_id] = ResourceLoader.exists("res://models/peatones/%s.glb" % _model_id)
+	_use_models = bool(_model_exists_cache[_model_id])
 	home = pos
 	home_yaw = yaw_
 	yaw = yaw_

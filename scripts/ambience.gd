@@ -18,9 +18,10 @@ var _thunder_t := 18.0
 var _rng := RandomNumberGenerator.new()
 
 func _wav(samples: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
+	var n := samples.size()
 	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for i in samples.size():
+	bytes.resize((n + 32) * 2)
+	for i in n:
 		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
@@ -30,7 +31,7 @@ func _wav(samples: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
 	if loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
-		w.loop_end = samples.size()
+		w.loop_end = maxi(1, n - 4)
 	return w
 
 func setup(dn_: DayNight, rig_: Node3D, weather_: WeatherSystem = null, interiors_: InteriorManager = null) -> void:
@@ -39,7 +40,7 @@ func setup(dn_: DayNight, rig_: Node3D, weather_: WeatherSystem = null, interior
 	weather = weather_
 	interiors = interiors_
 	_rng.seed = 5
-	var rate := 22050
+	var rate := 11025 if OS.has_feature("android") else 22050
 	# rumor de fondo (ruido suave con costura cruzada)
 	var n := rate * 4
 	var s := PackedFloat32Array()
@@ -48,7 +49,7 @@ func setup(dn_: DayNight, rig_: Node3D, weather_: WeatherSystem = null, interior
 	for i in n:
 		v = v * 0.985 + (_rng.randf() - 0.5) * 0.06
 		s[i] = v
-	var fade := 4000
+	var fade := mini(4000, n / 4)
 	for i in fade:
 		var k := float(i) / fade
 		s[i] *= k
