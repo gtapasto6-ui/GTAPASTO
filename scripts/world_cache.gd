@@ -5,7 +5,7 @@ extends RefCounted
 ## con versionado de generador, huella del dataset, escritura atomica y recuperacion ante corrupcion.
 
 const DEFAULT_DIR := "user://pasto_world_cache"
-const GENERATOR_VERSION := 2
+const GENERATOR_VERSION := 3
 const MAGIC := 0x43455350   # "PSEC" little-endian magic header
 
 var cache_dir := DEFAULT_DIR

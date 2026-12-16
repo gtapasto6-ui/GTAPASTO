@@ -356,9 +356,12 @@ func _road(c: Chain) -> void:
 			var uu1 := c.cum[j] / 3.0
 			_quad(st_w, Vector3(f0.x, yt0, f0.y), Vector3(f1.x, yt1, f1.y), Vector3(g1.x, yt1, g1.y), Vector3(g0.x, yt0, g0.y), Vector3.UP,
 				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, SW / 3.0), Vector2(uu0, SW / 3.0))
-			# canto exterior del anden
-			_quad(st_c, Vector3(g0.x, yt0, g0.y), Vector3(g1.x, yt1, g1.y), Vector3(g1.x, yt1 - 0.24, g1.y), Vector3(g0.x, yt0 - 0.24, g0.y), n_out,
-				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, 0.08), Vector2(uu0, 0.08))
+			# canto exterior / faldon de contencion del anden hasta el terreno (resuelve bordes en laderas como Pandiaco)
+			var gy0 := minf(yt0 - 0.24, Ground.h(g0.x, g0.y) - 0.18)
+			var gy1 := minf(yt1 - 0.24, Ground.h(g1.x, g1.y) - 0.18)
+			var drop_v := maxf(0.08, maxf(yt0 - gy0, yt1 - gy1) / 3.0)
+			_quad(st_c, Vector3(g0.x, yt0, g0.y), Vector3(g1.x, yt1, g1.y), Vector3(g1.x, gy1, g1.y), Vector3(g0.x, gy0, g0.y), n_out,
+				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, drop_v), Vector2(uu0, drop_v))
 	segments_add(c)
 
 func segments_add(_c: Chain) -> void:
@@ -377,6 +380,20 @@ func _path_ribbon(c: Chain) -> void:
 		var y1 := c.Y[j] + 0.03
 		_quad(st, Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(cc.x, y1, cc.y), Vector3(d.x, y1, d.y), Vector3.UP,
 			Vector2(c.cum[i] / 3.0, 0.0), Vector2(c.cum[i] / 3.0, hw * 2.0 / 3.0), Vector2(c.cum[j] / 3.0, hw * 2.0 / 3.0), Vector2(c.cum[j] / 3.0, 0.0))
+		# faldones laterales en senderos sobre pendientes fuertes
+		var st_c: SurfaceTool = _st["curb"]
+		var ga := Ground.h(a.x, a.y) - 0.12
+		var gd := Ground.h(d.x, d.y) - 0.12
+		if y0 - ga > 0.22 or y1 - gd > 0.22:
+			var n_l := Vector3(-c.N[i].x, 0.0, -c.N[i].y).normalized()
+			_quad(st_c, Vector3(a.x, y0, a.y), Vector3(d.x, y1, d.y), Vector3(d.x, minf(y1 - 0.15, gd), d.y), Vector3(a.x, minf(y0 - 0.15, ga), a.y), n_l,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.2), Vector2(0, 0.2))
+		var gb := Ground.h(b.x, b.y) - 0.12
+		var gc := Ground.h(cc.x, cc.y) - 0.12
+		if y0 - gb > 0.22 or y1 - gc > 0.22:
+			var n_r := Vector3(c.N[i].x, 0.0, c.N[i].y).normalized()
+			_quad(st_c, Vector3(b.x, y0, b.y), Vector3(cc.x, y1, cc.y), Vector3(cc.x, minf(y1 - 0.15, gc), cc.y), Vector3(b.x, minf(y0 - 0.15, gb), b.y), n_r,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.2), Vector2(0, 0.2))
 
 func _junction_disc(j: Dictionary) -> void:
 	var st: SurfaceTool = _st["road"]

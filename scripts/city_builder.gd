@@ -744,8 +744,13 @@ func _build_far_for_sector(reg_ids: Array, lm_ids: Array) -> SurfaceTool:
 			continue
 		var y0 := float(bd.get("y0", 0.0))
 		var h := float(bd["h"]) if float(bd["h"]) > 0.0 else 3.0 * (1 + int(_rnd(i, 21) * 3.0))
-		var col: Color = BRICK if _rnd(i, 22) < 0.35 else PAINTS[int(_rnd(i, 23) * PAINTS.size()) % PAINTS.size()]
-		col = col.darkened(0.12)
+		var fcen := Vector2.ZERO
+		for q in poly:
+			fcen += q
+		fcen /= float(poly.size())
+		var arch_far := PastoArchitecture.classify(bd, fcen, absf(_signed_area(poly)), clampi(int(round(h / 3.0)), 1, 6), false, i)
+		var col: Color = BRICK if arch_far["fin"] == "brick" else (arch_far["paint"] as Color)
+		col = col.darkened(0.10)
 		for k in poly.size():
 			var a := poly[k]
 			var b := poly[(k + 1) % poly.size()]
@@ -821,19 +826,14 @@ func _one_building(chunks: Dictionary, bd: Dictionary, poly: PackedVector2Array,
 	var warehouse := area > 260.0 and n <= 8 and float(bd["h"]) <= 0.0
 	if warehouse:
 		floors = 2 if area > 600.0 else 1
-	# acabado
-	var rf := _rnd(i, 22)
-	var fin := "paint"
-	if rf < 0.30:
-		fin = "brick"
-	elif rf < 0.52:
-		fin = "mixed"
-	elif rf < 0.60:
-		fin = "block"
-	var paint: Color = PAINTS[int(_rnd(i, 23) * PAINTS.size()) % PAINTS.size()]
+	# clasificacion arquitectonica determinista por zona de Pasto (10 familias)
+	var arch := PastoArchitecture.classify(bd, cen, area, floors, near_major, i)
+	var fin: String = arch["fin"]
+	var paint: Color = arch["paint"]
 	var paint2: Color = PAINTS[int(_rnd(i, 24) * PAINTS.size()) % PAINTS.size()]
 	var sign_col: Color = SIGNS[int(_rnd(i, 25) * SIGNS.size()) % SIGNS.size()]
 	var brick_t := Color.WHITE.darkened(_rnd(i, 26) * 0.1)
+	var roof_pref: String = arch["roof_pref"]
 	var H := 3.0 * floors
 	if warehouse:
 		H = 5.5 if floors == 1 else 9.0
@@ -943,17 +943,18 @@ func _one_building(chunks: Dictionary, bd: Dictionary, poly: PackedVector2Array,
 	if warehouse:
 		_flat_roof(c, poly, y0 + H, Color(0.62, 0.62, 0.6), area, i, false, paint)
 		return
-	# --- techo
+	# --- techo segun familia arquitectonica y zona
 	var style_r := _rnd(i, 32)
 	var rect := n == 4
-	var roof_col := Color(0.55, 0.55, 0.55)
-	if rect and floors <= 2 and area < 320.0 and style_r < 0.28:
+	if rect and floors <= 3 and area < 420.0 and roof_pref == "teja":
+		_gable(c, poly, y0 + H, paint, i)
+	elif rect and floors <= 2 and area < 320.0 and (roof_pref == "zinc" or style_r < 0.28):
 		_shed(c, poly, y0 + H, paint if not (fin == "brick") else brick_t, i, fin == "brick")
 	elif rect and floors <= 3 and area < 320.0 and style_r < 0.36:
 		_gable(c, poly, y0 + H, paint, i)
 	else:
 		var pcol := (brick_t * BRICK) if (fin == "brick" or (fin == "mixed")) else paint.lerp(Color.WHITE, 0.12)
-		_flat_roof(c, poly, y0 + H, pcol, area, i, fin != "paint", paint)
+		_flat_roof(c, poly, y0 + H, pcol, area, i, fin != "paint" and roof_pref != "teja", paint)
 	# reja del cerramiento (casas con retiro)
 	var sbk: float = float(bd.get("setback", 0.0))
 	if sbk > 1.0 and bool(bd.get("infill", false)) and rect:

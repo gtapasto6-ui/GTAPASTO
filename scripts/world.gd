@@ -14,6 +14,7 @@ var _carga_txt: Label
 var terrain: TerrainBuilder
 var city: CityBuilder
 var props: PropsBuilder
+var centro_slice: CentroHistoricoSlice
 var daynight: DayNight
 var hud: Hud
 var gps: GPS
@@ -81,6 +82,9 @@ func _ready() -> void:
 	props = PropsBuilder.new()
 	add_child(props)
 	props.build(data, city)
+	centro_slice = CentroHistoricoSlice.new()
+	add_child(centro_slice)
+	centro_slice.build(city)
 	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trafico y gente... 92%")
 	_build_nets()

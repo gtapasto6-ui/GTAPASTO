@@ -325,8 +325,60 @@ func _build_room(kind: String) -> void:
 	light.light_color = Color(1.0, 0.96, 0.88)
 	_room.add_child(light)
 
+	_decorate_interior(kind, accent)
+
 	_exit_pos = INTERIOR_ORIGIN + Vector3(0.0, 0.0, d_sz * 0.5 - 1.1)
 	_counter_pos = INTERIOR_ORIGIN + Vector3(0.0, 0.0, -1.2)
+
+func _decorate_interior(kind: String, accent: Color) -> void:
+	# Zocalo perimetral decorativo (sin alterar colisiones base)
+	_box(_room, Vector3(0, 0.14, -4.82), Vector3(9.6, 0.28, 0.06), accent.darkened(0.45), false)
+	_box(_room, Vector3(-4.82, 0.14, 0), Vector3(0.06, 0.28, 9.6), accent.darkened(0.45), false)
+	_box(_room, Vector3(4.82, 0.14, 0), Vector3(0.06, 0.28, 9.6), accent.darkened(0.45), false)
+	# Lampara colgante sobre el mostrador
+	_box(_room, Vector3(0, 3.15, -2.5), Vector3(0.06, 0.85, 0.06), Color(0.18, 0.18, 0.20), false)
+	_box(_room, Vector3(0, 2.70, -2.5), Vector3(0.75, 0.16, 0.35), Color(0.98, 0.92, 0.72), false)
+
+	match kind:
+		"tienda":
+			# Nevera de bebidas y vitrina de empanadas/mecato
+			_box(_room, Vector3(-3.3, 1.05, -4.2), Vector3(1.2, 2.1, 0.9), Color(0.88, 0.16, 0.16), false)
+			_box(_room, Vector3(-3.3, 1.15, -3.73), Vector3(0.95, 1.45, 0.05), Color(0.72, 0.90, 0.98), false)
+			_box(_room, Vector3(1.5, 1.45, -2.4), Vector3(1.1, 0.55, 0.55), Color(0.75, 0.88, 0.92), false)
+			var cols := [Color(0.92, 0.22, 0.18), Color(0.95, 0.78, 0.15), Color(0.20, 0.62, 0.34), Color(0.22, 0.45, 0.85)]
+			for k in 4:
+				_box(_room, Vector3(-3.82, 0.95 + (k % 2) * 0.65, -2.6 + k * 1.1), Vector3(0.25, 0.32, 0.75), cols[k], false)
+				_box(_room, Vector3(3.82, 0.95 + ((k + 1) % 2) * 0.65, -2.6 + k * 1.1), Vector3(0.25, 0.32, 0.75), cols[(k + 2) % 4], false)
+		"restaurant":
+			# Mesas tipicas con mantel y sillas de madera
+			for mx in [-2.6, 2.6]:
+				_box(_room, Vector3(mx, 0.75, 1.4), Vector3(1.3, 0.08, 1.3), Color(0.86, 0.22, 0.18), false)
+				_box(_room, Vector3(mx, 0.38, 1.4), Vector3(0.16, 0.74, 0.16), Color(0.28, 0.18, 0.12), false)
+				for sz in [-0.95, 0.95]:
+					_box(_room, Vector3(mx, 0.45, 1.4 + sz), Vector3(0.45, 0.08, 0.45), Color(0.42, 0.26, 0.15), false)
+					_box(_room, Vector3(mx, 0.78, 1.4 + sz * 1.18), Vector3(0.45, 0.65, 0.07), Color(0.42, 0.26, 0.15), false)
+		"pharmacy":
+			# Cruz verde luminosa y vitrinas clinicas
+			_box(_room, Vector3(-2.6, 2.35, -4.78), Vector3(0.85, 0.24, 0.08), Color(0.14, 0.78, 0.36), false)
+			_box(_room, Vector3(-2.6, 2.35, -4.78), Vector3(0.24, 0.85, 0.08), Color(0.14, 0.78, 0.36), false)
+			_box(_room, Vector3(0, 1.65, -4.45), Vector3(5.6, 1.2, 0.35), Color(0.95, 0.98, 0.98), false)
+		"hospital":
+			# Cruz roja de recepcion y camilla medica lateral
+			_box(_room, Vector3(-2.8, 2.35, -4.78), Vector3(0.90, 0.25, 0.08), Color(0.86, 0.16, 0.16), false)
+			_box(_room, Vector3(-2.8, 2.35, -4.78), Vector3(0.25, 0.90, 0.08), Color(0.86, 0.16, 0.16), false)
+			_box(_room, Vector3(2.9, 0.62, 1.5), Vector3(1.1, 0.18, 2.1), Color(0.94, 0.96, 0.98), false)
+			_box(_room, Vector3(2.9, 0.30, 1.5), Vector3(0.95, 0.55, 1.9), Color(0.65, 0.70, 0.74), false)
+		"bank":
+			# Mampara de vidrio en mostrador y cajero automatico lateral
+			_box(_room, Vector3(0, 1.72, -2.1), Vector3(4.5, 1.05, 0.05), Color(0.65, 0.82, 0.92), false)
+			_box(_room, Vector3(-3.3, 1.05, 1.6), Vector3(0.85, 2.1, 0.75), Color(0.14, 0.28, 0.55), false)
+			_box(_room, Vector3(-2.86, 1.38, 1.6), Vector3(0.05, 0.50, 0.52), Color(0.35, 0.88, 0.96), false)
+		"workshop":
+			# Pila de llantas, banco de herramientas y franja de seguridad
+			for ly in [0.18, 0.52, 0.86]:
+				_box(_room, Vector3(-3.1, ly, 1.8), Vector3(0.72, 0.30, 0.72), Color(0.10, 0.10, 0.12), false)
+			_box(_room, Vector3(3.0, 0.55, 1.4), Vector3(1.4, 1.1, 0.8), Color(0.82, 0.16, 0.14), false)
+			_box(_room, Vector3(0, 0.06, -1.7), Vector3(5.2, 0.04, 0.22), Color(0.95, 0.78, 0.12), false)
 
 # ---------------------------------------------------------------- menu de servicios del local
 func _build_service_menu() -> void:
