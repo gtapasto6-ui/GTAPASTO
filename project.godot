@@ -45,6 +45,8 @@ limits/opengl/max_renderable_lights=24
 limits/opengl/max_renderable_lights.mobile=16
 limits/opengl/max_lights_per_object=8
 limits/opengl/max_lights_per_object.mobile=4
+reflections/reflection_atlas/reflection_size=128
+reflections/reflection_atlas/reflection_count=8
 
 [shader_globals]
 

@@ -313,6 +313,14 @@ func _build_room(kind: String) -> void:
 	var npc_col := accent.lightened(0.15)
 	_box(_room, Vector3(0, 0.95, -3.35), Vector3(0.50, 0.85, 0.32), npc_col, true)
 	_box(_room, Vector3(0, 1.56, -3.35), Vector3(0.28, 0.28, 0.28), Color(0.84, 0.67, 0.54), false)
+	# Rebote Fake GI junto a la ventana / entrada de luz exterior (Fase 12 N2.1)
+	var win_bounce := OmniLight3D.new()
+	win_bounce.position = Vector3(0.0, 2.2, d_sz * 0.5 - 1.2)
+	win_bounce.omni_range = 6.5
+	win_bounce.light_energy = 0.65
+	win_bounce.light_color = Color(0.84, 0.91, 1.0)
+	win_bounce.shadow_enabled = false
+	_room.add_child(win_bounce)
 	# Letrero interior sobre el mostrador
 	var sign_lbl := Label3D.new()
 	sign_lbl.text = String(active_portal.get("name", KIND_LABELS.get(kind, "Local")))

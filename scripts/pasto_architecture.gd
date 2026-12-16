@@ -248,28 +248,35 @@ static func classify(bd: Dictionary, cen: Vector2, area: float, floors: int, nea
 	}
 
 ## Biblioteca PBR compartida para arquitectura emblematica, mobiliario urbano e interiores (GL Compatibility).
+## Incluye normal maps refinados, mapas ORM empaquetados (R=AO, G=Roughness, B=Metallic) y triplanar en piedra.
 static func build_pbr_library() -> Dictionary:
 	var lib := {}
-	lib["stone_andean"] = Tex.mat("concrete.png", Color(0.76, 0.74, 0.70), 0.88, "concrete_n.png")
-	lib["plaster_ivory"] = Tex.mat("plaster_blank.png", Color(0.95, 0.91, 0.82), 0.86, "plaster_blank_n.png")
-	lib["plaster_ochre"] = Tex.mat("plaster_blank.png", Color(0.90, 0.78, 0.52), 0.86, "plaster_blank_n.png")
-	lib["brick_pasto"] = Tex.mat("brick_blank.png", Color(0.86, 0.48, 0.34), 0.90, "brick_blank_n.png")
-	lib["clay_tile"] = Tex.mat("roof_teja.png", Color(0.88, 0.42, 0.24), 0.85, "roof_teja_n.png")
-	lib["paver_plaza"] = Tex.mat("paver.png", Color(0.84, 0.81, 0.76), 0.88, "paver_n.png")
-	lib["wood_republican"] = Tex.flat(Color(0.32, 0.19, 0.11), 0.72)
+	var orm_stone := Tex.orm_tex(0.72, 0.86, 0.14, 0.0, 21)
+	var orm_plaster := Tex.orm_tex(0.78, 0.84, 0.12, 0.0, 22)
+	var orm_brick := Tex.orm_tex(0.68, 0.88, 0.14, 0.0, 23)
+	var orm_tile := Tex.orm_tex(0.74, 0.80, 0.15, 0.0, 24)
+	var orm_paver := Tex.orm_tex(0.70, 0.82, 0.16, 0.0, 25)
+	var orm_wood := Tex.orm_tex(0.75, 0.68, 0.14, 0.0, 26)
+	lib["stone_andean"] = Tex.mat("concrete.png", Color(0.78, 0.76, 0.72), 0.88, "concrete_n.png", 1.35, true, orm_stone)
+	lib["plaster_ivory"] = Tex.mat("plaster_blank.png", Color(0.95, 0.91, 0.82), 0.86, "plaster_blank_n.png", 1.30, false, orm_plaster)
+	lib["plaster_ochre"] = Tex.mat("plaster_blank.png", Color(0.90, 0.78, 0.52), 0.86, "plaster_blank_n.png", 1.30, false, orm_plaster)
+	lib["brick_pasto"] = Tex.mat("brick_blank.png", Color(0.86, 0.48, 0.34), 0.90, "brick_blank_n.png", 1.45, false, orm_brick)
+	lib["clay_tile"] = Tex.mat("roof_teja.png", Color(0.88, 0.42, 0.24), 0.84, "roof_teja_n.png", 1.40, false, orm_tile)
+	lib["paver_plaza"] = Tex.mat("paver.png", Color(0.86, 0.83, 0.78), 0.85, "paver_n.png", 1.45, false, orm_paver)
+	lib["wood_republican"] = Tex.mat("g_garage_wood.png", Color(0.46, 0.28, 0.16), 0.72, "g_garage_wood_n.png", 1.25, false, orm_wood)
 	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.12, 0.13, 0.15)
-	iron.roughness = 0.45
-	iron.metallic = 0.75
+	iron.albedo_color = Color(0.11, 0.12, 0.14)
+	iron.roughness = 0.38
+	iron.metallic = 0.78
 	lib["wrought_iron"] = iron
 	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.36, 0.30, 0.18)
-	bronze.roughness = 0.42
-	bronze.metallic = 0.82
+	bronze.albedo_color = Color(0.38, 0.31, 0.19)
+	bronze.roughness = 0.34
+	bronze.metallic = 0.86
 	lib["bronze_statue"] = bronze
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.18, 0.28, 0.36, 0.85)
-	glass.roughness = 0.12
-	glass.metallic = 0.35
+	glass.albedo_color = Color(0.16, 0.26, 0.36, 0.84)
+	glass.roughness = 0.08
+	glass.metallic = 0.48
 	lib["glass_window"] = glass
 	return lib

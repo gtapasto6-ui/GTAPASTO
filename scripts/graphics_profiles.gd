@@ -8,8 +8,8 @@ extends RefCounted
 const NAMES := ["BAJO", "MEDIO", "ALTO", "ULTRA"]
 const CFG := "user://graficos.cfg"
 const P := [
-	{"atlas": 1024, "soft": 1, "mode": 0, "sdist": 50.0, "msaa": 0, "fxaa": false, "aniso": 1, "lod": 2.5, "near": 200.0, "far": 750.0, "prop_dist": 150.0, "tree_dist": 220.0, "tree_shadow": false, "lamps": 2, "trees": 0.55, "refl": false, "fogsky": 0.2},
-	{"atlas": 2048, "soft": 2, "mode": 1, "sdist": 105.0, "msaa": 0, "fxaa": true, "aniso": 2, "lod": 1.0, "near": 260.0, "far": 1050.0, "prop_dist": 200.0, "tree_dist": 300.0, "tree_shadow": false, "lamps": 4, "trees": 0.8, "refl": true, "fogsky": 0.4},
+	{"atlas": 2048, "soft": 1, "mode": 0, "sdist": 60.0, "msaa": 0, "fxaa": false, "aniso": 1, "lod": 2.5, "near": 200.0, "far": 750.0, "prop_dist": 150.0, "tree_dist": 220.0, "tree_shadow": false, "lamps": 2, "trees": 0.55, "refl": false, "fogsky": 0.2},
+	{"atlas": 4096, "soft": 2, "mode": 1, "sdist": 85.0, "msaa": 0, "fxaa": true, "aniso": 2, "lod": 1.0, "near": 260.0, "far": 1050.0, "prop_dist": 200.0, "tree_dist": 300.0, "tree_shadow": false, "lamps": 4, "trees": 0.8, "refl": true, "fogsky": 0.4},
 	{"atlas": 4096, "soft": 4, "mode": 1, "sdist": 200.0, "msaa": 1, "fxaa": true, "aniso": 3, "lod": 0.7, "near": 400.0, "far": 1500.0, "prop_dist": 280.0, "tree_dist": 450.0, "tree_shadow": true, "lamps": 6, "trees": 1.0, "refl": true, "fogsky": 0.45},
 	{"atlas": 4096, "soft": 5, "mode": 2, "sdist": 300.0, "msaa": 2, "fxaa": true, "aniso": 4, "lod": 0.4, "near": 500.0, "far": 2000.0, "prop_dist": 360.0, "tree_dist": 600.0, "tree_shadow": true, "lamps": 8, "trees": 1.0, "refl": true, "fogsky": 0.5},
 ]
@@ -60,6 +60,8 @@ static func apply(w: Node, lv: int) -> void:
 		w.postprocess.apply_profile(level)
 	if "ambient_details" in w and w.ambient_details != null:
 		w.ambient_details.set_quality(level)
+	if "light_budget" in w and w.light_budget != null:
+		w.light_budget.set_quality(level)
 	if w.city != null:
 		var budgets := [6.0, 8.0, 10.0, 14.0]
 		w.city.frame_budget_ms = budgets[level]

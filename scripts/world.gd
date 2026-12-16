@@ -56,6 +56,7 @@ var pause_menu: PauseMenu            # menu de pausa, ajustes e inventario (ESC)
 var touch_controls: TouchControls    # controles tactiles adaptativos para Android
 var postprocess: PostProcessManager  # postprocesado fullscreen cinematografico (Fase 12 N1)
 var ambient_details: AmbientDetails  # niebla de ladera, decals y particulas ambientales (Fase 12 N1)
+var light_budget: LightBudget        # Fake GI bounce lights + ReflectionProbes (Fase 12 N2)
 
 func _ready() -> void:
 	var _t_all := Time.get_ticks_msec()
@@ -134,6 +135,9 @@ func _ready() -> void:
 	ambient_details = AmbientDetails.new()
 	add_child(ambient_details)
 	ambient_details.setup(self)
+	light_budget = LightBudget.new()
+	add_child(light_budget)
+	light_budget.setup(self)
 	sectors = SectorManager.new()
 	add_child(sectors)
 	sectors.setup(self)

@@ -335,6 +335,32 @@ func _build_republican_furniture() -> void:
 	_commit_mi(st_pool, pool_mat, false, 220.0)
 	_commit_mi(st_bush, m_bush, false, 260.0)
 
+	# Sombras de contacto (blob shadows) bajo bancas, faroles y base del monumento (Fase 12 N2.5)
+	var st_cshad := SurfaceTool.new()
+	st_cshad.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cshad_mat := StandardMaterial3D.new()
+	cshad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cshad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cshad_mat.albedo_texture = Tex.radial_glow()
+	cshad_mat.albedo_color = Color(0.02, 0.03, 0.05, 0.42)
+	cshad_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var pm_m := PlaneMesh.new()
+	pm_m.size = Vector2(9.6, 9.6)
+	st_cshad.append_from(pm_m, 0, Transform3D(Basis(), Vector3(0.0, Ground.h(0.0, 0.0) + 0.145, 0.0)))
+	var pm_b := PlaneMesh.new()
+	pm_b.size = Vector2(2.7, 1.35)
+	for bs in bench_specs:
+		var p2: Vector2 = bs[0]
+		st_cshad.append_from(pm_b, 0, Transform3D(Basis(Vector3.UP, float(bs[1])), Vector3(p2.x, Ground.h(p2.x, p2.y) + 0.142, p2.y)))
+	var pm_l := PlaneMesh.new()
+	pm_l.size = Vector2(1.4, 1.4)
+	for k in 8:
+		var ang := TAU * float(k) / 8.0 + PI / 8.0
+		var px := cos(ang) * 14.4
+		var pz := sin(ang) * 14.4
+		st_cshad.append_from(pm_l, 0, Transform3D(Basis(), Vector3(px, Ground.h(px, pz) + 0.143, pz)))
+	_commit_mi(st_cshad, cshad_mat, false, 180.0)
+
 func _build_emblematic_temple(_city: CityBuilder) -> void:
 	# Reconstruccion arquitectonica aproximada de fachada religiosa/republicana en el borde norte
 	# de Plaza de Narino (referencia: Templo de San Juan Bautista / Catedral de Pasto).
