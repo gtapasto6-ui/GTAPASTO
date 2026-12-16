@@ -1,0 +1,12 @@
+$ ls -lh /home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe /home/johanxinho/exports/gta_pasto_windows/gta_pasto.pck
+-rw-r--r-- 1 johanxinho johanxinho 105M dic 15 22:25 /home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe
+-rw-r--r-- 1 johanxinho johanxinho 176M dic 15 22:25 /home/johanxinho/exports/gta_pasto_windows/gta_pasto.pck
+
+$ file /home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe
+/home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe: PE32+ executable (GUI) x86-64 (stripped to external PDB), for MS Windows, 12 sections
+
+$ sha256sum /home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe /home/johanxinho/exports/gta_pasto_windows/gta_pasto.pck
+4b6b00b1ffb09af64f2e7e159edbcf26ed4cfa720f998294d4d45bd161587dfa  /home/johanxinho/exports/gta_pasto_windows/gta_pasto.exe
+d6f1d1456475375ee7af40dad350947d2732d4dd76ab2eaf1eb378e28389ea57  /home/johanxinho/exports/gta_pasto_windows/gta_pasto.pck
+
+Runtime test status: Wine not installed on Linux host; native Windows verification pending.
