@@ -130,4 +130,17 @@
   - **BAJO:** **`48,3 FPS` promedio** (`61,1 FPS` en Plaza de Nariño, `61,2 FPS` en Pandiaco, `200 MB` VRAM, `344–354 MB` RAM).
   - **MEDIO (caché caliente):** **`35,8 FPS` promedio** (`213 MB` VRAM, `359–372 MB` RAM).
 - [x] **Regresión completa aprobada:** **9/9 suites en Godot 4.7.2** + 3 validadores Python (61 scripts, 0 errores).
-- [ ] **Pendiente para Fase 8.1 / 9:** Exportación de modelos `.glb` detallados desde Blender (cuando esté instalado), edificios emblemáticos adicionales (Udenar, Hospital Civil, Terminal), audio humano/diálogos y presets de exportación Windows/Linux/Android.
+
+### Fase 8.1 — Edificios Emblemáticos y Vertical Slices Urbanas (Completada)
+- [x] **`VerticalSliceManager` (`scripts/vertical_slice_manager.gd`):** Streaming por proximidad e histéresis (`LOAD_DIST=480 m`, `UNLOAD_DIST=620 m`, nunca carga las 5 slices simultáneamente) + sincronización nocturna con `DayNight`.
+- [x] **4 nuevas Vertical Slices urbanas con coordenadas verificadas en `data/map.json` (aproximaciones arquitectónicas):**
+  - **A. Universidad de Nariño — Campus Torobajo `(-1272.7, -2094.2)`:** plazoleta estudiantil adoquinada, tótem institucional, pérgola cubierta, bancas, jardineras y luminarias conectando `Sinapsis`, `Facultad de Medicina`, `Bloque 2` y `Bloque 3`.
+  - **B. Hospital Civil de Pasto `(1268.2, -601.2)` (frente Carrera 24):** plataforma peatonal, marquesina de `URGENCIAS 24 HORAS`, cruz roja emisiva, iluminación nocturna y bolardos conservando los portales del sistema hospitalario.
+  - **C. Terminal de Transportes de Pasto `(1318.1, 1682.0)`:** edificio principal, vestíbulo acristalado, cubierta institucional y 6 plataformas/bahías de abordaje numeradas con luminarias.
+  - **D. Teatro Imperial `(-100.3, 57.2)` (Centro Histórico):** fachada neoclásica marfil-burdeos, marquesina luminosa `"TEATRO IMPERIAL"`, 3 portones de madera y carteleras iluminadas de noche.
+- [x] **Semáforos funcionales (`scripts/traffic_lights.gd`):** 48 intersecciones principales de Pasto sincronizadas con ciclo `Verde (14 s) → Amarillo (3 s) → Rojo (17 s)` y fases ortogonales N-S / E-O.
+- [x] **QA visual real y 1% lows en GPU AMD Radeon Vega (`1280×720`, 60 frames/zona):**
+  - **BAJO:** **`47,1 FPS` promedio / `19,7 FPS` 1% low** (`VRAM 200–201 MB`, `RAM 339–356 MB`).
+  - **MEDIO:** **`29,7 FPS` promedio / `8,9 FPS` 1% low** (`VRAM 214–215 MB`, `RAM 351–375 MB`).
+- [x] **Regresión completa:** **10/10 suites en Godot 4.7.2** (`test_phase81.gd` 12/12 PASS) + validadores Python (0 errores).
+- [ ] **Pendiente para Fase 9:** Sesión de estrés continuo >5 min con conducción real, exportación `.glb` desde Blender 4.x (al instalarse) y empaquetado/exportación multiplataforma Windows/Linux/Android.

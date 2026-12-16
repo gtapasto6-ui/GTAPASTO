@@ -37,16 +37,17 @@ func _initialize() -> void:
 
 	var landmarks := [
 		["01_plaza_narino", "Plaza de Nariño / Centro Histórico", Vector2(0.0, 12.5), 0.0],
-		["02_centro_historico", "Centro Histórico (Cra 25)", Vector2(120.0, -90.0), 0.6],
-		["03_pandiaco", "Pandiaco", Vector2(-1156.0, -1204.0), 1.1],
-		["04_torobajo", "Torobajo", Vector2(-1280.0, -1950.0), -0.8],
-		["05_udenar", "Universidad de Nariño", Vector2(-1323.0, -2033.0), 0.2],
-		["06_terminal", "Terminal de Transportes", Vector2(1347.0, 1394.0), -1.2],
+		["02_teatro_imperial", "Teatro Imperial (Centro Histórico)", Vector2(-100.3, 35.0), PI],
+		["03_udenar", "Universidad de Nariño — Torobajo", Vector2(-1266.0, -2078.0), 0.0],
+		["04_hospital_civil", "Hospital Civil de Pasto", Vector2(1232.0, -601.5), -PI * 0.5],
+		["05_terminal", "Terminal de Transportes de Pasto", Vector2(1318.1, 1703.0), 0.0],
+		["06_pandiaco", "Pandiaco", Vector2(-1156.0, -1204.0), 1.1],
 		["07_nueva_aranda", "Nueva Aranda", Vector2(1025.0, -1350.0), 0.5],
 	]
 
 	var results: Array = []
 	var all_fps: Array[float] = []
+	var all_frame_ms: Array[float] = []
 	var global_min_fps := 9999.0
 
 	for lm in landmarks:
@@ -66,6 +67,8 @@ func _initialize() -> void:
 			pos2 = best_p
 		w.terrain.ensure_area_loaded(pos2, 2)
 		w.city.ensure_area_loaded(pos2, 1)
+		if "slices" in w and w.slices != null:
+			w.slices.update_for_pos(pos2)
 		var y := Ground.h(pos2.x, pos2.y)
 		w.player.global_position = Vector3(pos2.x, y + 1.0, pos2.y)
 		w.player.velocity = Vector3.ZERO
@@ -79,14 +82,20 @@ func _initialize() -> void:
 
 		var total_ms := 0.0
 		var min_fps := 9999.0
+		var spot_ms: Array[float] = []
 		for _f in range(frames_per_spot):
 			var fa := Time.get_ticks_usec()
 			await process_frame
 			var dt_ms := (Time.get_ticks_usec() - fa) / 1000.0
 			total_ms += dt_ms
+			spot_ms.append(dt_ms)
+			all_frame_ms.append(dt_ms)
 			var fps_f := 1000.0 / maxf(dt_ms, 0.05)
 			min_fps = minf(min_fps, fps_f)
 			global_min_fps = minf(global_min_fps, fps_f)
+		spot_ms.sort()
+		var p99_ms: float = spot_ms[mini(spot_ms.size() - 1, int(floor(spot_ms.size() * 0.99)))]
+		var p1_low_fps := 1000.0 / maxf(p99_ms, 0.05)
 		var avg_ms := total_ms / float(frames_per_spot)
 		var avg_fps := 1000.0 / maxf(avg_ms, 0.05)
 		all_fps.append(avg_fps)
@@ -105,6 +114,7 @@ func _initialize() -> void:
 			"zone": label,
 			"slug": slug,
 			"avg_fps": snappedf(avg_fps, 0.1),
+			"p1_low_fps": snappedf(p1_low_fps, 0.1),
 			"min_fps": snappedf(min_fps, 0.1),
 			"frame_ms": snappedf(avg_ms, 0.01),
 			"draw_calls": dc,
@@ -118,8 +128,8 @@ func _initialize() -> void:
 			"active_peds": Pedestrian.active.size(),
 		}
 		results.append(rec)
-		print("[gpu_qa] %-34s | avg=%.1f FPS | min=%.1f FPS | %.2f ms | dc=%d | prim=%d | vram=%.1f MB | ram=%.1f MB | sec=%d" % [
-			label, avg_fps, min_fps, avg_ms, dc, pr, tm, ram, w.city.loaded_sectors.size()
+		print("[gpu_qa] %-34s | avg=%.1f FPS | 1%%low=%.1f | min=%.1f | %.2f ms | dc=%d | prim=%d | vram=%.1f MB | ram=%.1f MB | sec=%d" % [
+			label, avg_fps, p1_low_fps, min_fps, avg_ms, dc, pr, tm, ram, w.city.loaded_sectors.size()
 		])
 
 	# Capturas de jugabilidad visual (solo si hay ventana grafica y en perfil BAJO)
@@ -141,6 +151,17 @@ func _initialize() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_viewport().get_texture().get_image().save_png("%s/bajo_12_atardecer_plaza.png" % out_dir)
+		# Noche con iluminacion de Teatro Imperial y Plaza de Narino
+		w.daynight.hour = 21.0
+		w.player.global_position = Vector3(-100.3, Ground.h(-100.3, 35.0) + 1.0, 35.0)
+		w.rig.yaw = PI
+		w.rig.snap_to_target(false)
+		if "slices" in w and w.slices != null:
+			w.slices.update_for_pos(Vector2(-100.3, 35.0))
+		for _k in range(10):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_viewport().get_texture().get_image().save_png("%s/bajo_13_noche_teatro.png" % out_dir)
 		w.daynight.hour = 10.5
 
 		# Niebla
@@ -173,6 +194,9 @@ func _initialize() -> void:
 	for v in all_fps:
 		mean_fps += v
 	mean_fps /= maxf(float(all_fps.size()), 1.0)
+	all_frame_ms.sort()
+	var g_p99_ms: float = all_frame_ms[mini(all_frame_ms.size() - 1, int(floor(all_frame_ms.size() * 0.99)))] if not all_frame_ms.is_empty() else 16.6
+	var g_p1_low := 1000.0 / maxf(g_p99_ms, 0.05)
 	var summary := {
 		"profile": GraphicsProfiles.NAMES[prof],
 		"display": DisplayServer.get_name(),
@@ -181,6 +205,7 @@ func _initialize() -> void:
 		"resolution": "%dx%d" % [win_sz.x, win_sz.y],
 		"boot_ms": boot_ms,
 		"overall_avg_fps": snappedf(mean_fps, 0.1),
+		"overall_1pct_low_fps": snappedf(g_p1_low, 0.1),
 		"overall_min_fps": snappedf(global_min_fps, 0.1),
 		"spots": results,
 	}
@@ -188,7 +213,7 @@ func _initialize() -> void:
 	if jf != null:
 		jf.store_string(JSON.stringify(summary, "\t"))
 		jf.close()
-	print("[gpu_qa] RESUMEN %s: avg_fps=%.1f | min_fps=%.1f | boot=%d ms" % [
-		GraphicsProfiles.NAMES[prof], mean_fps, global_min_fps, boot_ms
+	print("[gpu_qa] RESUMEN %s: avg_fps=%.1f | 1pct_low=%.1f | min_fps=%.1f | boot=%d ms" % [
+		GraphicsProfiles.NAMES[prof], mean_fps, g_p1_low, global_min_fps, boot_ms
 	])
 	quit(0)

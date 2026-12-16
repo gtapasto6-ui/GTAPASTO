@@ -114,6 +114,32 @@ def build_banca_plaza(out_dir):
     export_glb(os.path.join(out_dir, "props", "banca_plaza_narino.glb"))
 
 
+def build_semaforo_pasto(out_dir):
+    clear_scene()
+    m_pole = make_pbr_mat("SignalPole", (0.16, 0.17, 0.19), 0.65, 0.4)
+    m_r = make_pbr_mat("LensRed", (0.98, 0.18, 0.15), 0.2, 0.0)
+    m_y = make_pbr_mat("LensYellow", (1.0, 0.82, 0.12), 0.2, 0.0)
+    m_g = make_pbr_mat("LensGreen", (0.15, 0.95, 0.30), 0.2, 0.0)
+    add_box("Poste", (0, 0, 2.7), (0.18, 0.18, 5.4), m_pole)
+    add_box("Brazo", (-1.4, 0, 5.2), (2.9, 0.14, 0.14), m_pole)
+    add_box("Cabeza", (-2.4, 0, 4.95), (0.38, 0.34, 1.05), m_pole)
+    add_box("Rojo", (-2.4, 0.18, 5.25), (0.22, 0.06, 0.22), m_r)
+    add_box("Amarillo", (-2.4, 0.18, 4.95), (0.22, 0.06, 0.22), m_y)
+    add_box("Verde", (-2.4, 0.18, 4.65), (0.22, 0.06, 0.22), m_g)
+    export_glb(os.path.join(out_dir, "props", "semaforo_pasto.glb"))
+
+
+def build_totem_udenar(out_dir):
+    clear_scene()
+    m_conc = make_pbr_mat("AndeanStone", (0.76, 0.74, 0.70), 0.88, 0.0)
+    m_blue = make_pbr_mat("UdenarBlue", (0.14, 0.34, 0.58), 0.75, 0.0)
+    add_box("Base", (0, 0, 0.25), (4.8, 1.2, 0.5), m_conc)
+    add_box("Cuerpo", (0, 0, 2.1), (4.2, 0.45, 3.2), m_blue)
+    add_box("Remate", (0, 0, 3.85), (4.6, 0.72, 0.28), m_conc)
+    add_box("Totem-colonly", (0, 0, 1.8), (4.6, 1.0, 3.6), None)
+    export_glb(os.path.join(out_dir, "landmarks", "udenar_totem.glb"))
+
+
 def main():
     out_dir = "assets/models"
     if "--out" in sys.argv:
@@ -123,6 +149,8 @@ def main():
     build_monumento_narino(out_dir)
     build_farol_republicano(out_dir)
     build_banca_plaza(out_dir)
+    build_semaforo_pasto(out_dir)
+    build_totem_udenar(out_dir)
 
 
 if __name__ == "__main__":

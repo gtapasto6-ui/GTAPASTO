@@ -98,6 +98,6 @@ Probado en **Linux Mint (X11 `:0`)** con **Godot 4.7.2-stable**, `--rendering-me
 ~/Applications/Godot/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-method gl_compatibility --resolution 1280x720 --script res://tools/gpu_bench_visual.gd -- /tmp/pasto_gpu_qa 1 45
 ```
 
-Resultados de referencia en AMD Radeon Vega (`1280×720`, Fase 8 con Vertical Slice Centro Histórico y PSEC v3):
-- **BAJO:** `48,3 FPS` promedio (`61,1 FPS` en Plaza de Nariño, `200 MB` VRAM, `344–354 MB` RAM).
-- **MEDIO (caché caliente):** `35,8 FPS` promedio (`213 MB` VRAM, `359–372 MB` RAM).
+Resultados de referencia en AMD Radeon Vega (`1280×720`, Fase 8.1 con 5 Vertical Slices, 48 semáforos y 60 frames/zona):
+- **BAJO:** `47,1 FPS` promedio / `19,7 FPS` 1% low (`60,7 FPS` Udenar, `51,3 FPS` Plaza de Nariño, `200–201 MB` VRAM, `339–356 MB` RAM).
+- **MEDIO:** `29,7 FPS` promedio / `8,9 FPS` 1% low (`214–215 MB` VRAM, `351–375 MB` RAM).
