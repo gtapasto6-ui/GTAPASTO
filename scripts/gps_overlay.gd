@@ -15,11 +15,11 @@ func _fmt_turn() -> String:
 	return "Gira a la %s" % side
 
 func _txt(s: String, pos: Vector2, fs: int, col: Color, center_x := false) -> void:
-	var f := ThemeDB.fallback_font
+	var f := UITheme.font_bold()
 	var p := pos
 	if center_x:
 		p.x -= f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5
-	draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
+	draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.02, 0.04, 0.92))
 	draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 func _draw() -> void:
@@ -62,10 +62,10 @@ func _draw_marker(vs: Vector2, total: float) -> void:
 
 func _draw_panel(vs: Vector2, total: float) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.05, 0.08, 0.80)
+	sb.bg_color = Color(0.06, 0.07, 0.09, 0.88)
 	sb.set_corner_radius_all(12)
 	sb.set_border_width_all(2)
-	sb.border_color = Color(1.0, 0.25, 0.9, 0.7)
+	sb.border_color = Color(GPS.ROUTE_COL.r, GPS.ROUTE_COL.g, GPS.ROUTE_COL.b, 0.85)
 	var pw := 440.0
 	var rc := Rect2((vs.x - pw) * 0.5, 14, pw, 72)
 	draw_style_box(sb, rc)

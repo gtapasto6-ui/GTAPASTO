@@ -63,18 +63,29 @@ func _label(size: int, bold: bool = false, mono: bool = false) -> Label:
 
 func setup(world: Node) -> void:
 	w = world
-	# --- Minimapa 2D (estetica circular/redondeada; P4 lo eleva a mapa Rockstar completo)
+	# --- Minimapa circular estilo Rockstar (clip nativo con Panel redondeado a radio = 108)
+	var mm_clip := Panel.new()
+	mm_clip.anchor_top = 1.0
+	mm_clip.anchor_bottom = 1.0
+	mm_clip.offset_left = 22
+	mm_clip.offset_right = 238
+	mm_clip.offset_top = -256
+	mm_clip.offset_bottom = -40
+	var sb_clip := StyleBoxFlat.new()
+	sb_clip.bg_color = Color(0.06, 0.07, 0.09, 1.0)
+	sb_clip.set_corner_radius_all(108)
+	sb_clip.anti_aliasing = true
+	mm_clip.add_theme_stylebox_override("panel", sb_clip)
+	mm_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	mm_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(mm_clip)
+
 	mini = MapView.new()
 	mini.gps = w.gps
 	mini.is_mini = true
-	mini.anchor_top = 1.0
-	mini.anchor_bottom = 1.0
-	mini.offset_left = 22
-	mini.offset_right = 238
-	mini.offset_top = -256
-	mini.offset_bottom = -40
+	mini.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mini)
+	mm_clip.add_child(mini)
 
 	_mm_ring = Panel.new()
 	_mm_ring.anchor_top = 1.0
@@ -85,11 +96,11 @@ func setup(world: Node) -> void:
 	_mm_ring.offset_bottom = -40
 	var sb_ring := StyleBoxFlat.new()
 	sb_ring.draw_center = false
-	sb_ring.set_corner_radius_all(12)
+	sb_ring.set_corner_radius_all(108)
 	sb_ring.set_border_width_all(3)
-	sb_ring.border_color = Color(0.06, 0.07, 0.09, 0.94)
-	sb_ring.shadow_color = Color(0, 0, 0, 0.45)
-	sb_ring.shadow_size = 10
+	sb_ring.border_color = Color(0.95, 0.40, 0.17, 0.72)
+	sb_ring.shadow_color = Color(0, 0, 0, 0.55)
+	sb_ring.shadow_size = 12
 	sb_ring.anti_aliasing = true
 	_mm_ring.add_theme_stylebox_override("panel", sb_ring)
 	_mm_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
