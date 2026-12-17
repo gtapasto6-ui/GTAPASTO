@@ -46,19 +46,28 @@ func _initialize() -> void:
 			s.rig.yaw = face
 			await process_frame
 		var ms := 0.0
-		var n := 2
+		var min_fps := 9999.0
+		var n := 30 if DisplayServer.get_name() == "headless" else 2
 		for k in n:
 			s.rig.yaw = face
 			var a := Time.get_ticks_usec()
 			await process_frame
-			ms += (Time.get_ticks_usec() - a) / 1000.0
-		await RenderingServer.frame_post_draw
+			var dt_ms := (Time.get_ticks_usec() - a) / 1000.0
+			ms += dt_ms
+			if dt_ms > 0.01:
+				min_fps = minf(min_fps, 1000.0 / dt_ms)
+		var avg_ms := ms / float(n)
+		var avg_fps := 1000.0 / maxf(avg_ms, 0.01)
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
 		var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		var pr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var ob := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 		var tm := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
-		print("[bench] punto %d: frame_ms=%.1f draw_calls=%d objetos=%d primitivas=%d tex_mem_MB=%.0f" % [i, ms / n, dc, ob, pr, tm / 1048576.0])
-		root.get_viewport().get_texture().get_image().save_png("%s_p%d.png" % [prefix, i])
+		var mem_mb := OS.get_static_memory_usage() / 1048576.0
+		print("[bench] punto %d: frame_ms=%.2f avg_fps=%.1f min_fps=%.1f ram_static_MB=%.1f draw_calls=%d objetos=%d primitivas=%d tex_mem_MB=%.0f" % [i, avg_ms, avg_fps, min_fps, mem_mb, dc, ob, pr, tm / 1048576.0])
+		if DisplayServer.get_name() != "headless":
+			root.get_viewport().get_texture().get_image().save_png("%s_p%d.png" % [prefix, i])
 		i += 1
 	if s.daynight.lamps != null:
 		var vis := 0

@@ -1,8 +1,8 @@
 class_name Wallet
 extends RefCounted
-## Dinero del jugador: efectivo (en la mano) y banco. De momento SOLO guarda el valor inicial;
-## todavia no hay formas de ganar ni gastar dinero (eso se desarrolla despues). Cuando las haya,
-## basta llamar add_cash()/add_bank() y la interfaz (MoneyHud) anima el cambio sola.
+## Fuente unica de verdad del dinero del jugador: efectivo (cash) y cuenta bancaria (bank).
+## Todas las recompensas (Missions, StoryMissions), compras/servicios (PlayerStats, InteriorManager)
+## y multas/hospital (world.gd) pasan por add_cash()/add_bank(); la interfaz (MoneyHud) anima cambios.
 
 signal changed(cash: int, bank: int)
 
@@ -13,11 +13,11 @@ var cash := START_CASH
 var bank := START_BANK
 
 func set_cash(v: int) -> void:
-	cash = v
+	cash = maxi(v, 0)
 	changed.emit(cash, bank)
 
 func set_bank(v: int) -> void:
-	bank = v
+	bank = maxi(v, 0)
 	changed.emit(cash, bank)
 
 func add_cash(d: int) -> void:

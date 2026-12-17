@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpvtyfubl7kv4"
 path.s3tc="res://.godot/imported/ped_policia_0.jpg-36bf09d912d0142b0aebf0eda1d3094f.s3tc.ctex"
+path.etc2="res://.godot/imported/ped_policia_0.jpg-36bf09d912d0142b0aebf0eda1d3094f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/peatones/ped_policia_0.jpg"
-dest_files=["res://.godot/imported/ped_policia_0.jpg-36bf09d912d0142b0aebf0eda1d3094f.s3tc.ctex"]
+dest_files=["res://.godot/imported/ped_policia_0.jpg-36bf09d912d0142b0aebf0eda1d3094f.s3tc.ctex", "res://.godot/imported/ped_policia_0.jpg-36bf09d912d0142b0aebf0eda1d3094f.etc2.ctex"]
 
 [params]
 

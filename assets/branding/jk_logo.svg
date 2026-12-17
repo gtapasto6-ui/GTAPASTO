@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  
+  <g transform="translate(960, 390)">
+    <!-- Aro exterior fino minimalista -->
+    <circle cx="0" cy="0" r="136" fill="none" stroke="#FAFAFA" stroke-width="5.5" opacity="0.92"/>
+    <!-- Arco interior sutil -->
+    <path d="M -86 -86 A 122 122 0 0 1 86 -86" fill="none" stroke="#FAFAFA" stroke-width="2" opacity="0.32"/>
+    <!-- Monograma geometrico J + K -->
+    <!-- Letra J estilizada -->
+    <path d="M -18 -64 L -18 22 C -18 54 -40 68 -68 62" fill="none" stroke="#FAFAFA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Linea vertical de K -->
+    <line x1="16" y1="-64" x2="16" y2="62" stroke="#FAFAFA" stroke-width="11" stroke-linecap="round"/>
+    <!-- Diagonales precisas de K -->
+    <path d="M 74 -62 L 20 0 L 76 62" fill="none" stroke="#FAFAFA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Punto de acento Naranja Pastuso (#E85D2C) -->
+    <circle cx="-18" cy="-84" r="7.5" fill="#E85D2C"/>
+  </g>
+  <!-- Tipografia limpia estilo Apple -->
+  <text x="960" y="645" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="600" font-size="88" letter-spacing="3" fill="#FAFAFA">johan-kenneth</text>
+  <text x="960" y="718" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="400" font-size="30" letter-spacing="18" fill="#A0A4AC">PRODUCTIONS</text>
+  <line x1="870" y1="752" x2="1050" y2="752" stroke="#E85D2C" stroke-width="2.5" opacity="0.85"/>
+</svg>

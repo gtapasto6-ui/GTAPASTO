@@ -1,0 +1,221 @@
+12-17 12:49:28.588 I/ActivityTaskManager(  629): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher} with LAUNCH_SINGLE_INSTANCE_PER_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-17 12:49:28.602 I/ActivityManager(  629): Start proc 2217:com.pasto.gta/u0a192 for next-top-activity {com.pasto.gta/com.godot.game.GodotAppLauncher}
+12-17 12:49:28.655 I/com.pasto.gta( 2217): Late-enabling -Xcheck:jni
+12-17 12:49:28.668 I/com.pasto.gta( 2217): Using CollectorTypeCC GC.
+12-17 12:49:28.668 W/com.pasto.gta( 2217): Unexpected CPU variant for x86: x86_64.
+12-17 12:49:28.668 W/com.pasto.gta( 2217): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-17 12:49:28.707 V/WindowManagerShell(  859): Transition requested: android.os.BinderProxy@9237a0f TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=37 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} topActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} origActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} numActivities=1 lastActiveTime=92522 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@9e5ba9c} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{6542ca5 com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-17 12:49:28.849 W/ziparchive( 2217): Unable to open '/data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/base.dm': No such file or directory
+12-17 12:49:28.849 W/ziparchive( 2217): Unable to open '/data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/base.dm': No such file or directory
+12-17 12:49:28.873 D/CoreBackPreview(  629): Window{4caadfe u0 Splash Screen com.pasto.gta}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e91040c, mPriority=0, mIsAnimationCallback=false}
+12-17 12:49:28.916 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:28.984 I/tombstoned(  240): received crash request for pid 1496
+12-17 12:49:29.010 V/WindowManager(  629): Sent Transition #5 createdAt=12-17 12:49:28.575 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=37 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} topActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} origActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} numActivities=1 lastActiveTime=92522 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{14209c2 Task{37eeabd #37 type=standard A=10192:com.pasto.gta}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{62373d3 com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-17 12:49:29.028 V/WindowManager(  629):     info={id=5 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{14209c2 Task{37eeabd #37 type=standard A=10192:com.pasto.gta}}} m=OPEN f=NONE leash=Surface(name=Task=37)/@0x2b1c8a4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0 endFixedRotation=1},{WCT{RemoteToken{294cb10 Task{46d137c #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x253a9c9 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-17 12:49:29.320 W/OpenGLRenderer( 1473): Unknown dataspace 0
+12-17 12:49:29.862 I/tombstoned(  240): received crash request for pid 1673
+12-17 12:49:30.115 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 1000ms for connection
+12-17 12:49:30.115 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 11000ms for connection
+12-17 12:49:30.116 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 20999ms for connection
+12-17 12:49:30.116 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 30999ms for connection
+12-17 12:49:30.119 V/WindowManager(  629):     info={id=6 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{14209c2 Task{37eeabd #37 type=standard A=10192:com.pasto.gta}}} m=CHANGE f=NONE p=WCT{RemoteToken{694394 DefaultTaskDisplayArea@200944612}} leash=Surface(name=Task=37)/@0x2b1c8a4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{694394 DefaultTaskDisplayArea@200944612}} m=CHANGE f=NONE p=WCT{RemoteToken{7e10e3d Display{#0 state=ON size=1280x720 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x49625d0 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{7e10e3d Display{#0 state=ON size=1280x720 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x70d40bb sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:3}]}
+12-17 12:49:30.119 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 40996ms for connection
+12-17 12:49:30.120 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 50995ms for connection
+12-17 12:49:30.120 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 60995ms for connection
+12-17 12:49:30.120 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 70995ms for connection
+12-17 12:49:30.120 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 80995ms for connection
+12-17 12:49:30.120 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.settings.DrivingConditionProvider in 90995ms for connection
+12-17 12:49:30.150 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:30.162 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:30.349 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:30.401 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 100714ms for connection
+12-17 12:49:30.401 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.SharingTileService in 110714ms for connection
+12-17 12:49:30.401 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.backup.component.D2dTransportService in 120714ms for connection
+12-17 12:49:30.408 W/ActivityManager(  629): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 993ms for other
+12-17 12:49:30.408 W/ActivityManager(  629): Rescheduling restart of crashed service com.google.android.gms/.nearby.sharing.SharingTileService in 10993ms for other
+12-17 12:49:30.408 W/ActivityManager(  629): Rescheduling restart of crashed service com.google.android.gms/.backup.component.D2dTransportService in 20993ms for other
+12-17 12:49:30.876 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:30.906 I/OpenGLRenderer(  859): Davey! duration=1257ms; Flags=0, FrameTimelineVsyncId=5959, IntendedVsync=93583053427, Vsync=93999720077, InputEventId=0, HandleInputStart=94015291223, AnimationStart=94015292516, PerformTraversalsStart=94015342149, DrawStart=94815816381, FrameDeadline=93599720093, FrameInterval=94014596801, FrameStartTime=16666666, SyncQueued=94815904576, SyncStart=94819411664, IssueDrawCommandsStart=94819462329, SwapBuffers=94829082463, FrameCompleted=94844086265, DequeueBufferDuration=7748072, QueueBufferDuration=4945977, GpuCompleted=94836273631, SwapBuffersCompleted=94844086265, DisplayPresentTime=0, CommandSubmissionCompleted=94829082463, 
+12-17 12:49:30.962 I/OpenGLRenderer(  859): Davey! duration=723ms; Flags=0, FrameTimelineVsyncId=6061, IntendedVsync=94116386739, Vsync=94299720065, InputEventId=0, HandleInputStart=94334217188, AnimationStart=94334218350, PerformTraversalsStart=94334218571, DrawStart=94816838347, FrameDeadline=94299720065, FrameInterval=94303813972, FrameStartTime=16666666, SyncQueued=94816858836, SyncStart=94846690078, IssueDrawCommandsStart=94846725304, SwapBuffers=94848354831, FrameCompleted=94869835191, DequeueBufferDuration=8309555, QueueBufferDuration=282049, GpuCompleted=94867829428, SwapBuffersCompleted=94869835191, DisplayPresentTime=0, CommandSubmissionCompleted=94848354831, 
+12-17 12:49:30.999 E/OpenGLRenderer(  859): Unable to match the desired swap behavior.
+12-17 12:49:31.013 I/OpenGLRenderer(  859): Davey! duration=789ms; Flags=0, FrameTimelineVsyncId=6061, IntendedVsync=94116386739, Vsync=94299720065, InputEventId=0, HandleInputStart=94334217188, AnimationStart=94334218350, PerformTraversalsStart=94334218571, DrawStart=94876587516, FrameDeadline=94399720061, FrameInterval=94303813972, FrameStartTime=16666666, SyncQueued=94876606351, SyncStart=94893810320, IssueDrawCommandsStart=94893839835, SwapBuffers=94895843754, FrameCompleted=94923064901, DequeueBufferDuration=15150486, QueueBufferDuration=3267589, GpuCompleted=94907840466, SwapBuffersCompleted=94923064901, DisplayPresentTime=0, CommandSubmissionCompleted=94895843754, 
+12-17 12:49:31.018 I/OpenGLRenderer(  859): Davey! duration=1369ms; Flags=0, FrameTimelineVsyncId=5959, IntendedVsync=93583053427, Vsync=93999720077, InputEventId=0, HandleInputStart=94015291223, AnimationStart=94015292516, PerformTraversalsStart=94015342149, DrawStart=94938860859, FrameDeadline=93599720093, FrameInterval=94014596801, FrameStartTime=16666666, SyncQueued=94939028464, SyncStart=94940123527, IssueDrawCommandsStart=94940203517, SwapBuffers=94942955839, FrameCompleted=94953430156, DequeueBufferDuration=7418174, QueueBufferDuration=134753, GpuCompleted=94950356100, SwapBuffersCompleted=94953430156, DisplayPresentTime=0, CommandSubmissionCompleted=94942955839, 
+12-17 12:49:31.054 I/OpenGLRenderer(  859): Davey! duration=972ms; Flags=0, FrameTimelineVsyncId=6052, IntendedVsync=94016386743, Vsync=94949720039, InputEventId=0, HandleInputStart=94966043885, AnimationStart=94966044726, PerformTraversalsStart=94966250623, DrawStart=94972669382, FrameDeadline=94883053375, FrameInterval=94964849404, FrameStartTime=16666666, SyncQueued=94972711190, SyncStart=94973977195, IssueDrawCommandsStart=94974029814, SwapBuffers=94976803486, FrameCompleted=94989987655, DequeueBufferDuration=10896547, QueueBufferDuration=149391, GpuCompleted=94984767083, SwapBuffersCompleted=94989987655, DisplayPresentTime=0, CommandSubmissionCompleted=94976803486, 
+12-17 12:49:31.075 I/OpenGLRenderer(  859): Davey! duration=989ms; Flags=0, FrameTimelineVsyncId=6052, IntendedVsync=94016386743, Vsync=94949720039, InputEventId=0, HandleInputStart=94966043885, AnimationStart=94966044726, PerformTraversalsStart=94966250623, DrawStart=94990651219, FrameDeadline=94983053371, FrameInterval=94964849404, FrameStartTime=16666666, SyncQueued=94990926195, SyncStart=94994313840, IssueDrawCommandsStart=94994487205, SwapBuffers=94996848774, FrameCompleted=95009072882, DequeueBufferDuration=7121037, QueueBufferDuration=283713, GpuCompleted=95001842450, SwapBuffersCompleted=95009072882, DisplayPresentTime=0, CommandSubmissionCompleted=94996848774, 
+12-17 12:49:31.252 W/OpenGLRenderer( 1089): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 12:49:31.252 W/OpenGLRenderer( 1089): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 12:49:32.352 D/nativeloader( 2217): Configuring clns-6 for other apk /data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/lib/x86_64:/data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.pasto.gta
+12-17 12:49:32.363 V/GraphicsEnvironment( 2217): ANGLE GameManagerService for com.pasto.gta: false
+12-17 12:49:32.363 V/GraphicsEnvironment( 2217): com.pasto.gta is not listed in per-application setting
+12-17 12:49:33.121 D/GodotActivity( 2217): Project command line parameters: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-17 12:49:33.123 D/GodotActivity( 2217): Launch intent Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } with parameters []
+12-17 12:49:33.147 V/GodotActivity( 2217): Creating new Godot fragment instance.
+12-17 12:49:33.173 V/Godot   ( 2217): Initializing Godot plugin registry
+12-17 12:49:33.198 I/GodotPluginRegistry( 2217): Registering runtime plugin AndroidRuntime
+12-17 12:49:33.198 V/Godot   ( 2217): InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-17 12:49:34.026 I/AiAiAdaptiveAudio( 1589): AdaptiveAudio config updated, new config=AdaptiveAudioConfig{shouldEnableAdaptiveAudio=false, shouldBypassQprCheck=false, shouldLimitCalibration=true, shouldShowDebugNotification=false, userSettingDefaultValue=false, crashOnError=true, shouldShowPromoNotification=false, useSilenceDetectorStateBugFix=false}
+12-17 12:49:40.299 I/tombstoned(  240): received crash request for pid 1636
+12-17 12:49:40.326 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.apps.messaging/com.google.android.ims.binding.SystemBindingService in 1000ms for connection
+12-17 12:49:41.602 V/DynamiteModule( 1719): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-17 12:49:41.609 V/DynamiteModule( 1719): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-17 12:49:41.991 I/tombstoned(  240): received crash request for pid 2321
+12-17 12:49:42.884 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 1000ms for connection
+12-17 12:49:42.894 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 10990ms for connection
+12-17 12:49:42.894 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 20990ms for connection
+12-17 12:49:42.894 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 30990ms for connection
+12-17 12:49:42.894 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 203980ms for connection
+12-17 12:49:42.895 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 40989ms for connection
+12-17 12:49:42.895 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.settings.DrivingConditionProvider in 363980ms for connection
+12-17 12:49:42.895 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 50989ms for connection
+12-17 12:49:42.895 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 60989ms for connection
+12-17 12:49:42.895 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 70989ms for connection
+12-17 12:49:42.934 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService in 80950ms for connection
+12-17 12:49:42.935 W/ActivityManager(  629): Scheduling restart of crashed service com.google.android.googlequicksearchbox/com.google.android.apps.gsa.nga.engine.viss.NgaService in 90949ms for connection
+12-17 12:49:43.401 W/ActivityManager(  629): Rescheduling restart of crashed service com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService in 533ms for other
+12-17 12:49:48.401 V/DynamiteModule( 3072): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-17 12:49:48.459 D/StrictMode( 2999): 	at com.google.android.gms.dynamiteloader.DynamiteLoaderV2.loadModule2NoCrashUtils(:com.google.android.gms.dynamite_dynamiteloader@231818047@23.18.18 (190800-0):28)
+12-17 12:49:53.494 I/NamespaceManager( 2342): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:49:59.200 W/InputDispatcher(  629): Not sending touch gesture to 1c5c026 ActivityRecordInputSink com.pasto.gta/com.godot.game.GodotApp because it has config NO_INPUT_CHANNEL
+12-17 12:50:00.810 W/InputDispatcher(  629): Not sending touch gesture to 1c5c026 ActivityRecordInputSink com.pasto.gta/com.godot.game.GodotApp because it has config NO_INPUT_CHANNEL
+12-17 12:50:00.953 V/DynamiteModule( 2377): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-17 12:50:02.374 W/InputDispatcher(  629): Waiting because no window has focus but ActivityRecord{79ac214 u0 com.pasto.gta/com.godot.game.GodotAppLauncher t37} may eventually add a window when it finishes starting up. Will wait for 5000ms
+12-17 12:50:02.480 V/Godot   ( 2217): Godot native layer initialization completed: true
+12-17 12:50:02.480 V/Godot   ( 2217): Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-17 12:50:03.738 I/OpenGLRenderer(  859): Davey! duration=1211ms; Flags=0, FrameTimelineVsyncId=7884, IntendedVsync=126449718779, Vsync=126449718779, InputEventId=0, HandleInputStart=126451032672, AnimationStart=126451033183, PerformTraversalsStart=126451240883, DrawStart=126451285727, FrameDeadline=126483052111, FrameInterval=126451029546, FrameStartTime=16666666, SyncQueued=126451325361, SyncStart=126452623226, IssueDrawCommandsStart=126452678078, SwapBuffers=127154143604, FrameCompleted=127662851442, DequeueBufferDuration=2596, QueueBufferDuration=148268, GpuCompleted=127662851442, SwapBuffersCompleted=127654739217, DisplayPresentTime=0, CommandSubmissionCompleted=127154143604, 
+12-17 12:50:03.916 V/DynamiteModule( 3176): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-17 12:50:05.133 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:07.379 I/WindowManager(  629): ANR in ActivityRecord{79ac214 u0 com.pasto.gta/com.godot.game.GodotAppLauncher t37}.  Reason: Input dispatching timed out (Application does not have a focused window)
+12-17 12:50:07.379 W/InputDispatcher(  629): Waiting because no window has focus but ActivityRecord{79ac214 u0 com.pasto.gta/com.godot.game.GodotAppLauncher t37} may eventually add a window when it finishes starting up. Will wait for 5000ms
+12-17 12:50:07.383 I/com.pasto.gta( 2217): Thread[5,tid=2223,WaitingInMainSignalCatcherLoop,Thread*=0x73f6b022df50,peer=0x12f83bc8,"Signal Catcher"]: reacting to signal 3
+12-17 12:50:07.383 I/com.pasto.gta( 2217): 
+12-17 12:50:12.383 I/WindowManager(  629): ANR in ActivityRecord{79ac214 u0 com.pasto.gta/com.godot.game.GodotAppLauncher t37}.  Reason: Input dispatching timed out (Application does not have a focused window)
+12-17 12:50:17.078 I/tombstoned(  240): received crash request for pid 2217
+12-17 12:50:17.078 I/com.pasto.gta( 2217): Wrote stack traces to tombstoned
+12-17 12:50:17.476 I/tombstoned(  240): received crash request for pid 629
+12-17 12:50:17.859 I/tombstoned(  240): received crash request for pid 1653
+12-17 12:50:17.930 I/tombstoned(  240): received crash request for pid 1048
+12-17 12:50:17.952 I/tombstoned(  240): received crash request for pid 1024
+12-17 12:50:17.981 I/tombstoned(  240): received crash request for pid 911
+12-17 12:50:18.211 I/tombstoned(  240): received crash request for pid 859
+12-17 12:50:18.618 I/tombstoned(  240): received crash request for pid 2896
+12-17 12:50:18.741 I/tombstoned(  240): received crash request for pid 1473
+12-17 12:50:18.752 E/ActivityManager(  629): ANR in com.pasto.gta (com.pasto.gta/com.godot.game.GodotAppLauncher)
+12-17 12:50:18.752 E/ActivityManager(  629): Parent: com.pasto.gta/com.godot.game.GodotAppLauncher
+12-17 12:50:18.752 E/ActivityManager(  629):   1.5% 2217/com.pasto.gta: 0% user + 1.5% kernel / faults: 5494 minor 905 major
+12-17 12:50:18.752 E/ActivityManager(  629):   2.8% 2217/com.pasto.gta: 0% user + 2.8% kernel / faults: 115 minor 4 major
+12-17 12:50:18.753 E/ActivityManager(  629): App ANR on incremental package com.pasto.gta which is 100% loaded.
+12-17 12:50:18.755 D/ActivityManager(  629): Completed ANR of com.pasto.gta in 11376ms, latency 0ms
+12-17 12:50:18.853 D/CoreBackPreview(  629): Window{7564d21 u0 Application Not Responding: com.pasto.gta}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.WindowOnBackInvokedDispatcher$OnBackInvokedCallbackWrapper@4a258a3, mPriority=0, mIsAnimationCallback=false}
+12-17 12:50:19.188 W/OpenGLRenderer(  629): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 12:50:19.188 W/OpenGLRenderer(  629): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 12:50:19.222 E/OpenGLRenderer(  629): Unable to match the desired swap behavior.
+12-17 12:50:19.898 I/OpenGLRenderer(  629): Davey! duration=1037ms; Flags=1, FrameTimelineVsyncId=9229, IntendedVsync=142783051459, Vsync=142783051459, InputEventId=0, HandleInputStart=142792319382, AnimationStart=142792319673, PerformTraversalsStart=142792319843, DrawStart=143164665814, FrameDeadline=142799718125, FrameInterval=142792315935, FrameStartTime=16666666, SyncQueued=143166099704, SyncStart=143178020683, IssueDrawCommandsStart=143185706359, SwapBuffers=143816072938, FrameCompleted=143832087245, DequeueBufferDuration=3086, QueueBufferDuration=252503, GpuCompleted=143832087245, SwapBuffersCompleted=143819563946, DisplayPresentTime=288234774265332736, CommandSubmissionCompleted=143816072938, 
+12-17 12:50:35.112 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:35.377 V/Godot   ( 2217): Godot native layer setup completed
+12-17 12:50:35.378 V/Godot   ( 2217): OnInitRenderView: GodotFragment{925adf} (617f2e41-d023-4f2f-999b-6f2b2db724a4 id=0x7f07002c)
+12-17 12:50:35.832 D/Godot   ( 2217): Render view should be transparent: false
+12-17 12:50:35.981 D/Godot   ( 2217): renderingDevice: opengl3 (ProjectSettings)
+12-17 12:50:35.981 D/Godot   ( 2217): 			renderer: gl_compatibility (ProjectSettings)
+12-17 12:50:36.033 V/Godot   ( 2217): OnStart: GodotFragment{925adf} (617f2e41-d023-4f2f-999b-6f2b2db724a4 id=0x7f07002c)
+12-17 12:50:36.040 V/Godot   ( 2217): OnResume: GodotFragment{925adf} (617f2e41-d023-4f2f-999b-6f2b2db724a4 id=0x7f07002c)
+12-17 12:50:36.055 W/OpenGLRenderer( 2217): Unknown dataspace 0
+12-17 12:50:36.081 D/CoreBackPreview(  629): Window{4847c58 u0 com.pasto.gta/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f8cf7ed, mPriority=0, mIsAnimationCallback=false}
+12-17 12:50:36.123 W/OpenGLRenderer( 2217): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 12:50:36.126 W/OpenGLRenderer( 2217): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 12:50:36.188 W/RegularContextFactory( 2217): creating OpenGL ES 3.0 context :
+12-17 12:50:36.320 E/OpenGLRenderer( 2217): Unable to match the desired swap behavior.
+12-17 12:50:36.342 I/godot   ( 2217): Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-17 12:50:37.120 E/SurfaceSyncGroup( 2217): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[GodotAppLauncher]#1) as ready
+12-17 12:50:37.120 E/SurfaceSyncGroup( 2217): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[GodotAppLauncher]#2) as ready
+12-17 12:50:37.123 E/SurfaceSyncGroup( 2217): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(SurfaceView[com.pasto.gta/com.godot.game.GodotAppLauncher]#0) as ready
+12-17 12:50:37.134 W/ziparchive(  629): Unable to open '/data/app/~~z6m_IOMvQ_4INqqlenTHWw==/com.pasto.gta-oh5iThKfNdLNAEvzgY7lLg==/base.dm': No such file or directory
+12-17 12:50:37.323 I/ActivityTaskManager(  629): Displayed com.pasto.gta/com.godot.game.GodotAppLauncher for user 0: +1m8s554ms
+12-17 12:50:37.547 D/CoreBackPreview(  629): Window{4caadfe u0 Splash Screen com.pasto.gta EXITING}: Setting back callback null
+12-17 12:50:37.547 W/InputManager-JNI(  629): Input channel object '4caadfe Splash Screen com.pasto.gta (client)' was disposed without first being removed with the input manager!
+12-17 12:50:37.956 I/NnApiDriverManager( 2342): Registering application with GPU 'Android Emulator OpenGL ES Translator (AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic))' by 'Google (AMD)' [CONTEXT service_id=301 ]
+12-17 12:50:38.841 I/OpenGLRenderer( 2217): Davey! duration=702ms; Flags=0, FrameTimelineVsyncId=10448, IntendedVsync=162049717355, Vsync=162049717355, InputEventId=0, HandleInputStart=162054604118, AnimationStart=162054607334, PerformTraversalsStart=162730457604, DrawStart=162730677978, FrameDeadline=162083050687, FrameInterval=162054587597, FrameStartTime=16666666, SyncQueued=162730799786, SyncStart=162730826236, IssueDrawCommandsStart=162731728588, SwapBuffers=162733745772, FrameCompleted=162752411061, DequeueBufferDuration=3957, QueueBufferDuration=547718, GpuCompleted=162752411061, SwapBuffersCompleted=162738867588, DisplayPresentTime=7873811099956766066, CommandSubmissionCompleted=162733745772, 
+12-17 12:50:43.815 E/godot   ( 2217): WARNING: Failed to load cached shader, recompiling.
+12-17 12:50:43.815 E/godot   ( 2217):    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-17 12:50:43.869 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.264 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.344 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.358 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.402 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.446 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.471 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.491 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.512 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.570 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.602 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.631 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.675 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.698 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.729 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.745 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.761 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.778 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.791 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.804 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.824 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.842 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.857 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.866 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.872 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.891 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.922 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.940 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.956 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.973 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:44.992 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.000 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.019 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.049 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.077 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.098 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.118 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.165 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:50:45.462 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:50:46.498 I/godot   ( 2217): OpenGL API OpenGL ES 3.1 (4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5) - Compatibility - Using Device: Google (AMD) - Android Emulator OpenGL ES Translator (AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic))
+12-17 12:50:46.524 D/com.pasto.gta( 2217): PlayerBase::PlayerBase()
+12-17 12:50:46.524 D/com.pasto.gta( 2217): TrackPlayerBase::TrackPlayerBase()
+12-17 12:50:46.544 I/godot   ( 2217): 
+12-17 12:50:46.924 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:50:47.422 I/AppsFilter(  629): interaction: PackageSetting{ce112b1 com.pasto.gta/10192} -> PackageSetting{56d1396 com.google.android.settings.intelligence/10122} BLOCKED
+12-17 12:50:48.080 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:50:49.830 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:50:52.138 I/org.webrtc.Logging( 4465): CrashStartupListener: Checking conference crashes for 0 account(s).
+12-17 12:51:06.186 V/Godot   ( 2217): OnGodotSetupCompleted
+12-17 12:51:08.452 V/Godot   ( 2217): OnGodotMainLoopStarted
+12-17 12:51:11.496 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:11.701 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:11.888 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:12.122 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:16.324 I/AppsFilter(  629): interaction: PackageSetting{ce112b1 com.pasto.gta/10192} -> PackageSetting{81358d0 com.google.android.apps.restore/10118} BLOCKED
+12-17 12:51:21.888 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:21.996 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:22.907 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:23.260 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:23.663 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:23.744 W/A       ( 3072): Can't format flag AndroidGsaVelourJars__velour_crashtest_jar__name to integer.
+12-17 12:51:40.158 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:40.510 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:40.645 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:40.810 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:40.919 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.132 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.456 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.505 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.670 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.840 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:41.853 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:42.301 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:42.728 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:42.744 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:42.779 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:42.810 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:43.030 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:43.141 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:43.326 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:51:43.339 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:53:36.648 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.
+12-17 12:53:37.020 I/NamespaceManager( 2896): Package com.google.android.crashrecovery name not found! Using module version.

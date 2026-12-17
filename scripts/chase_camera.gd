@@ -4,6 +4,7 @@ extends Node3D
 
 var yaw := 0.0
 var elevation := 0.32
+var sens_mult := 1.0
 var arm: SpringArm3D
 var cam: Camera3D
 var target: Node3D
@@ -34,10 +35,27 @@ func set_target(t: Node3D) -> void:
 		yaw = t.rotation.y
 	_idle = 2.0
 
+func snap_to_target(indoor := false) -> void:
+	if target == null:
+		return
+	var is_plane: bool = "is_plane" in target
+	_pos = target.global_position + Vector3(0, 2.4 if is_plane else 1.35, 0)
+	global_position = _pos
+	_first = false
+	if not is_plane and not ("driving" in target):
+		arm.spring_length = 2.1 if indoor else 2.8
+
+func set_sensitivity(s: float) -> void:
+	sens_mult = clampf(s, 0.3, 2.5)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * 0.003
-		elevation = clampf(elevation + event.relative.y * 0.003, 0.05, 1.3)
+		yaw -= event.relative.x * 0.003 * sens_mult
+		elevation = clampf(elevation + event.relative.y * 0.003 * sens_mult, 0.05, 1.3)
+		_idle = 0.0
+	elif event is InputEventScreenDrag:
+		yaw -= event.relative.x * 0.005 * sens_mult
+		elevation = clampf(elevation + event.relative.y * 0.005 * sens_mult, 0.05, 1.3)
 		_idle = 0.0
 
 func _process(delta: float) -> void:

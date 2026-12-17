@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clkscr53we4fb"
-path="res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.ctex"
+path.s3tc="res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.s3tc.ctex"
+path.etc2="res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/facade_brick.png"
-dest_files=["res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.ctex"]
+dest_files=["res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.s3tc.ctex", "res://.godot/imported/facade_brick.png-6200c70a3ef4e9115df90a866e9b13a5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

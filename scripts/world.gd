@@ -7,12 +7,16 @@ const CAR_COLORS := [Color(0.80, 0.12, 0.12), Color(0.15, 0.30, 0.65), Color(0.9
 	Color(0.55, 0.57, 0.60), Color(0.15, 0.50, 0.30), Color(0.85, 0.50, 0.12), Color(0.45, 0.10, 0.18)]
 
 var data: Dictionary
+var _android_frames := 0
 var listo := false          # true cuando termina de cargar
-var _carga: CanvasLayer
-var _carga_txt: Label
+var load_profile: Dictionary = {}   # tiempos de carga por etapa (ms)
+var _carga: LoadingScreen
 var terrain: TerrainBuilder
 var city: CityBuilder
 var props: PropsBuilder
+var slices: VerticalSliceManager
+var traffic_lights: TrafficLights
+var bus_transit: BusTransit
 var daynight: DayNight
 var hud: Hud
 var gps: GPS
@@ -40,43 +44,84 @@ var gangs: GangManager              # pandillas de todos los barrios
 var wanted: Wanted                  # estrellas de busqueda y patrullas
 var missions: Missions              # trabajos con pago (J)
 var weather: WeatherSystem           # clima: nublado, lluvia, niebla
+var sectors: SectorManager           # particion espacial por sectores y barrios descubiertos
+var stats: PlayerStats               # estadisticas e inventario consumible pastuso
+var reputation: ReputationSystem     # reputacion comunitaria por barrio
+var dialogue: NPCDialogue            # dialogo contextual pastuso offline
+var interiors: InteriorManager       # interiores 3D accesibles instanciados bajo demanda
+var ai_director: AIDirector          # rutinas urbanas horarias y adaptacion climatica
+var story: StoryMissions             # cadena narrativa original de Pasto (N)
+var pause_menu: PauseMenu            # menu de pausa, ajustes e inventario (ESC)
+var touch_controls: TouchControls    # controles tactiles adaptativos para Android
+var postprocess: PostProcessManager  # postprocesado fullscreen cinematografico (Fase 12 N1)
+var ambient_details: AmbientDetails  # niebla de ladera, decals y particulas ambientales (Fase 12 N1)
+var light_budget: LightBudget        # Fake GI bounce lights + ReflectionProbes (Fase 12 N2)
 
 func _ready() -> void:
+	var _t_all := Time.get_ticks_msec()
+	var _t := _t_all
+	if OS.has_feature("android"):
+		Engine.physics_ticks_per_second = 60
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	_setup_inputs()
 	_pantalla_carga()
 	await _aviso("Leyendo el mapa de Pasto... 5%")
 	if not _load_data():
-		_carga_txt.text = "ERROR: no se pudo leer data/map.json\nDescomprime el zip completo antes de abrir el proyecto."
+		if _carga != null:
+			_carga.set_error("ERROR: no se pudo leer data/map.json — descomprime el proyecto completo.")
 		return
+	load_profile["01_load_data"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	rng.seed = 2024
 	Ground.load_terrain()
+	load_profile["02_ground"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Levantando el terreno... 10%")
+	_load_stations()
+	var init_p := Vector2(float(stations[0]["x"]), float(stations[0]["z"])) if stations.size() > 0 else Vector2.INF
 	terrain = TerrainBuilder.new()
 	add_child(terrain)
-	terrain.build(data)
+	terrain.build(data, init_p)
+	load_profile["03_terrain"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Trazando las calles... 20%")
 	city = CityBuilder.new()
 	add_child(city)
 	city.progreso = _aviso
-	await city.build(data)
+	await city.build(data, init_p)
+	load_profile["04_city"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Postes, arboles y carros... 85%")
 	props = PropsBuilder.new()
 	add_child(props)
 	props.build(data, city)
+	traffic_lights = TrafficLights.new()
+	add_child(traffic_lights)
+	traffic_lights.build(city)
+	load_profile["05_props"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=05_props ms=%d" % int(load_profile["05_props"]))
 	await _aviso("Trafico y gente... 92%")
+	if not OS.has_feature("android"):
+		Pedestrian.preload_scenes()
 	_build_nets()
 	_spawn_actors()
+	load_profile["06_actors"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=06_actors ms=%d veh_pre=%d veh_lazy=%d" % [int(load_profile["06_actors"]), Traffic.glb_preloaded_count, Traffic.glb_lazy_count])
 	await _aviso("Pandillas de los barrios... 94%")
 	gangs = GangManager.new()
 	add_child(gangs)
 	gangs.setup(self)
+	load_profile["07_gangs"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=07_gangs ms=%d" % int(load_profile["07_gangs"]))
 	wanted = Wanted.new()
 	add_child(wanted)
 	wanted.setup(self)
+	load_profile["08_wanted"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
 	await _aviso("Dibujando el mapa... 96%")
 	gps = GPS.new()
 	add_child(gps)
 	await gps.setup(self)
+	bus_transit = BusTransit.new()
+	add_child(bus_transit)
+	bus_transit.setup(self)
+	load_profile["09_gps"] = Time.get_ticks_msec() - _t; _t = Time.get_ticks_msec()
+	print("[world] stage=09_gps ms=%d" % int(load_profile["09_gps"]))
 	daynight = DayNight.new()
 	add_child(daynight)
 	daynight.setup(self, terrain, city, props)
@@ -84,26 +129,99 @@ func _ready() -> void:
 	weather = WeatherSystem.new()
 	add_child(weather)
 	weather.setup(daynight, rig)
+	postprocess = PostProcessManager.new()
+	add_child(postprocess)
+	postprocess.setup(daynight)
+	ambient_details = AmbientDetails.new()
+	add_child(ambient_details)
+	ambient_details.setup(self)
+	light_budget = LightBudget.new()
+	add_child(light_budget)
+	light_budget.setup(self)
+	sectors = SectorManager.new()
+	add_child(sectors)
+	sectors.setup(self)
+	slices = VerticalSliceManager.new()
+	add_child(slices)
+	slices.setup(self)
+	sectors.barrio_discovered.connect(func(b: String, c: int, t: int):
+		if listo:
+			_show_toast("Nuevo barrio descubierto: %s  (%d/%d)" % [b, c, t])
+	)
+	stats = PlayerStats.new()
+	add_child(stats)
+	stats.setup(self)
+	reputation = ReputationSystem.new()
+	add_child(reputation)
+	dialogue = NPCDialogue.new()
+	add_child(dialogue)
+	dialogue.setup(self)
+	interiors = InteriorManager.new()
+	add_child(interiors)
+	interiors.setup(self)
+	ai_director = AIDirector.new()
+	add_child(ai_director)
+	ai_director.setup(self)
 	GraphicsProfiles.apply(self, GraphicsProfiles.saved_level())
+	SettingsMenu.apply_to_world(self)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	if OS.has_feature("android"):
+		print("[world] stage=10a_hud ms=%d" % (Time.get_ticks_msec() - _t))
 	radio = Radio.new()
 	add_child(radio)
 	radio.setup(self)
 	var amb := Ambience.new()
 	add_child(amb)
-	amb.setup(daynight, rig)
+	amb.setup(daynight, rig, weather, interiors)
+	if OS.has_feature("android"):
+		print("[world] stage=10b_audio ms=%d" % (Time.get_ticks_msec() - _t))
 	missions = Missions.new()
 	add_child(missions)
 	missions.setup(self)
+	story = StoryMissions.new()
+	add_child(story)
+	story.setup(self)
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	pause_menu.setup(self)
+	touch_controls = TouchControls.new()
+	add_child(touch_controls)
+	touch_controls.setup(self)
 	car.damage.exploded.connect(_on_car_exploded)
 	var life: Node = load("res://scripts/life.gd").new()
 	add_child(life)
 	life.setup(self)
-	_carga.queue_free()
+	load_profile["10_ui_audio_rest"] = Time.get_ticks_msec() - _t
+	if OS.has_feature("android"):
+		print("[world] stage=10c_rest ms=%d" % int(load_profile["10_ui_audio_rest"]))
+	# Activa la camara 3D recien cuando GraphicsProfiles, DayNight y UI estan listos (evita doble compilacion de shaders)
+	if rig != null and rig.cam != null:
+		rig.cam.current = true
+	# Calentamiento breve de shaders en GPU bajo pantalla de carga (evita pico en el primer cuadro)
+	if DisplayServer.get_name() != "headless" and rig != null:
+		var old_yaw := rig.yaw
+		var warmup_steps := 1 if OS.has_feature("android") else 4
+		for k_w in warmup_steps:
+			rig.yaw = old_yaw + float(k_w) * (PI * 0.5)
+			rig.snap_to_target(false)
+			await get_tree().process_frame
+		rig.yaw = old_yaw
+		rig.snap_to_target(false)
+	load_profile["total_ms"] = Time.get_ticks_msec() - _t_all
+	print("[world] listo total_ms=%d vehiculos_glb_precargados=%d vehiculos_glb_lazy=%d" % [
+		int(load_profile["total_ms"]), Traffic.glb_preloaded_count, Traffic.glb_lazy_count
+	])
+	if _carga != null:
+		_carga.finish_and_fade()
 	listo = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if MainMenu.pending_load_save:
+		MainMenu.pending_load_save = false
+		if SaveSystem.has_save():
+			SaveSystem.load_game(self)
+	if not OS.has_feature("android"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--shot="):
@@ -148,6 +266,24 @@ func _setup_inputs() -> void:
 	_add_key("plane_call", KEY_P)
 	_add_key("plane_invert", KEY_I)
 	_add_key("jobs", KEY_J)
+	_add_key("story", KEY_N)
+	_add_key("quicksave", KEY_F5)
+	_add_key("quickload", KEY_F6)
+
+func _notification(what: int) -> void:
+	handle_mobile_lifecycle(what)
+
+func handle_mobile_lifecycle(what: int) -> void:
+	if not listo:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		if pause_menu != null and not pause_menu.is_open:
+			pause_menu.open_menu()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if gps != null and gps.is_map_open():
+			gps.toggle_map()
+		elif pause_menu != null:
+			pause_menu.toggle()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not listo:
@@ -156,6 +292,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use_pressed()
 	elif event.is_action_pressed("jobs"):
 		missions.toggle()
+	elif event.is_action_pressed("story"):
+		story.toggle()
+	elif event.is_action_pressed("quicksave"):
+		if SaveSystem.save_game(self):
+			_show_toast("Partida guardada  (F5)")
+		else:
+			_show_toast("No se pudo guardar la partida")
+	elif event.is_action_pressed("quickload"):
+		if SaveSystem.load_game(self):
+			_show_toast("Partida cargada  (F6)")
+		else:
+			_show_toast("No hay partida guardada todavía")
 	elif event.is_action_pressed("plane_call"):
 		_goto_plane()
 	elif event.is_action_pressed("plane_invert") and in_plane:
@@ -184,28 +332,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("vehicle") and not in_plane:
 		_cycle_vehicle()
 	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if gps != null and gps.is_map_open():
+			return
+		if interiors != null and interiors._menu_open:
+			interiors.close_service_menu()
+		elif pause_menu != null:
+			pause_menu.toggle()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if (pause_menu == null or not pause_menu.is_open) and (interiors == null or not interiors._menu_open):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # ---------------------------------------------------------------- pantalla de carga
 func _pantalla_carga() -> void:
-	_carga = CanvasLayer.new()
-	_carga.layer = 10
+	_carga = LoadingScreen.new()
 	add_child(_carga)
-	var fondo := ColorRect.new()
-	fondo.color = Color(0.07, 0.09, 0.12)
-	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_carga.add_child(fondo)
-	_carga_txt = Label.new()
-	_carga_txt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_carga_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_carga_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_carga_txt.add_theme_font_size_override("font_size", 30)
-	_carga.add_child(_carga_txt)
 
 func _aviso(texto: String) -> void:
-	_carga_txt.text = "PASTO\n\n" + texto
+	if _carga != null:
+		_carga.set_status_from_text(texto)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -240,6 +386,8 @@ func _build_nets() -> void:
 
 # ---------------------------------------------------------------- actores
 func _spawn_actors() -> void:
+	Traffic.glb_preloaded_count = 0
+	Traffic.glb_lazy_count = 0
 	var best := 0.0
 	var pos := Vector2.ZERO
 	var dir := Vector2(1, 0)
@@ -275,6 +423,8 @@ func _spawn_actors() -> void:
 	player.died.connect(_on_player_died)
 	rig = ChaseCam.new()
 	add_child(rig)
+	if rig.cam != null:
+		rig.cam.current = false
 	rig.set_target(player)
 	rig.yaw = car.rotation.y
 	focus_node = Node3D.new()
@@ -316,7 +466,8 @@ func _spawn_actors() -> void:
 	for t in traffic:
 		(t as Traffic).obstacles = obst
 	# peatones
-	for i in range(260):
+	var ped_count := 120 if OS.has_feature("android") else 260
+	for i in range(ped_count):
 		var k := net_walk.random_key(rng)
 		var ped := Pedestrian.new()
 		ped.focus = focus_node
@@ -423,12 +574,18 @@ func _load_stations() -> void:
 func _goto_station(step: int) -> void:
 	if stations.is_empty() or in_plane:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_car:
 		_toggle_car()
 	st_idx = posmod(st_idx + step, stations.size())
 	var s: Dictionary = stations[st_idx]
 	var x := float(s["x"])
 	var z := float(s["z"])
+	if terrain != null:
+		terrain.ensure_area_loaded(Vector2(x, z), 2)
+	if city != null:
+		city.ensure_area_loaded(Vector2(x, z), 1)
 	player.global_position = Vector3(x, Ground.h(x, z) + 1.0, z)
 	player.velocity = Vector3.ZERO
 	rig.yaw = deg_to_rad(float(s["yaw_deg"]))
@@ -443,6 +600,8 @@ func _goto_place() -> void:
 	var list: Array = data.get("places", []).filter(func(p): return p["name"] != "")
 	if list.is_empty() or in_plane:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_car:
 		_toggle_car()
 	place_idx = (place_idx + 1) % list.size()
@@ -460,6 +619,10 @@ func _goto_place() -> void:
 		if d < bd and d > 14.0:
 			bd = d
 			best = q
+	if terrain != null:
+		terrain.ensure_area_loaded(best, 2)
+	if city != null:
+		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
 	player.velocity = Vector3.ZERO
 	var to := (c - best).normalized()
@@ -473,6 +636,10 @@ func _on_player_died() -> void:
 	if _dying:
 		return
 	_dying = true
+	if stats != null:
+		stats.times_wasted += 1
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	hud.show_wasted(true)
 	await get_tree().create_timer(3.4).timeout
 	await hud.fade_to(1.0, 0.8).finished
@@ -550,6 +717,8 @@ func _spawn_plane(fallback_pos: Vector2, fallback_dir: Vector2) -> void:
 	plane.crashed.connect(_on_plane_crashed)
 
 func _use_pressed() -> void:
+	if interiors != null and interiors.try_interact():
+		return
 	if in_plane:
 		_exit_plane()
 	elif in_car:
@@ -605,6 +774,10 @@ func _on_plane_crashed(impact: float) -> void:
 		if d < bd:
 			bd = d
 			best = q
+	if terrain != null:
+		terrain.ensure_area_loaded(best, 2)
+	if city != null:
+		city.ensure_area_loaded(best, 1)
 	player.global_position = Vector3(best.x, Ground.h(best.x, best.y) + 1.0, best.y)
 	player.velocity = Vector3.ZERO
 	player.visible = true
@@ -619,12 +792,18 @@ func _on_plane_crashed(impact: float) -> void:
 func _goto_plane() -> void:
 	if player == null or plane == null or player.dead:
 		return
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	if in_plane:
 		_show_toast("Ya estas en la avioneta")
 		return
 	if in_car:
 		_toggle_car()
 	var spot := _exit_spot(plane, 3.0, 5.5)
+	if terrain != null:
+		terrain.ensure_area_loaded(Vector2(spot.x, spot.z), 2)
+	if city != null:
+		city.ensure_area_loaded(Vector2(spot.x, spot.z), 1)
 	player.global_position = spot
 	player.velocity = Vector3.ZERO
 	var to := plane.global_position - spot
@@ -643,6 +822,27 @@ func _respawn_plane() -> void:
 		_show_toast("R solo funciona con la avioneta detenida en tierra")
 
 func _show_toast(t: String) -> void:
+	if hud != null:
+		var tag := "PASTO"
+		var col := UITheme.COL_ACCENT
+		var low := t.to_lower()
+		if "guardad" in low or "cargad" in low:
+			tag = "GUARDADO"
+			col = UITheme.COL_SUCCESS
+		elif "barrio" in low:
+			tag = "DESCUBRIMIENTO"
+			col = UITheme.COL_GOLD
+		elif "clima" in low or "hora" in low:
+			tag = "AMBIENTE"
+			col = Color(0.38, 0.76, 0.98)
+		elif "vehiculo" in low or "vehículo" in low or "avioneta" in low:
+			tag = "TRANSPORTE"
+			col = UITheme.COL_ACCENT
+		elif "grafic" in low or "gráfic" in low:
+			tag = "GRÁFICOS"
+			col = Color(0.70, 0.56, 0.98)
+		hud.push_notification(t, tag, col)
+		return
 	if toast == null:
 		var cl := CanvasLayer.new()
 		add_child(cl)
@@ -657,8 +857,14 @@ func _show_toast(t: String) -> void:
 	toast_t = 5.0
 
 func _process(delta: float) -> void:
+	if OS.has_feature("android") and listo and _android_frames < 5:
+		_android_frames += 1
+		print("[world] android_live_frame=%d fps=%.1f" % [_android_frames, Engine.get_frames_per_second()])
 	if focus_node != null and player != null:
-		focus_node.global_position = actor().global_position
+		if interiors != null and interiors.in_interior:
+			focus_node.global_position = interiors.return_pos
+		else:
+			focus_node.global_position = actor().global_position
 	if in_plane and plane != null:
 		player.global_position = plane.global_position      # el jugador va dentro: peatones y trafico lo siguen
 	if toast != null and toast.visible:
@@ -751,6 +957,10 @@ func arrest_player() -> void:
 	if _dying:
 		return
 	_dying = true
+	if stats != null:
+		stats.arrests += 1
+	if interiors != null and interiors.in_interior:
+		interiors.exit_interior(true)
 	missions.fail_external("Misión fallida: te arrestaron.")
 	hud.set_wasted_text("ARRESTADO", "Te llevan a la estación de policía...")
 	hud.show_wasted(true)

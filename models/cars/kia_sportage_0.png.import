@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8fr8hhjf7rgg"
 path.s3tc="res://.godot/imported/kia_sportage_0.png-ff9a2681d31798155537eee031e27539.s3tc.ctex"
+path.etc2="res://.godot/imported/kia_sportage_0.png-ff9a2681d31798155537eee031e27539.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/kia_sportage_0.png"
-dest_files=["res://.godot/imported/kia_sportage_0.png-ff9a2681d31798155537eee031e27539.s3tc.ctex"]
+dest_files=["res://.godot/imported/kia_sportage_0.png-ff9a2681d31798155537eee031e27539.s3tc.ctex", "res://.godot/imported/kia_sportage_0.png-ff9a2681d31798155537eee031e27539.etc2.ctex"]
 
 [params]
 

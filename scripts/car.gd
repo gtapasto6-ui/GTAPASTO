@@ -157,7 +157,7 @@ func _tone(freqs: Array, amps: Array, gain: float, noisy: bool) -> AudioStreamWA
 	var rate := 22050
 	var n := rate
 	var bytes := PackedByteArray()
-	bytes.resize(n * 2)
+	bytes.resize((n + 32) * 2)
 	for i in n:
 		var t := float(i) / rate
 		var s := 0.0
@@ -174,7 +174,7 @@ func _tone(freqs: Array, amps: Array, gain: float, noisy: bool) -> AudioStreamWA
 	w.data = bytes
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
-	w.loop_end = n
+	w.loop_end = maxi(1, n - 4)
 	return w
 
 func set_driving(on: bool) -> void:

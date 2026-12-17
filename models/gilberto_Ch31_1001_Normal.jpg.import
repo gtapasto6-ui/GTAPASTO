@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpqx4sdwl3frh"
 path.s3tc="res://.godot/imported/gilberto_Ch31_1001_Normal.jpg-c2fa9d4f07f3464976cbae1b0b9ae969.s3tc.ctex"
+path.etc2="res://.godot/imported/gilberto_Ch31_1001_Normal.jpg-c2fa9d4f07f3464976cbae1b0b9ae969.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/gilberto_Ch31_1001_Normal.jpg"
-dest_files=["res://.godot/imported/gilberto_Ch31_1001_Normal.jpg-c2fa9d4f07f3464976cbae1b0b9ae969.s3tc.ctex"]
+dest_files=["res://.godot/imported/gilberto_Ch31_1001_Normal.jpg-c2fa9d4f07f3464976cbae1b0b9ae969.s3tc.ctex", "res://.godot/imported/gilberto_Ch31_1001_Normal.jpg-c2fa9d4f07f3464976cbae1b0b9ae969.etc2.ctex"]
 
 [params]
 

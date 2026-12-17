@@ -1,0 +1,116 @@
+12-16 10:15:55.461 V/WindowManagerShell(  861): Transition requested: android.os.BinderProxy@d11e6de TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=31 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} topActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} origActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} numActivities=1 lastActiveTime=88397 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2ab20bf} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{991538c com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-16 10:15:55.463 I/ActivityTaskManager(  630): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher} with LAUNCH_SINGLE_INSTANCE_PER_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-16 10:15:55.481 I/ActivityManager(  630): Start proc 2173:com.pasto.gta/u0a192 for next-top-activity {com.pasto.gta/com.godot.game.GodotAppLauncher}
+12-16 10:15:55.496 D/CoreBackPreview(  630): Window{289f5c1 u0 Splash Screen com.pasto.gta}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@245a554, mPriority=0, mIsAnimationCallback=false}
+12-16 10:15:55.518 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:55.526 I/com.pasto.gta( 2173): Late-enabling -Xcheck:jni
+12-16 10:15:55.544 I/com.pasto.gta( 2173): Using CollectorTypeCC GC.
+12-16 10:15:55.544 W/com.pasto.gta( 2173): Unexpected CPU variant for x86: x86_64.
+12-16 10:15:55.544 W/com.pasto.gta( 2173): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-16 10:15:55.605 W/ziparchive( 2173): Unable to open '/data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/base.dm': No such file or directory
+12-16 10:15:55.607 W/ziparchive( 2173): Unable to open '/data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/base.dm': No such file or directory
+12-16 10:15:55.968 V/WindowManager(  630): Sent Transition #5 createdAt=12-16 10:15:55.451 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=31 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } baseActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} topActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} origActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotAppLauncher} realActivity=ComponentInfo{com.pasto.gta/com.godot.game.GodotApp} numActivities=1 lastActiveTime=88397 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b6b5bf0 Task{8dababc #31 type=standard A=10192:com.pasto.gta}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{e597569 com.godot.game.GodotAppLauncher} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-16 10:15:55.968 V/WindowManager(  630):     info={id=5 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b6b5bf0 Task{8dababc #31 type=standard A=10192:com.pasto.gta}}} m=OPEN f=NONE leash=Surface(name=Task=31)/@0xff537a2 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0 endFixedRotation=1},{WCT{RemoteToken{6132bee Task{ac6c237 #1 type=home}}} m=TO_BACK f=NONE leash=Surface(name=Task=1)/@0xf9a6ad4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-16 10:15:56.009 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.134 W/OpenGLRenderer( 1097): Unknown dataspace 0
+12-16 10:15:56.376 E/OpenGLRenderer( 1097): Unable to match the desired swap behavior.
+12-16 10:15:56.598 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.607 V/WindowManager(  630):     info={id=6 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b6b5bf0 Task{8dababc #31 type=standard A=10192:com.pasto.gta}}} m=CHANGE f=NONE p=WCT{RemoteToken{1116de0 DefaultTaskDisplayArea@253741631}} leash=Surface(name=Task=31)/@0xff537a2 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{1116de0 DefaultTaskDisplayArea@253741631}} m=CHANGE f=NONE p=WCT{RemoteToken{f263899 Display{#0 state=ON size=1280x720 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xfa86827 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{f263899 Display{#0 state=ON size=1280x720 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x3924bb2 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:3}]}
+12-16 10:15:56.682 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.701 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.869 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.940 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:56.982 E/OpenGLRenderer(  861): Unable to match the desired swap behavior.
+12-16 10:15:57.146 D/nativeloader( 2173): Configuring clns-6 for other apk /data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/lib/x86_64:/data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.pasto.gta
+12-16 10:15:57.214 V/GraphicsEnvironment( 2173): ANGLE GameManagerService for com.pasto.gta: false
+12-16 10:15:57.214 V/GraphicsEnvironment( 2173): com.pasto.gta is not listed in per-application setting
+12-16 10:15:57.756 D/GodotActivity( 2173): Project command line parameters: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-16 10:15:57.760 D/GodotActivity( 2173): Launch intent Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.pasto.gta/com.godot.game.GodotAppLauncher } with parameters []
+12-16 10:15:57.808 V/GodotActivity( 2173): Creating new Godot fragment instance.
+12-16 10:15:57.912 W/OpenGLRenderer( 1097): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-16 10:15:57.913 W/OpenGLRenderer( 1097): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-16 10:15:57.963 V/Godot   ( 2173): Initializing Godot plugin registry
+12-16 10:15:58.041 I/GodotPluginRegistry( 2173): Registering runtime plugin AndroidRuntime
+12-16 10:15:58.239 V/Godot   ( 2173): InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-16 10:15:58.617 W/.apps.messaging( 1845): Long monitor contention with owner Primes-nativecrash-sidecar (2268) at java.lang.Object cgzz.a(java.lang.String)(PG:6) waiters=0 in java.lang.Object cgzz.a(java.lang.String) for 771ms
+12-16 10:15:58.618 W/.apps.messaging( 1845): Long monitor contention with owner Primes-nativecrash-sidecar (2268) at java.lang.Object cgzz.a(java.lang.String)(PG:6) waiters=1 in java.lang.Object cgzz.a(java.lang.String) for 765ms
+12-16 10:15:58.619 W/.apps.messaging( 1845): Long monitor contention with owner Primes-nativecrash-sidecar (2268) at java.lang.Object cgzz.a(java.lang.String)(PG:6) waiters=2 in java.lang.Object cgzz.a(java.lang.String) for 725ms
+12-16 10:15:58.627 W/s.messaging:rcs( 1709): Long monitor contention with owner Primes-nativecrash-sidecar (2264) at java.lang.Object cgzz.a(java.lang.String)(PG:6) waiters=0 in java.lang.Object cgzz.a(java.lang.String) for 745ms
+12-16 10:15:58.627 W/s.messaging:rcs( 1709): Long monitor contention with owner Primes-nativecrash-sidecar (2264) at java.lang.Object cgzz.a(java.lang.String)(PG:6) waiters=1 in java.lang.Object cgzz.a(java.lang.String) for 700ms
+12-16 10:16:02.977 V/DynamiteModule( 2086): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-16 10:16:02.986 V/DynamiteModule( 2086): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-16 10:16:03.482 W/earchbox:search( 2086): Long monitor contention with owner main (2086) at da com.google.android.gms.dynamiteloader.DynamiteLoaderV2.loadModule2NoCrashUtils(da, java.lang.String, int, da)(:com.google.android.gms.dynamite_dynamiteloader@231818047@23.18.18 (190800-0):76) waiters=0 in da com.google.android.gms.dynamiteloader.DynamiteLoaderV2.loadModule2NoCrashUtils(da, java.lang.String, int, da) for 490ms
+12-16 10:16:05.977 W/OpenGLRenderer( 1486): Unknown dataspace 0
+12-16 10:16:10.830 I/NamespaceManager( 1711): Package com.google.android.crashrecovery name not found! Using module version.
+12-16 10:16:11.966 I/A       ( 2086): Loaded shared library: nativecrashreporter
+12-16 10:16:14.167 W/OpenGLRenderer( 1097): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-16 10:16:14.168 W/OpenGLRenderer( 1097): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-16 10:16:21.344 I/tombstoned(  239): received crash request for pid 1609
+12-16 10:16:22.984 I/AiAiAdaptiveAudio( 1609): AdaptiveAudio config updated, new config=AdaptiveAudioConfig{shouldEnableAdaptiveAudio=false, shouldBypassQprCheck=false, shouldLimitCalibration=true, shouldShowDebugNotification=false, userSettingDefaultValue=false, crashOnError=true, shouldShowPromoNotification=false, useSilenceDetectorStateBugFix=false}
+12-16 10:16:24.967 I/tombstoned(  239): received crash request for pid 2107
+12-16 10:16:25.053 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService in 1000ms for connection
+12-16 10:16:25.053 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService in 11000ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService in 21000ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService in 30999ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService in 40998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.captions.SystemCaptionsManagerService in 50998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService in 60998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSearchUiService in 70998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService in 80998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService in 90998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService in 100998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentSuggestionsService in 110998ms for connection
+12-16 10:16:25.054 W/ActivityManager(  630): Scheduling restart of crashed service com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService in 120998ms for connection
+12-16 10:16:27.883 V/DynamiteModule( 1845): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-16 10:16:28.109 I/NamespaceManager( 1459): Package com.google.android.crashrecovery name not found! Using module version.
+12-16 10:16:30.487 V/DynamiteModule( 2811): Dynamite loader version >= 2, using loadModule2NoCrashUtils
+12-16 10:16:36.031 I/org.webrtc.Logging( 3486): CrashStartupListener: Checking conference crashes for 0 account(s).
+12-16 10:16:36.288 V/Godot   ( 2173): Godot native layer initialization completed: true
+12-16 10:16:36.289 V/Godot   ( 2173): Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-16 10:16:37.475 I/AiAiAdaptiveAudio( 3352): AdaptiveAudio config updated, new config=AdaptiveAudioConfig{shouldEnableAdaptiveAudio=false, shouldBypassQprCheck=false, shouldLimitCalibration=true, shouldShowDebugNotification=false, userSettingDefaultValue=false, crashOnError=true, shouldShowPromoNotification=false, useSilenceDetectorStateBugFix=false}
+12-16 10:16:50.315 V/Godot   ( 2173): Godot native layer setup completed
+12-16 10:16:50.316 V/Godot   ( 2173): OnInitRenderView: GodotFragment{a520245} (dc7668ff-9de6-47dc-b281-aa63dc3ae259 id=0x7f07002c)
+12-16 10:16:51.117 D/Godot   ( 2173): Render view should be transparent: false
+12-16 10:16:51.440 D/Godot   ( 2173): renderingDevice: opengl3 (ProjectSettings)
+12-16 10:16:51.440 D/Godot   ( 2173): 			renderer: gl_compatibility (ProjectSettings)
+12-16 10:16:51.502 V/Godot   ( 2173): OnStart: GodotFragment{a520245} (dc7668ff-9de6-47dc-b281-aa63dc3ae259 id=0x7f07002c)
+12-16 10:16:51.510 V/Godot   ( 2173): OnResume: GodotFragment{a520245} (dc7668ff-9de6-47dc-b281-aa63dc3ae259 id=0x7f07002c)
+12-16 10:16:51.521 W/OpenGLRenderer( 2173): Unknown dataspace 0
+12-16 10:16:51.600 I/NnApiDriverManager( 1711): Registering application with GPU 'Android Emulator OpenGL ES Translator (AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic))' by 'Google (AMD)' [CONTEXT service_id=301 ]
+12-16 10:16:51.665 D/CoreBackPreview(  630): Window{6f97796 u0 com.pasto.gta/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b48d059, mPriority=0, mIsAnimationCallback=false}
+12-16 10:16:51.733 W/OpenGLRenderer( 2173): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-16 10:16:51.733 W/OpenGLRenderer( 2173): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-16 10:16:51.793 W/RegularContextFactory( 2173): creating OpenGL ES 3.0 context :
+12-16 10:16:51.920 E/OpenGLRenderer( 2173): Unable to match the desired swap behavior.
+12-16 10:16:51.920 I/godot   ( 2173): Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-16 10:16:52.104 I/ImeTracker(  630): com.pasto.gta:df70c3fc: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-16 10:16:52.104 I/ImeTracker(  630): com.pasto.gta:df70c3fc: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-16 10:16:52.181 I/GoogleInputMethodService( 1486): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.pasto.gta fieldId=0 fieldName=null extras=null}, false)
+12-16 10:16:52.448 W/ziparchive(  630): Unable to open '/data/app/~~yrTDxjfhpGl5c-pIRBcW-A==/com.pasto.gta-iZ33ErNIO-2_RMtB90CzUQ==/base.dm': No such file or directory
+12-16 10:16:52.539 I/ActivityTaskManager(  630): Displayed com.pasto.gta/com.godot.game.GodotAppLauncher for user 0: +56s610ms
+12-16 10:16:52.801 E/SurfaceSyncGroup( 2173): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[GodotAppLauncher]#1) as ready
+12-16 10:16:52.805 E/SurfaceSyncGroup( 2173): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[GodotAppLauncher]#2) as ready
+12-16 10:16:52.808 E/SurfaceSyncGroup( 2173): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(SurfaceView[com.pasto.gta/com.godot.game.GodotAppLauncher]#0) as ready
+12-16 10:16:53.050 D/CoreBackPreview(  630): Window{289f5c1 u0 Splash Screen com.pasto.gta EXITING}: Setting back callback null
+12-16 10:16:53.051 W/InputManager-JNI(  630): Input channel object '289f5c1 Splash Screen com.pasto.gta (client)' was disposed without first being removed with the input manager!
+12-16 10:16:56.584 E/godot   ( 2173): WARNING: Failed to load cached shader, recompiling.
+12-16 10:16:56.584 E/godot   ( 2173):    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-16 10:16:57.857 I/godot   ( 2173): OpenGL API OpenGL ES 3.1 (4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5) - Compatibility - Using Device: Google (AMD) - Android Emulator OpenGL ES Translator (AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic))
+12-16 10:16:57.906 D/com.pasto.gta( 2173): PlayerBase::PlayerBase()
+12-16 10:16:57.906 D/com.pasto.gta( 2173): TrackPlayerBase::TrackPlayerBase()
+12-16 10:16:58.060 I/godot   ( 2173): 
+12-16 10:17:02.338 V/Godot   ( 2173): OnGodotSetupCompleted
+12-16 10:17:02.985 V/Godot   ( 2173): OnGodotMainLoopStarted
+12-16 10:17:51.048 I/godot   ( 2173): [world] stage=05_props ms=16428
+12-16 10:17:58.117 I/godot   ( 2173): [world] stage=06_actors ms=7069 veh_pre=0 veh_lazy=33
+12-16 10:17:59.307 I/godot   ( 2173): [pandillas] 64 pandillas / 259 integrantes en 451 barrios
+12-16 10:17:59.307 I/godot   ( 2173): [world] stage=07_gangs ms=1190
+12-16 10:18:03.194 I/godot   ( 2173): [world] stage=09_gps ms=3788
+12-16 10:18:05.983 I/godot   ( 2173): [world] stage=10a_hud ms=2788
+12-16 10:18:06.049 I/godot   ( 2173): [world] stage=10b_audio ms=2855
+12-16 10:18:14.648 I/godot   ( 2173): [world] stage=10c_rest ms=11454
+12-16 10:18:16.344 I/godot   ( 2173): [world] listo total_ms=73708 vehiculos_glb_precargados=0 vehiculos_glb_lazy=33
+12-16 10:18:16.344 I/godot   ( 2173): [world] android_live_frame=1 fps=2.0
+12-16 10:20:34.644 I/NamespaceManager( 1459): Package com.google.android.crashrecovery name not found! Using module version.
+12-16 10:20:49.376 I/NamespaceManager( 1459): Package com.google.android.crashrecovery name not found! Using module version.
+12-16 10:20:50.027 I/NamespaceManager( 1459): Package com.google.android.crashrecovery name not found! Using module version.

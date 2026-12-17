@@ -27,6 +27,8 @@ class Chain:
 	var medy := PackedFloat32Array()
 
 var chains: Array = []
+var chains_by_sector: Dictionary = {}  # Vector2i -> Array[Chain]
+var road_mats: Dictionary = {}
 var junctions: Dictionary = {}        # key -> {"p": Vector2, "y": float, "r": float}
 var median_pts: Array = []            # [Vector2 pos, float y]
 var segments: Array = []              # para el minimapa y nombres: [a, b, nombre]
@@ -76,7 +78,7 @@ func prepare(data: Dictionary) -> void:
 			if q.distance_to(last) < 0.05:
 				continue
 			c.P.append(q)
-			c.Y.append(float(p[2]) if p.size() > 2 else 0.0)
+			c.Y.append(float(p[2]) if p.size() > 2 else Ground.h(q.x, q.y) + 0.06)
 			last = q
 		if c.P.size() < 2:
 			continue
@@ -112,6 +114,11 @@ func prepare(data: Dictionary) -> void:
 		for i in range(n):
 			c.jd[i] = 999.0
 		chains.append(c)
+		var mid_p := c.P[c.P.size() / 2]
+		var csec := SectorManager.world_to_sector(mid_p)
+		if not chains_by_sector.has(csec):
+			chains_by_sector[csec] = []
+		(chains_by_sector[csec] as Array).append(c)
 		for i in range(c.P.size()):
 			segments.append([c.P[i], c.P[mini(i + 1, c.P.size() - 1)], c.name])
 		if kind in PATH_TYPES:
@@ -213,8 +220,10 @@ func _find_medians() -> void:
 				c.medq[i] = bq
 				c.medy[i] = by
 
-# ------------------------------------------------------------ mallas
-func build(parent: Node3D) -> void:
+# ------------------------------------------------------------ mallas (por sector + compatibilidad)
+func init_materials() -> void:
+	if not road_mats.is_empty():
+		return
 	var m_road := WeatherSystem.surface_mat("road_concrete.png", Color.WHITE, 0.9, "road_concrete_n.png", 1.1, 1.0)
 	var m_curb := WeatherSystem.surface_mat("sidewalk_conc.png", Color(0.80, 0.80, 0.78), 0.9, "sidewalk_conc_n.png", 1.0, 0.0)
 	var m_walk := WeatherSystem.surface_mat("sidewalk_conc.png", Color(0.84, 0.83, 0.80), 0.9, "sidewalk_conc_n.png", 1.0, 0.5)
@@ -225,8 +234,48 @@ func build(parent: Node3D) -> void:
 	WeatherSystem.register(paint_w, 0.8, 0.45)
 	WeatherSystem.register(paint_x, 0.8, 0.45)
 	WeatherSystem.register(m_grass, 0.82, 0.75)
-	for k in [["road", m_road], ["curb", m_curb], ["walk", m_walk], ["path", m_path], ["grass", m_grass], ["paint", paint_w], ["paintx", paint_x]]:
-		_sb(k[0], k[1])
+	road_mats = {
+		"road": m_road, "curb": m_curb, "walk": m_walk, "path": m_path,
+		"grass": m_grass, "paint": paint_w, "paintx": paint_x,
+	}
+
+func build_sector_surfaces(sec: Vector2i) -> Dictionary:
+	var sec_chains: Array = chains_by_sector.get(sec, [])
+	if sec_chains.is_empty():
+		return {}
+	_st = {}
+	for k in ["road", "curb", "walk", "path", "grass", "paint", "paintx"]:
+		var st_new := SurfaceTool.new()
+		st_new.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_st[k] = st_new
+	for c: Chain in sec_chains:
+		if c.type in PATH_TYPES:
+			_path_ribbon(c)
+		else:
+			_road(c)
+	for c: Chain in sec_chains:
+		if c.type in PATH_TYPES:
+			continue
+		_paint(c)
+	var out: Dictionary = {}
+	for sname in ["road", "curb", "walk", "path", "grass", "paint", "paintx"]:
+		var st: SurfaceTool = _st[sname]
+		var probe := st.commit_to_arrays()
+		if probe.is_empty() or probe[Mesh.ARRAY_VERTEX] == null or (probe[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			continue
+		if sname in ["road", "curb", "walk", "path", "grass"]:
+			st.generate_tangents()
+			out[sname] = st.commit_to_arrays()
+		else:
+			out[sname] = probe
+	_st = {}
+	return out
+
+func build(parent: Node3D) -> void:
+	init_materials()
+	_st = {}
+	for k in road_mats:
+		_sb(k, road_mats[k])
 	for c: Chain in chains:
 		if c.type in PATH_TYPES:
 			_path_ribbon(c)
@@ -307,9 +356,12 @@ func _road(c: Chain) -> void:
 			var uu1 := c.cum[j] / 3.0
 			_quad(st_w, Vector3(f0.x, yt0, f0.y), Vector3(f1.x, yt1, f1.y), Vector3(g1.x, yt1, g1.y), Vector3(g0.x, yt0, g0.y), Vector3.UP,
 				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, SW / 3.0), Vector2(uu0, SW / 3.0))
-			# canto exterior del anden
-			_quad(st_c, Vector3(g0.x, yt0, g0.y), Vector3(g1.x, yt1, g1.y), Vector3(g1.x, yt1 - 0.24, g1.y), Vector3(g0.x, yt0 - 0.24, g0.y), n_out,
-				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, 0.08), Vector2(uu0, 0.08))
+			# canto exterior / faldon de contencion del anden hasta el terreno (resuelve bordes en laderas como Pandiaco)
+			var gy0 := minf(yt0 - 0.24, Ground.h(g0.x, g0.y) - 0.18)
+			var gy1 := minf(yt1 - 0.24, Ground.h(g1.x, g1.y) - 0.18)
+			var drop_v := maxf(0.08, maxf(yt0 - gy0, yt1 - gy1) / 3.0)
+			_quad(st_c, Vector3(g0.x, yt0, g0.y), Vector3(g1.x, yt1, g1.y), Vector3(g1.x, gy1, g1.y), Vector3(g0.x, gy0, g0.y), n_out,
+				Vector2(uu0, 0.0), Vector2(uu1, 0.0), Vector2(uu1, drop_v), Vector2(uu0, drop_v))
 	segments_add(c)
 
 func segments_add(_c: Chain) -> void:
@@ -328,6 +380,20 @@ func _path_ribbon(c: Chain) -> void:
 		var y1 := c.Y[j] + 0.03
 		_quad(st, Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(cc.x, y1, cc.y), Vector3(d.x, y1, d.y), Vector3.UP,
 			Vector2(c.cum[i] / 3.0, 0.0), Vector2(c.cum[i] / 3.0, hw * 2.0 / 3.0), Vector2(c.cum[j] / 3.0, hw * 2.0 / 3.0), Vector2(c.cum[j] / 3.0, 0.0))
+		# faldones laterales en senderos sobre pendientes fuertes
+		var st_c: SurfaceTool = _st["curb"]
+		var ga := Ground.h(a.x, a.y) - 0.12
+		var gd := Ground.h(d.x, d.y) - 0.12
+		if y0 - ga > 0.22 or y1 - gd > 0.22:
+			var n_l := Vector3(-c.N[i].x, 0.0, -c.N[i].y).normalized()
+			_quad(st_c, Vector3(a.x, y0, a.y), Vector3(d.x, y1, d.y), Vector3(d.x, minf(y1 - 0.15, gd), d.y), Vector3(a.x, minf(y0 - 0.15, ga), a.y), n_l,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.2), Vector2(0, 0.2))
+		var gb := Ground.h(b.x, b.y) - 0.12
+		var gc := Ground.h(cc.x, cc.y) - 0.12
+		if y0 - gb > 0.22 or y1 - gc > 0.22:
+			var n_r := Vector3(c.N[i].x, 0.0, c.N[i].y).normalized()
+			_quad(st_c, Vector3(b.x, y0, b.y), Vector3(cc.x, y1, cc.y), Vector3(cc.x, minf(y1 - 0.15, gc), cc.y), Vector3(b.x, minf(y0 - 0.15, gb), b.y), n_r,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.2), Vector2(0, 0.2))
 
 func _junction_disc(j: Dictionary) -> void:
 	var st: SurfaceTool = _st["road"]

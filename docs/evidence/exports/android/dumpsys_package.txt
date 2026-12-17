@@ -1,0 +1,111 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        dff0d9a com.pasto.gta/com.godot.game.GodotAppLauncher filter ad9e6cb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        f1b4ea8 com.pasto.gta/androidx.profileinstaller.ProfileInstallReceiver filter b1e24a7
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        f1b4ea8 com.pasto.gta/androidx.profileinstaller.ProfileInstallReceiver filter e87ddc1
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      androidx.profileinstaller.action.SKIP_FILE:
+        f1b4ea8 com.pasto.gta/androidx.profileinstaller.ProfileInstallReceiver filter 9b06966
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        f1b4ea8 com.pasto.gta/androidx.profileinstaller.ProfileInstallReceiver filter b2aad54
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+
+Domain verification status:
+
+Registered ContentProviders:
+  com.pasto.gta/androidx.core.content.FileProvider:
+    Provider{eb48c9a com.pasto.gta/androidx.core.content.FileProvider}
+  com.pasto.gta/androidx.startup.InitializationProvider:
+    Provider{ed2f9cb com.pasto.gta/androidx.startup.InitializationProvider}
+
+ContentProvider Authorities:
+  [com.pasto.gta.fileprovider]:
+    Provider{eb48c9a com.pasto.gta/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{5f265a8 com.pasto.gta}
+
+Key Set Manager:
+  [com.pasto.gta]
+      Signing KeySets: 56
+
+Packages:
+  Package [com.pasto.gta] (b1ea8c1):
+    appId=10192
+    pkg=Package{9bed866 com.pasto.gta}
+    codePath=/data/app/~~yCp1Nk9fX6zlQgRioNOVag==/com.pasto.gta-v9pYUxcy7GrE2R27YscG-g==
+    resourcePath=/data/app/~~yCp1Nk9fX6zlQgRioNOVag==/com.pasto.gta-v9pYUxcy7GrE2R27YscG-g==
+    legacyNativeLibraryDir=/data/app/~~yCp1Nk9fX6zlQgRioNOVag==/com.pasto.gta-v9pYUxcy7GrE2R27YscG-g==/lib
+    extractNativeLibs=true
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1 minSdk=24 targetSdk=36
+    minExtensionVersions=[]
+    versionName=0.10.0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    dataDir=/data/user/0/com.pasto.gta
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-12-16 08:24:01
+    lastUpdateTime=2026-12-16 08:24:06
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    appMetadataFilePath=null
+    signatures=PackageSignatures{11567a7 version:3, signatures:[77a802a], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    User 0: ceDataInode=320052 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+      installReason=0
+      firstInstallTime=2026-12-15 22:37:40
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      legacy overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+    com.google.android.settings.intelligence:
+      com.pasto.gta
+  queryable via interaction:
+    User 0:
+      [com.android.providers.settings,com.android.location.fused,com.android.emulator.multidisplay,com.android.settings,com.android.keychain,com.android.wallpaperbackup,com.android.inputdevices,com.android.server.telecom,com.android.dynsystem,com.android.localtransport,android]:
+        com.pasto.gta
+      com.google.android.inputmethod.latin:
+        com.pasto.gta
+  queryable via uses-library:
+
+Dexopt state:
+  [com.pasto.gta]
+    path: /data/app/~~yCp1Nk9fX6zlQgRioNOVag==/com.pasto.gta-v9pYUxcy7GrE2R27YscG-g==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]
+
+Compiler stats:
+  [com.pasto.gta]
+    (No recorded stats)

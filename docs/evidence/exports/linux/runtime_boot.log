@@ -1,0 +1,18 @@
+Phase 13 K13 re-exported Linux binary verification (17.6s)
+EXIT=0
+sha256_bin=d9f79ab89b5ae369aeed11c6052d402e8218cd503bf85b4a235f9c30c46a7c63
+sha256_pck=6ffe8df98575a15717f22be49437ac8f59f12fd8e3b950560a168db8be9517a6
+
+--- STDOUT ---
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: AMD - AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic)
+
+[world] stage=05_props ms=1124
+[world] stage=06_actors ms=1019 veh_pre=33 veh_lazy=0
+[pandillas] 451 pandillas / 1907 integrantes en 451 barrios
+[world] stage=07_gangs ms=373
+[world] stage=09_gps ms=668
+[world] listo total_ms=10423 vehiculos_glb_precargados=33 vehiculos_glb_lazy=0
+
+--- STDERR ---
+

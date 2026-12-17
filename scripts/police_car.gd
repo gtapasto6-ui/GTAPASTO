@@ -34,7 +34,7 @@ static func _siren_wav() -> AudioStreamWAV:
 	var rate := 22050
 	var n := rate * 2
 	var bytes := PackedByteArray()
-	bytes.resize(n * 2)
+	bytes.resize((n + 32) * 2)
 	var ph := 0.0
 	for i in n:
 		var t := float(i) / rate
@@ -48,7 +48,7 @@ static func _siren_wav() -> AudioStreamWAV:
 	_siren.data = bytes
 	_siren.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	_siren.loop_begin = 0
-	_siren.loop_end = n
+	_siren.loop_end = maxi(1, n - 4)
 	return _siren
 
 func setup_police(world: Node, wn: Wanted, start: Vector2i) -> void:
@@ -207,6 +207,10 @@ func _physics_process(delta: float) -> void:
 	yaw = lerp_angle(yaw, want, clampf(3.2 * delta, 0.0, 1.0))
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	tgt_speed *= clampf(1.25 - diff * 1.1, 0.3, 1.0)
+	# Patrulla fuera de persecucion respeta semaforos reales; en persecucion (chase) tiene prioridad de emergencia
+	if mode != "chase" and TrafficLights.instance != null:
+		if TrafficLights.instance.should_stop_vehicle(gp, Vector2(fwd.x, fwd.z)):
+			tgt_speed = 0.0
 	# frenar: cerca del jugador (se queda a 6 m, no lo atraviesa) y ante otros carros
 	if mode == "chase":
 		var in_car: bool = w.in_car

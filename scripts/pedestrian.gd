@@ -24,6 +24,47 @@ const TRANSITO_PROB := 0.15    # 15 % transito
 const ANIM_DIST := 90.0         # mas cerca que esto se anima; mas lejos va "congelado"
 const HIDE_DIST := 140.0        # mas lejos que esto no se dibuja
 static var _scenes: Dictionary = {}
+static var _spawn_frame := -1
+static var _spawns_in_frame := 0
+const MAX_CHAR_SPAWNS_PER_FRAME := 1
+
+static func can_spawn_char_this_frame() -> bool:
+	var f := Engine.get_process_frames()
+	if f != _spawn_frame:
+		_spawn_frame = f
+		_spawns_in_frame = 0
+	return _spawns_in_frame < MAX_CHAR_SPAWNS_PER_FRAME
+
+static func consume_char_spawn_slot() -> void:
+	var f := Engine.get_process_frames()
+	if f != _spawn_frame:
+		_spawn_frame = f
+		_spawns_in_frame = 0
+	_spawns_in_frame += 1
+
+static func preload_scenes() -> void:
+	for id in MODELS:
+		_warm_scene(id)
+	for extra in [CUY, POLICIA, TRANSITO]:
+		_warm_scene(extra)
+
+static func _warm_scene(id: String) -> void:
+	var ps := _scene(id)
+	if ps == null:
+		return
+	var tmp := ps.instantiate()
+	if tmp == null:
+		return
+	PedMaterials.solidify(tmp)
+	var aps := tmp.find_children("*", "AnimationPlayer", true, false)
+	var sks := tmp.find_children("*", "Skeleton3D", true, false)
+	if not aps.is_empty() and not sks.is_empty() and id != CUY:
+		var ap := aps[0] as AnimationPlayer
+		var sk := sks[0] as Skeleton3D
+		if ap.has_animation("walk"):
+			FightAnims.attach(ap, sk, "walk")
+			GangAnims.attach(ap, sk)
+	tmp.free()
 var _model: Node3D
 var _anim: AnimationPlayer
 var _anim_on := true
@@ -35,6 +76,7 @@ var _model_id := ""
 # Con 260 peatones a la vez se agotan los objetos de Vulkan (VkResult -10),
 # asi que solo los peatones CERCANOS tienen modelo; los demas son invisibles.
 const MAX_ACTIVE := 40
+static var dynamic_max_active := 36     # ajustado dinamicamente por AIDirector segun hora y barrio
 const MAX_GANG_ACTIVE := 24             # cupo aparte para los pandilleros (GangMember), asi no le quitan modelos a la gente
 static var _active := 0
 static var _active_gang := 0
@@ -87,6 +129,7 @@ var _lift := 0.0
 var _bubble: Label3D
 var _bubble_t := 0.0
 var _ko_tween: Tween
+var _far_acc := 0.0
 
 static func _scene(id: String) -> PackedScene:
 	if not _scenes.has(id):
@@ -129,8 +172,11 @@ func _build_model() -> bool:
 	_anim.seek(rng.randf() * _anim.get_animation("walk").length, true)   # que no caminen todos al mismo paso
 	_anim.speed_scale = speed / 1.1
 	for m in _model.find_children("*", "MeshInstance3D", true, false):
-		(m as MeshInstance3D).visibility_range_end = HIDE_DIST
-		(m as MeshInstance3D).extra_cull_margin = 1.0   # la malla con huesos puede salirse de su caja
+		var mi := m as MeshInstance3D
+		mi.visibility_range_end = HIDE_DIST
+		mi.extra_cull_margin = 1.0   # la malla con huesos puede salirse de su caja
+		if GraphicsProfiles.level <= 1:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_on_model_built()
 	return true
 
@@ -178,7 +224,7 @@ func setup(net_: RoadNet, start: Vector2i, rng_: RandomNumberGenerator) -> void:
 		_model_id = POLICIA if u < POLICIA_PROB else TRANSITO
 	if _model_id == POLICIA:
 		aggr = rng.randf_range(0.8, 0.98)      # si le pegas, responde
-	_use_models = _scene(_model_id) != null
+	_use_models = ResourceLoader.exists("res://models/peatones/%s.glb" % _model_id)
 	if _use_models:
 		var p0 := net.pos(cur)
 		position = Vector3(p0.x, Ground.h(p0.x, p0.y) + 0.14, p0.y)
@@ -210,7 +256,7 @@ func setup_cop(net_: RoadNet, at: Vector3, rng_: RandomNumberGenerator) -> void:
 	aggr = 0.95
 	_model_id = POLICIA
 	_is_unit = true
-	_use_models = _scene(_model_id) != null
+	_use_models = ResourceLoader.exists("res://models/peatones/%s.glb" % _model_id)
 	position = Vector3(at.x, Ground.h(at.x, at.z) + 0.14, at.z)
 	_pick_target()
 	_cop_gun = rng.randf() < 0.55
@@ -374,20 +420,29 @@ func _pick_target() -> void:
 	_target = Vector3(p.x, Ground.h(p.x, p.y) + 0.14, p.y)
 
 func _process(delta: float) -> void:
+	if _use_models and _model == null:
+		_far_acc += delta
+		if _far_acc < 0.25:
+			return
+		var dt_far := _far_acc
+		_far_acc = 0.0
+		var d_far := focus.global_position.distance_to(global_position) if focus != null else 0.0
+		if d_far < _show_dist() and _slot_free() and can_spawn_char_this_frame():
+			consume_char_spawn_slot()
+			if not _build_model():
+				_use_models = false
+				_build_procedural()
+		if _model == null:
+			visible = false
+			_walk(dt_far)          # camina escalonado (4 Hz) cuando es invisible/lejano
+			return
 	var dist := 0.0
 	if focus != null:
 		dist = focus.global_position.distance_to(global_position)
 	if _use_models:
-		if _model == null:
-			if dist < _show_dist() and _slot_free():
-				if not _build_model():
-					_use_models = false
-					_build_procedural()
-		elif dist > _show_dist() + 40.0:
+		if dist > _show_dist() + 40.0:
 			_free_model()
-		if _model == null:
 			visible = false
-			_walk(delta)          # sigue caminando sin dibujarse
 			return
 	elif focus != null and dist > 260.0:
 		visible = false
@@ -415,6 +470,13 @@ func _process(delta: float) -> void:
 		return
 	if _model != null and dist < 40.0 and _react(delta):
 		return
+	if _model != null and _mode == 0 and dist < 65.0 and TrafficLights.instance != null:
+		var d2 := Vector2(_target.x - global_position.x, _target.z - global_position.z)
+		if d2.length_squared() > 0.25 and TrafficLights.instance.should_stop_pedestrian(Vector2(global_position.x, global_position.z), d2):
+			_set_anim_speed(0.0)
+			return
+		elif _anim != null and _anim.speed_scale < 0.05:
+			_set_anim_speed(speed / 1.1)
 	_walk(delta)
 	if not _use_models:
 		animate(delta, speed / 2.6)
@@ -426,7 +488,7 @@ func _show_dist() -> float:
 func _slot_free() -> bool:
 	if _is_unit:
 		return _active_unit < MAX_UNIT_ACTIVE
-	return _active < MAX_ACTIVE
+	return _active < mini(MAX_ACTIVE, dynamic_max_active)
 
 func _resume_anim() -> void:
 	_anim.play("walk")

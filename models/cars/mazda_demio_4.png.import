@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c01nmr1aff5iv"
 path.s3tc="res://.godot/imported/mazda_demio_4.png-359e42bfe4c322eaa11e852b2c919ea8.s3tc.ctex"
+path.etc2="res://.godot/imported/mazda_demio_4.png-359e42bfe4c322eaa11e852b2c919ea8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cars/mazda_demio_4.png"
-dest_files=["res://.godot/imported/mazda_demio_4.png-359e42bfe4c322eaa11e852b2c919ea8.s3tc.ctex"]
+dest_files=["res://.godot/imported/mazda_demio_4.png-359e42bfe4c322eaa11e852b2c919ea8.s3tc.ctex", "res://.godot/imported/mazda_demio_4.png-359e42bfe4c322eaa11e852b2c919ea8.etc2.ctex"]
 
 [params]
 

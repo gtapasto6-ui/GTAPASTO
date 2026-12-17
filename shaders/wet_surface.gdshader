@@ -57,10 +57,11 @@ void fragment() {
 		nm.xy += dir * ring * 0.11 * pud * rain_amount;
 	}
 	NORMAL_MAP = nm;
-	NORMAL_MAP_DEPTH = normal_depth;
-	ROUGHNESS = mix(dry_rough, 0.42, wet);
-	ROUGHNESS = mix(ROUGHNESS, 0.05, pud);
-	SPECULAR = mix(0.25, 0.55, wet);
-	AO = mix(0.8, 1.0, smoothstep(0.0, 0.5, macro));
-	AO_LIGHT_AFFECT = 0.5;
+	NORMAL_MAP_DEPTH = normal_depth * 1.25;
+	float var_dry = clamp(dry_rough + (macro - 0.5) * 0.24, 0.55, 0.96);
+	ROUGHNESS = mix(var_dry, 0.30, wet);
+	ROUGHNESS = mix(ROUGHNESS, 0.04, pud);
+	SPECULAR = mix(0.26, 0.68, max(wet, pud));
+	AO = mix(0.76, 1.0, smoothstep(0.0, 0.5, macro));
+	AO_LIGHT_AFFECT = 0.55;
 }

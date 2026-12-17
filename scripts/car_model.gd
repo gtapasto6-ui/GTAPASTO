@@ -7,6 +7,8 @@ static var tail_mat: StandardMaterial3D
 static var _glass: StandardMaterial3D
 static var _black: StandardMaterial3D
 static var _white: StandardMaterial3D
+static var _contact_mat: StandardMaterial3D
+static var _contact_mesh: PlaneMesh
 static var _wheel_mesh: ArrayMesh
 static var _cache: Dictionary = {}
 
@@ -26,6 +28,26 @@ static func _init_mats() -> void:
 	WeatherSystem.register(_glass, 0.9, 0.04)
 	_black = Tex.flat(Color(0.05, 0.05, 0.06), 0.8)
 	_white = Tex.flat(Color(0.92, 0.92, 0.9), 0.5)
+	_contact_mat = StandardMaterial3D.new()
+	_contact_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_contact_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_contact_mat.albedo_texture = Tex.radial_glow()
+	_contact_mat.albedo_color = Color(0.02, 0.02, 0.03, 0.58)
+	_contact_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_contact_mesh = PlaneMesh.new()
+	_contact_mesh.size = Vector2(2.6, 5.2)
+	_contact_mesh.material = _contact_mat
+
+static func add_contact_shadow(parent: Node3D, scale_xz := Vector2.ONE) -> void:
+	_init_mats()
+	var cs := MeshInstance3D.new()
+	cs.name = "ContactShadow"
+	cs.mesh = _contact_mesh
+	cs.position = Vector3(0.0, 0.06, 0.0)
+	cs.scale = Vector3(scale_xz.x, 1.0, scale_xz.y)
+	cs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cs.visibility_range_end = 90.0
+	parent.add_child(cs)
 
 static func _box(st: SurfaceTool, size: Vector3, pos: Vector3, rx := 0.0) -> void:
 	var bm := BoxMesh.new()

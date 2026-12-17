@@ -1,0 +1,27 @@
+name: GTA PASTO CI
+
+on:
+  push:
+    branches:
+      - main
+      - agy/**
+      - antigravity-development
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-project:
+    name: Static, Resource & Pasto Geography Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run project validator
+        run: python3 tools/validate_project.py

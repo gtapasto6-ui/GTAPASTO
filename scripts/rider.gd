@@ -15,6 +15,10 @@ const SEATS := {
 }
 const MOTO_HIPS := Vector3(0.0, 1.00, 0.24)
 
+static var _scene_cache: Dictionary = {}
+static var _src_lib: AnimationLibrary = null
+static var _lib_cache: Dictionary = {}
+
 var model_path := "res://models/gilberto.glb"   # otro .glb = otro conductor (los del trafico usan peatones)
 var vehicle := "taxi_spark"
 var busy := false                  # subiendo o bajando
@@ -25,25 +29,33 @@ var _clip := ""
 var _done: Callable
 
 func _ready() -> void:
-	_body = load(model_path).instantiate()
+	if not _scene_cache.has(model_path):
+		_scene_cache[model_path] = load(model_path)
+	var ps: PackedScene = _scene_cache[model_path]
+	_body = ps.instantiate()
 	add_child(_body)
 	PedMaterials.solidify(_body)
 	_anim = _body.find_children("*", "AnimationPlayer", true, false)[0]
 	_sk = _body.find_children("*", "Skeleton3D", true, false)[0]
 	var ref_name := "idle" if _anim.has_animation("idle") else "walk"
 	var node_path := String(_anim.get_animation(ref_name).track_get_path(0)).get_slice(":", 0)
-	var src: AnimationLibrary = load(LIB)
-	var lib := AnimationLibrary.new()
-	for n in src.get_animation_list():
-		var a := FightAnims._retarget(src.get_animation(n), _sk.get_bone_name(0), node_path, _sk.get_bone_rest(0))
-		a.loop_mode = Animation.LOOP_LINEAR if n == "drive" else Animation.LOOP_NONE
-		if n == "drive":                # las piernas van aparte para que los pies no atraviesen el piso
-			for i in range(a.get_track_count() - 1, -1, -1):
-				var path := String(a.track_get_path(i))
-				if path.ends_with("Leg") or path.ends_with("Foot") or path.ends_with("ToeBase"):
-					a.remove_track(i)
-		lib.add_animation(n, a)
-	_anim.add_animation_library("car", lib)
+	var hips := _sk.get_bone_name(0)
+	var ckey := "%s|%s" % [hips, node_path]
+	if not _lib_cache.has(ckey):
+		if _src_lib == null:
+			_src_lib = load(LIB)
+		var lib := AnimationLibrary.new()
+		for n in _src_lib.get_animation_list():
+			var a := FightAnims._retarget(_src_lib.get_animation(n), hips, node_path, _sk.get_bone_rest(0))
+			a.loop_mode = Animation.LOOP_LINEAR if n == "drive" else Animation.LOOP_NONE
+			if n == "drive":                # las piernas van aparte para que los pies no atraviesen el piso
+				for i in range(a.get_track_count() - 1, -1, -1):
+					var path := String(a.track_get_path(i))
+					if path.ends_with("Leg") or path.ends_with("Foot") or path.ends_with("ToeBase"):
+						a.remove_track(i)
+			lib.add_animation(n, a)
+		_lib_cache[ckey] = lib
+	_anim.add_animation_library("car", _lib_cache[ckey])
 	visible = false
 
 func _play(clip: String) -> void:

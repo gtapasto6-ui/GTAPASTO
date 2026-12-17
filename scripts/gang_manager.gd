@@ -37,15 +37,42 @@ func setup(world: Node) -> void:
 	_color_i = _rng.randi() % COLORS.size()
 	build()
 
+var _bgrid: Dictionary = {}
+
+func _index_barrios(bpos: Array) -> void:
+	_bgrid.clear()
+	for i in bpos.size():
+		var p: Vector2 = bpos[i]
+		var ck := Vector2i(floori(p.x / 250.0), floori(p.y / 250.0))
+		if not _bgrid.has(ck):
+			_bgrid[ck] = []
+		(_bgrid[ck] as Array).append(i)
+
 func _nearest(pts: Array, p: Vector2) -> int:
-	var bi := 0
-	var bd := INF
+	if not _bgrid.is_empty():
+		var ck := Vector2i(floori(p.x / 250.0), floori(p.y / 250.0))
+		var bi := -1
+		var bd := INF
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				var cell := Vector2i(ck.x + dx, ck.y + dy)
+				if not _bgrid.has(cell):
+					continue
+				for i in _bgrid[cell]:
+					var d: float = p.distance_squared_to(pts[i])
+					if d < bd:
+						bd = d
+						bi = i
+		if bi >= 0:
+			return bi
+	var bi2 := 0
+	var bd2 := INF
 	for i in pts.size():
 		var d: float = p.distance_squared_to(pts[i])
-		if d < bd:
-			bd = d
-			bi = i
-	return bi
+		if d < bd2:
+			bd2 = d
+			bi2 = i
+	return bi2
 
 func _ok_spot(c: Vector2, bi_same: Array) -> bool:
 	for q in _taken:
@@ -81,6 +108,7 @@ func build() -> void:
 	var bpos: Array = []
 	for b in barrios:
 		bpos.append(Vector2(b["p"][0], b["p"][1]))
+	_index_barrios(bpos)
 	var lists: Array = []
 	var area_lists: Array = []
 	for i in barrios.size():
@@ -106,23 +134,35 @@ func build() -> void:
 		if Geometry2D.is_point_in_polygon(c, poly):
 			area_lists[_nearest(bpos, c)].append({"c": c, "kind": "cancha" if a["kind"] == "pitch" else "parque"})
 	var counter := 0
+	var large_map := barrios.size() > 60
+	var barrio_order: Array = []
 	for bi in barrios.size():
+		barrio_order.append(bi)
+	if OS.has_feature("android") and barrio_order.size() > 64:
+		var spawn_p := Vector2(w.car.position.x, w.car.position.z)
+		barrio_order.sort_custom(func(a: int, b: int) -> bool:
+			return bpos[a].distance_squared_to(spawn_p) < bpos[b].distance_squared_to(spawn_p)
+		)
+		barrio_order.resize(64)
+	for bi in barrio_order:
 		var nl: Array = lists[bi]
-		if nl.is_empty():                                  # barrio sin calles cerca: usa los nodos mas cercanos
+		if nl.is_empty():
+			if large_map:
+				continue                                   # en mapa de 48 km2 omitir sectores perifericos sin vias
 			var best: Array = []
 			for k in net.nodes:
 				best.append([net.pos(k).distance_squared_to(bpos[bi]), k])
 			best.sort_custom(func(a, b): return a[0] < b[0])
 			for j in mini(40, best.size()):
 				nl.append(best[j][1])
-		var want := clampi(roundi(sqrt(float(nl.size())) / 6.5), 1, 3)
+		var want := 1 if large_map else clampi(roundi(sqrt(float(nl.size())) / 6.5), 1, 3)
 		var made := 0
 		var al: Array = area_lists[bi]
 		if not al.is_empty() and _rng.randf() < 0.7:
 			var ar: Dictionary = al[_rng.randi() % al.size()]
 			var c2: Vector2 = ar["c"]
 			if _ok_spot(c2, [bi]) and _cluster_ok(c2, city):
-				_make_gang(bi, barrios[bi]["name"], c2, bpos[bi] - c2, ar["kind"], Vector2i(0, 0), nl.size(), counter)
+				_make_gang(bi, barrios[bi]["name"], c2, bpos[bi] - c2, ar["kind"], Vector2i(0, 0), nl, counter)
 				counter += 1
 				made += 1
 		var tries := 0
@@ -146,7 +186,7 @@ func build() -> void:
 			for s in [sgn, -sgn]:
 				var c3: Vector2 = p + right * off * s
 				if _ok_spot(c3, [bi]) and _cluster_ok(c3, city):
-					_make_gang(bi, barrios[bi]["name"], c3, p - c3, "esquina" if nb.size() >= 3 else "cuadra", k, nl.size(), counter)
+					_make_gang(bi, barrios[bi]["name"], c3, p - c3, "esquina" if nb.size() >= 3 else "cuadra", k, nl, counter)
 					counter += 1
 					made += 1
 					break
@@ -160,8 +200,9 @@ func _count_members() -> int:
 		n += (g as Gang).members.size()
 	return n
 
-func _make_gang(bi: int, barrio: String, c: Vector2, to_road: Vector2, kind: String, node_k: Vector2i, density: int, idx: int) -> void:
+func _make_gang(bi: int, barrio: String, c: Vector2, to_road: Vector2, kind: String, node_k: Vector2i, nl: Array, idx: int) -> void:
 	var net: RoadNet = w.net_walk
+	var density := nl.size()
 	var g := Gang.new()
 	g.rng.seed = 5000 + idx * 17
 	g.net = net
@@ -179,7 +220,8 @@ func _make_gang(bi: int, barrio: String, c: Vector2, to_road: Vector2, kind: Str
 	g.road_dir = to_road.normalized() if to_road.length() > 0.1 else Vector2(0, 1)
 	if node_k == Vector2i(0, 0):                              # cancha/parque: usa el nodo de calle mas cercano para patrullar
 		var bd := INF
-		for k in net.nodes:
+		var cand: Array = nl if not nl.is_empty() else net.nodes.keys()
+		for k in cand:
 			var d := net.pos(k).distance_squared_to(c)
 			if d < bd:
 				bd = d
@@ -259,9 +301,10 @@ func _process(delta: float) -> void:
 	var f: Vector3 = w.actor().global_position
 	var f2 := Vector2(f.x, f.z)
 	var on_foot: bool = not w.in_veh() and not w.player.dead
+	var act_r2 := ACTIVE_R * ACTIVE_R
 	for g in gangs:
 		var gg := g as Gang
-		var near := f2.distance_to(gg.center2) < ACTIVE_R
+		var near := f2.distance_squared_to(gg.center2) < act_r2
 		if near != gg.active:
 			gg.set_active(near)
 		if near:

@@ -11,7 +11,7 @@ var night := 0.0
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
 var stars: MeshInstance3D
 var stars_mat: ShaderMaterial
 var clouds: MeshInstance3D
@@ -21,18 +21,51 @@ var props: PropsBuilder
 var terrain: TerrainBuilder
 var rig: Node3D
 var _last_lights := false
+var _lut_medio: GradientTexture1D
+var _quality := 1
+
+func set_lighting_quality(lv: int) -> void:
+	_quality = clampi(lv, 0, 3)
+	if env == null:
+		return
+	if _quality >= 1:
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_exposure = 0.96
+		env.tonemap_white = 2.0
+		if _lut_medio == null:
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.28, 0.65, 1.0])
+			g.colors = PackedColorArray([
+				Color(0.03, 0.04, 0.07),   # sombras frias andinas limpias
+				Color(0.24, 0.26, 0.30),
+				Color(0.72, 0.70, 0.66),   # medios calidos naturales
+				Color(1.00, 0.98, 0.94),   # altas luces solares calidas
+			])
+			_lut_medio = GradientTexture1D.new()
+			_lut_medio.gradient = g
+			_lut_medio.width = 64
+		env.adjustment_color_correction = _lut_medio
+	else:
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 1.0
+		env.tonemap_white = 1.6
+		env.adjustment_color_correction = null
+	_update()
 
 func setup(root: Node3D, terrain_: TerrainBuilder, city_: CityBuilder, props_: PropsBuilder) -> void:
 	terrain = terrain_
 	city = city_
 	props = props_
-	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky_pasto.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
 	env.fog_enabled = true
 	env.fog_density = 0.0001
 	env.fog_sky_affect = 0.45
@@ -64,30 +97,12 @@ func setup(root: Node3D, terrain_: TerrainBuilder, city_: CityBuilder, props_: P
 	moon.light_color = Color(0.50, 0.60, 0.95)
 	moon.transform = Transform3D(Basis.looking_at(Vector3(0.4, -0.8, -0.3), Vector3.UP), Vector3.ZERO)
 	root.add_child(moon)
-	stars_mat = ShaderMaterial.new()
-	stars_mat.shader = load("res://shaders/stars.gdshader")
-	var sm := SphereMesh.new()
-	sm.radius = 24800.0
-	sm.height = 49600.0
-	sm.radial_segments = 32
-	sm.rings = 16
-	stars = MeshInstance3D.new()
-	stars.mesh = sm
-	stars.material_override = stars_mat
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(stars)
-	clouds_mat = ShaderMaterial.new()
-	clouds_mat.shader = load("res://shaders/clouds.gdshader")
-	var cm := SphereMesh.new()
-	cm.radius = 24500.0
-	cm.height = 49000.0
-	cm.radial_segments = 32
-	cm.rings = 16
-	clouds = MeshInstance3D.new()
-	clouds.mesh = cm
-	clouds.material_override = clouds_mat
-	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(clouds)
+	# Estrellas y nubes ya se renderizan dentro de sky_pasto.gdshader (3 capas Perlin/Worley);
+	# omitimos las 2 esferas gigantes redundantes para ahorrar overdraw en Vega y GLES3.
+	stars = null
+	stars_mat = null
+	clouds = null
+	clouds_mat = null
 	if props != null and props.lamp_pos.size() > 0:
 		lamps = StreetLamps.new()
 		root.add_child(lamps)
@@ -133,49 +148,61 @@ func _update() -> void:
 	var day := clampf(s * 3.0, 0.0, 1.0)
 	night = 1.0 - clampf((s + 0.05) * 6.0, 0.0, 1.0)
 	var dusk := clampf(1.0 - absf(s) * 2.4, 0.0, 1.0)
-	var top_day := Color(0.18, 0.42, 0.80)
-	var hor_day := Color(0.72, 0.80, 0.88)
-	var top := top_day.lerp(Color(0.02, 0.03, 0.09), 1.0 - day)
-	var hor := hor_day.lerp(Color(0.14, 0.18, 0.30), 1.0 - day)
-	top = top.lerp(Color(0.30, 0.34, 0.62), dusk * 0.6)
-	hor = hor.lerp(Color(0.98, 0.58, 0.32), dusk * 0.85)
-	top = top.lerp(Color(0.46, 0.50, 0.56) * (0.15 + 0.85 * day), overcast * 0.9)
-	hor = hor.lerp(Color(0.70, 0.72, 0.75) * (0.12 + 0.88 * day), overcast * 0.9)
-	sky_mat.sky_top_color = top
-	sky_mat.sky_horizon_color = hor
-	sky_mat.ground_horizon_color = hor
-	sky_mat.ground_bottom_color = top.darkened(0.3)
-	env.fog_light_color = hor
-	env.ambient_light_color = Color(0.60, 0.65, 0.74).lerp(Color(0.70, 0.73, 0.78), overcast * 0.9).lerp(Color(0.34, 0.40, 0.60), 1.0 - day)
-	env.adjustment_saturation = lerpf(1.04, 0.94, overcast)
-	env.adjustment_contrast = lerpf(1.06, 1.04, overcast)
-	env.ambient_light_energy = lerpf(0.45, 0.8, 1.0 - day) * (1.0 + 0.55 * overcast * day)
-	env.fog_density = 0.0001 + 0.0006 * overcast + fog_extra
-	sun.light_energy = day * (1.0 - 0.58 * overcast) * 0.85
-	sun.shadow_opacity = 1.0 - 0.55 * overcast
-	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.52, 0.22), dusk)
+	var top_day := Color(0.08, 0.28, 0.72)
+	var hor_day := Color(0.46, 0.66, 0.88)
+	var top := top_day.lerp(Color(0.015, 0.025, 0.08), 1.0 - day)
+	var hor := hor_day.lerp(Color(0.09, 0.13, 0.25), 1.0 - day)
+	top = top.lerp(Color(0.22, 0.24, 0.54), dusk * 0.65)
+	hor = hor.lerp(Color(0.96, 0.48, 0.22), dusk * 0.88)
+	top = top.lerp(Color(0.36, 0.42, 0.50) * (0.16 + 0.84 * day), overcast * 0.72)
+	hor = hor.lerp(Color(0.62, 0.66, 0.72) * (0.14 + 0.86 * day), overcast * 0.72)
+	var cloud_lit := Color(0.94, 0.94, 0.92).lerp(Color(0.98, 0.60, 0.34), dusk * 0.85).lerp(Color(0.07, 0.09, 0.16), night)
+	cloud_lit = cloud_lit.lerp(Color(0.62, 0.66, 0.72) * (0.20 + 0.80 * day), overcast * 0.70)
+	var cloud_sh := Color(0.40, 0.50, 0.65).lerp(Color(0.34, 0.22, 0.32), dusk * 0.75).lerp(Color(0.02, 0.03, 0.06), night)
+	cloud_sh = cloud_sh.lerp(Color(0.32, 0.36, 0.42) * (0.18 + 0.82 * day), overcast * 0.74)
+	var sun_col_now := Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.46, 0.16), dusk)
+	var rain_v := 0.0
+	var par := get_parent()
+	if par != null and "weather" in par and par.weather != null:
+		rain_v = float(par.weather.rain)
+	if sky_mat != null:
+		sky_mat.set_shader_parameter("top_color", top)
+		sky_mat.set_shader_parameter("horizon_color", hor)
+		sky_mat.set_shader_parameter("ground_color", top.darkened(0.45))
+		sky_mat.set_shader_parameter("sun_color", sun_col_now)
+		sky_mat.set_shader_parameter("cloud_lit_color", cloud_lit)
+		sky_mat.set_shader_parameter("cloud_shadow_color", cloud_sh)
+		sky_mat.set_shader_parameter("overcast", overcast)
+		sky_mat.set_shader_parameter("dusk", dusk)
+		sky_mat.set_shader_parameter("night", night)
+		sky_mat.set_shader_parameter("rain_amt", rain_v)
+	env.fog_light_color = hor.lerp(Color(0.95, 0.55, 0.30), dusk * 0.48)
+	env.ambient_light_color = Color(0.44, 0.54, 0.72).lerp(Color(0.60, 0.64, 0.70), overcast * 0.82).lerp(Color(0.18, 0.26, 0.50), 1.0 - day)
+	env.adjustment_saturation = lerpf(1.12 if _quality >= 1 else 1.05, 0.96, overcast)
+	env.adjustment_contrast = lerpf(1.08 if _quality >= 1 else 1.05, 1.04, overcast)
+	env.ambient_light_energy = lerpf(0.34 if _quality >= 1 else 0.40, 0.64, 1.0 - day) * (1.0 + 0.40 * overcast * day)
+	# Niebla andina fria en amanecer/madrugada y noche del Valle de Atriz (~2.527 m s.n.m.)
+	var cold_mist := 0.00055 if (hour < 7.5 or hour > 19.5) else 0.0
+	env.fog_density = 0.00014 + 0.00060 * overcast + fog_extra + cold_mist + (0.00020 if dusk > 0.2 else 0.0)
+	sun.light_energy = day * (1.0 - 0.48 * overcast) * (0.94 if _quality >= 1 else 0.84)
+	sun.shadow_opacity = 1.0 - 0.44 * overcast
+	sun.light_color = sun_col_now
 	sun.visible = day > 0.01
-	moon.light_energy = night * 0.5
+	moon.light_energy = night * 0.52
 	moon.visible = night > 0.01
-	if clouds_mat != null:
-		var cc := Color(1, 1, 1).lerp(Color(1.0, 0.62, 0.45), dusk * 0.8).lerp(Color(0.05, 0.06, 0.11), night)
-		cc = cc.lerp(Color(0.60, 0.62, 0.66) * (0.2 + 0.8 * day), overcast * 0.8)
-		clouds_mat.set_shader_parameter("sun_col", cc)
-		clouds_mat.set_shader_parameter("cover", lerpf(0.55, 0.92, overcast))
-		if terrain != null and terrain.horizon != null:
-			# las montanas reciben la misma luz, bruma y nubes que el cielo
-			var amb := env.ambient_light_color * env.ambient_light_energy
-			var sun_c := sun.light_color * (sun.light_energy if sun.visible else 0.0)
-			var moon_c := moon.light_color * (moon.light_energy if moon.visible else 0.0)
-			terrain.horizon.set_env(dir, sun_c, Vector3(-0.4, 0.8, 0.3).normalized(), moon_c, amb, hor, cc, clampf(overcast + fog_extra * 60.0, 0.0, 1.0), day)
-	if stars_mat != null:
-		stars_mat.set_shader_parameter("night", night)
+	if terrain != null and terrain.horizon != null:
+		var amb := env.ambient_light_color * env.ambient_light_energy
+		var sun_c := sun.light_color * (sun.light_energy if sun.visible else 0.0)
+		var moon_c := moon.light_color * (moon.light_energy if moon.visible else 0.0)
+		terrain.horizon.set_env(dir, sun_c, Vector3(-0.4, 0.8, 0.3).normalized(), moon_c, amb, hor, cloud_lit, clampf(overcast + fog_extra * 60.0, 0.0, 1.0), day)
 	if city != null:
 		for m in city.bld_mats:
 			(m as ShaderMaterial).set_shader_parameter("night", night)
 	if props != null and props.lamp_head_mat != null:
 		props.lamp_head_mat.emission_energy_multiplier = night * 3.0
 		props.pool_mat.albedo_color = Color(1.0, 0.8, 0.45, night * 0.55)
+	if get_parent() != null and "slices" in get_parent() and get_parent().slices != null:
+		get_parent().slices.set_night_factor(night)
 	if CarModel.head_mat != null:
 		CarModel.head_mat.emission_energy_multiplier = 0.3 + night * 3.0
 		CarModel.tail_mat.emission_energy_multiplier = 0.4 + night * 1.0

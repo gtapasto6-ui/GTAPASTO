@@ -1,0 +1,24 @@
+OpenGL API 4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: AMD - AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic)
+[world] listo total_ms=10957 vehiculos_glb_precargados=33 vehiculos_glb_lazy=0
+[cruise] inicio | perfil=BAJO | rain=false | dur=300s | speed=28.0 m/s | gpu=AMD Radeon Graphics (radeonsi, raven, ACO, DRM 3.64, 7.0.0-44-generic) | boot=11513 ms
+[cruise] t=15s | recent_avg=48.6 FPS | worst_frame=34.1 ms | sec=14 | chunks=34 | barrio=BOMBONA
+[cruise] t=30s | recent_avg=46.3 FPS | worst_frame=26.6 ms | sec=15 | chunks=35 | barrio=TEQUENDAMA
+[cruise] t=45s | recent_avg=44.5 FPS | worst_frame=31.4 ms | sec=14 | chunks=35 | barrio=SAN RAFAEL
+[cruise] t=60s | recent_avg=49.0 FPS | worst_frame=25.4 ms | sec=15 | chunks=35 | barrio=LA COLINA
+[cruise] t=75s | recent_avg=47.8 FPS | worst_frame=79.7 ms | sec=15 | chunks=35 | barrio=PANDIACO
+[cruise] t=90s | recent_avg=41.4 FPS | worst_frame=29.2 ms | sec=15 | chunks=35 | barrio=EL POLVORIN
+[cruise] t=105s | recent_avg=49.6 FPS | worst_frame=24.3 ms | sec=15 | chunks=35 | barrio=PANDIACO
+[cruise] t=120s | recent_avg=43.9 FPS | worst_frame=26.1 ms | sec=15 | chunks=35 | barrio=COND VALLE DE ATRIZ
+[cruise] t=135s | recent_avg=48.4 FPS | worst_frame=23.7 ms | sec=15 | chunks=35 | barrio=PALERMO
+[cruise] t=150s | recent_avg=42.2 FPS | worst_frame=29.3 ms | sec=14 | chunks=34 | barrio=LA RIVIERA
+[cruise] t=165s | recent_avg=45.0 FPS | worst_frame=34.0 ms | sec=15 | chunks=35 | barrio=Cementerio
+[cruise] t=180s | recent_avg=47.5 FPS | worst_frame=25.6 ms | sec=14 | chunks=34 | barrio=RIO BLANCO
+[cruise] t=195s | recent_avg=39.0 FPS | worst_frame=29.5 ms | sec=15 | chunks=35 | barrio=La Lomita
+[cruise] t=210s | recent_avg=43.1 FPS | worst_frame=26.3 ms | sec=15 | chunks=35 | barrio=VILLA ELENA
+[cruise] t=225s | recent_avg=39.6 FPS | worst_frame=34.3 ms | sec=14 | chunks=34 | barrio=CENTENARIO
+[cruise] t=240s | recent_avg=45.8 FPS | worst_frame=31.4 ms | sec=10 | chunks=32 | barrio=LOS OLIVOS
+[cruise] t=255s | recent_avg=42.4 FPS | worst_frame=28.2 ms | sec=12 | chunks=31 | barrio=CHILE
+[cruise] t=270s | recent_avg=41.0 FPS | worst_frame=33.2 ms | sec=12 | chunks=30 | barrio=AV IDEMA
+[cruise] t=285s | recent_avg=45.2 FPS | worst_frame=28.8 ms | sec=16 | chunks=36 | barrio=SALOMON
+[cruise] t=300s | recent_avg=48.0 FPS | worst_frame=26.0 ms | sec=15 | chunks=35 | barrio=FATIMA
+[cruise] RESULTADO BAJO (rain=false): frames=13401 | avg=44.7 FPS | 1%low=25.1 FPS | min=2.0 FPS | p50=22.24 p95=26.09 p99=29.26 max=495.94 ms | RAM=379.8 MB | VRAM=143.3 MB

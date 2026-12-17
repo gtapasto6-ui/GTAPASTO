@@ -44,8 +44,9 @@ func _initialize() -> void:
 			s.wallet.add_cash(-300000)
 			for k in 6: await process_frame
 			s.hud.lbl_help.visible = false
-		await RenderingServer.frame_post_draw
-		root.get_viewport().get_texture().get_image().save_png("%s_g%d.png" % [prefix, shot])
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			root.get_viewport().get_texture().get_image().save_png("%s_g%d.png" % [prefix, shot])
 		print("[verify] captura %d: %s (%s) activos=%d/%d" % [shot, g.gang_name, g.barrio, Pedestrian._active_gang, Pedestrian._active])
 		shot += 1
 	quit()

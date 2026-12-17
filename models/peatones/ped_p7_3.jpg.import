@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5ekowyfa6hd"
 path.s3tc="res://.godot/imported/ped_p7_3.jpg-74912928425bea96c778318a2b217c01.s3tc.ctex"
+path.etc2="res://.godot/imported/ped_p7_3.jpg-74912928425bea96c778318a2b217c01.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/peatones/ped_p7_3.jpg"
-dest_files=["res://.godot/imported/ped_p7_3.jpg-74912928425bea96c778318a2b217c01.s3tc.ctex"]
+dest_files=["res://.godot/imported/ped_p7_3.jpg-74912928425bea96c778318a2b217c01.s3tc.ctex", "res://.godot/imported/ped_p7_3.jpg-74912928425bea96c778318a2b217c01.etc2.ctex"]
 
 [params]
 

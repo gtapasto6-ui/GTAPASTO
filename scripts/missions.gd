@@ -158,6 +158,8 @@ func _set_phase_target(p: Vector2, col: Color, label: String) -> void:
 	_marker.position = Vector3(p.x, Ground.h(p.x, p.y), p.y)
 	_beam_mat.albedo_color = Color(col, 0.28)
 	w.gps.set_dest(p, label)
+	if w.sectors != null:
+		w.sectors._sync_city_streaming()
 
 # ---------------------------------------------------------------- bucle
 func _process(delta: float) -> void:
@@ -236,8 +238,13 @@ func _delivered() -> void:
 		dmg_cut = clampf((100.0 - w.car.damage.health) / 100.0, 0.0, 0.6)
 		if dmg_cut > 0.05:
 			tip = 0
+	var barrio: String = w.sectors.current_barrio if w.sectors != null else ""
+	if tip > 0 and w.reputation != null:
+		tip = int(roundf(float(tip) * w.reputation.tip_multiplier(barrio)))
 	var total := int((pay + tip) * (1.0 - dmg_cut))
 	w.wallet.add_cash(total)
+	if w.reputation != null:
+		w.reputation.record_job_completed(barrio)
 	done_count += 1
 	earned += total
 	var extra := ""

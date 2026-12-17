@@ -47,14 +47,16 @@ void fragment() {
 	float wl = clamp(wetness * (0.8 + 0.4 * big), 0.0, 1.0) * (1.0 - gl0);
 	alb *= mix(1.0, 0.72, wl);
 	ALBEDO = alb;
-	AO = mix(0.7, 1.0, smoothstep(0.0, 1.6, mod(wp.y, 3.0) + 0.001));
-	AO_LIGHT_AFFECT = 0.7;
+	AO = mix(0.64, 1.0, smoothstep(0.0, 1.6, mod(wp.y, 3.0) + 0.001)) * (0.86 + 0.14 * big);
+	AO_LIGHT_AFFECT = 0.72;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
-	NORMAL_MAP_DEPTH = 1.2;
+	NORMAL_MAP_DEPTH = 1.48;
 	float glass = t.a;
-	ROUGHNESS = mix(mix(0.92, 0.55, wl), 0.2, glass);
-	SPECULAR = mix(0.2, 0.7, glass);
+	float wall_rough = clamp(0.88 + (big - 0.5) * 0.16 - small * 0.06, 0.62, 0.96);
+	ROUGHNESS = mix(mix(wall_rough, 0.44, wl), 0.14, glass);
+	SPECULAR = mix(mix(0.22, 0.42, wl), 0.80, glass);
+	METALLIC = glass * 0.22;
 	vec3 cell = floor(vec3(wp.x / 4.0, wp.y / 3.0, wp.z / 4.0));
 	float on = step(0.55, hash13(cell));
-	EMISSION = glow_color * glass * on * night * 1.7;
+	EMISSION = glow_color * glass * on * night * 1.85;
 }
