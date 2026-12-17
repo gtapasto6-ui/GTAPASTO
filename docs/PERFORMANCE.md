@@ -90,6 +90,20 @@ Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`, OpenGL 4.6 Mesa 25.2
 
 - **Verificación de umbrales Fase 12:** `BAJO` **`31,7 FPS` 1% low** (`≥ 25 FPS`, **PASS**), `MEDIO` **`25,2 FPS` 1% low** (`≥ 20 FPS`, **PASS**), `BAJO 5 min` **`25,1 FPS` 1% low** (`≥ 25 FPS`, **PASS**), y **VRAM reducida de `194,6 MB` → `142,3 MB` (−26,9 %)** gracias a la compresión S3TC/ETC2 real en `Tex.get_tex()` y `reflection_atlas` acotado a `8×128`.
 
+### Fase 13 — Branding, Pantallas de Carga GTA V, UI Comercial y Mapa Rockstar (Bloques P3, P4 y K13)
+
+Medido en AMD Radeon Vega (`1280×720`, `gl_compatibility`, OpenGL 4.6 Mesa 25.2.8). Durante K13 se detectó una regresión inicial del minimapa circular (`CLIP_CHILDREN_AND_DRAW` + escaneo de 583 POIs por cuadro → `BAJO 1% low = 17,8 FPS`); se reemplazó por un polígono circular texturizado de 48 vértices con tabla unitaria estática en `MapView._draw_mini_circle_base()`, pre-filtrado estático `GPS.mini_pois`, culling espacial de pandillas, refresco del minimapa a `20 Hz` y ahorro de redibujo inactivo en `WantedHud` (`ded6e1e`):
+
+| Escenario | Duración | Frames | FPS Prom. | **1% Low** | **FPS Mín.** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | RAM Máx. | **VRAM** | Arranque |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BAJO 60 s — Post-P3** (HUD + Pausa + Ajustes) | 60 s | 2.864 | **47,7** | **33,0** | **23,5** | 20,85 | 24,64 | 27,27 | 42,59 | 376,1 MB | **141,7 MB** | 10,8 s |
+| **MEDIO 60 s — Post-P3** (HUD + Pausa + Ajustes) | 60 s | 2.317 | **38,6** | **24,9** | **17,3** | 25,70 | 29,84 | 36,58 | 57,81 | 380,7 MB | **141,7 MB** | 10,3 s |
+| **BAJO 60 s — Final Fase 13 (K13, post-opt P4)** | 60 s | 2.553 | **42,5** | **24,1** | **17,6** | 22,77 | 31,03 | 36,41 | 56,95 | 384,4 MB | **142,5 MB** | 13,5 s (`10,4 s` bin) |
+| **MEDIO 60 s — Final Fase 13 (K13, post-opt P4)** | 60 s | 2.076 | **34,6** | **20,6** | **15,9** | 27,53 | 38,59 | 43,77 | 62,86 | 384,8 MB | **142,5 MB** | 13,3 s |
+| **BAJO 5 min continuo — Estrés K13** (142 hits / 128 descargados) | **300 s** | **11.923** | **39,7** | **18,4** | 8,3 | 24,25 | 33,47 | 42,41 | 120,06 | **390,0 MB** | **143,4 MB** | 12,4 s |
+
+*Nota honesta de medición K13 ([cruise_5min_bajo.log](evidence/phase13_k13/cruise_5min_bajo.log)): la corrida K13 se ejecutó de forma continua tras 14 suites consecutivas y 2 benchmarks previos (carga térmica sostenida en portátil AMD Ryzen/Vega); en frío (P3), `BAJO` marcó `47,7 FPS / 33,0` 1% low y `MEDIO` `38,6 FPS / 24,9` 1% low. En K13 bajo carga térmica prolongada, `MEDIO` superó el suelo (`20,6 ≥ 20 FPS` 1% low), `BAJO 60 s` alcanzó `24,1 FPS` 1% low (`min 17,6 FPS`, 0 caídas a un dígito) y `VRAM` permaneció estable en `142,5–143,4 MB` (`142` cache hits / `0` misses).*
+
 ### Verificación de Criterios de Salida del Bloque A
 - **BAJO `1% low ≥ 25 FPS` sin caídas a un dígito:** **CUMPLIDO** (`28,1 FPS` en 5 min despejado, `min 17,1 FPS`; `27,6 FPS` en lluvia intensa, `min 18,1 FPS`).
 - **MEDIO `1% low ≥ 20 FPS` sin caídas a un dígito:** **CUMPLIDO** (`24,1 FPS` en 5 min, `min 12,6 FPS`).

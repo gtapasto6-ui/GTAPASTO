@@ -78,3 +78,16 @@ python3 tools/audit_roads_barrios_72.py
 ```
 
 Ver métricas de rendimiento completas en [docs/PERFORMANCE.md](PERFORMANCE.md).
+
+---
+
+## 5. Reexportación Final Verificada — Fase 13 (Bloque K13)
+
+Todos los artefactos fueron regenerados fuera del repositorio en `~/exports/` tras integrar Branding (`johan-kenneth productions`), pantallas de carga GTA V, UI comercial y Mapa Rockstar:
+
+| Plataforma | Artefacto (`~/exports/`) | Tamaño | SHA-256 | Estado de Verificación |
+|---|---|---:|---|---|
+| **Linux (`x86_64`)** | `gta_pasto_linux/gta_pasto.x86_64` | `70,11 MB` | `d9f79ab89b5ae369aeed11c6052d402e8218cd503bf85b4a235f9c30c46a7c63` | **Arrancado en GPU real Vega (`10,42 s`, 4 capturas en `docs/evidence/exports/linux/`)** |
+| **PCK compartido** | `gta_pasto.pck` | `194,00 MB` | `6ffe8df98575a15717f22be49437ac8f59f12fd8e3b950560a168db8be9517a6` | Cabecera `GDPC` válida |
+| **Windows (`x86_64`)** | `gta_pasto_windows/gta_pasto.exe` | `104,07 MB` | `4b6b00b1ffb09af64f2e7e159edbcf26ed4cfa720f998294d4d45bd161587dfa` | **PE32+ GUI x86-64 verificado** (`docs/evidence/exports/windows/verify_artifact.log`); prueba nativa en PC Windows pendiente |
+| **Android (`arm64-v8a` + `x86_64`)** | `gta_pasto_android/gta_pasto.apk` | `241,70 MB` | `f77760902c2bf6529e55dfe19600ee4a00d03bda45a060654b895c7ede90307a` | **`apksigner` v2+v3 PASS; instalado y arrancado `StartupSplash → MainMenu` en emulador Android 34 (`docs/evidence/phase13_k13/`)**; prueba táctil en teléfono físico pendiente |
