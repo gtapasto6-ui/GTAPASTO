@@ -21,6 +21,10 @@ var _dragged := false
 var _t := 0.0
 var _zoom_anchor_screen := Vector2.ZERO
 var _zooming := false
+static var _unit_circle := PackedVector2Array()
+var _c_pts := PackedVector2Array()
+var _c_uvs := PackedVector2Array()
+var _c_cols := PackedColorArray()
 
 func w2l(p: Vector2) -> Vector2:
 	return size * 0.5 + (p - center).rotated(rot) * zoom
@@ -49,12 +53,15 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if gps == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.10, 0.14))
-	if gps.map_tex != null:
-		var tsz := Vector2(gps.map_tex.get_size()) / gps.map_scale
-		draw_set_transform(w2l(gps.map_origin), rot, Vector2(zoom, zoom))
-		draw_texture_rect(gps.map_tex, Rect2(Vector2.ZERO, tsz), false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if is_mini:
+		_draw_mini_circle_base()
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.10, 0.14))
+		if gps.map_tex != null:
+			var tsz := Vector2(gps.map_tex.get_size()) / gps.map_scale
+			draw_set_transform(w2l(gps.map_origin), rot, Vector2(zoom, zoom))
+			draw_texture_rect(gps.map_tex, Rect2(Vector2.ZERO, tsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if not is_mini and SettingsMenu.map_grid:
 		_draw_grid()
@@ -71,6 +78,36 @@ func _draw() -> void:
 		_draw_compass()
 	else:
 		_draw_full_status_bar()
+
+func _draw_mini_circle_base() -> void:
+	var mid := size * 0.5
+	var rad := minf(size.x, size.y) * 0.5 - 1.5
+	draw_circle(mid, rad, Color(0.08, 0.10, 0.14))
+	if gps.map_tex == null:
+		return
+	var tex_sz := Vector2(gps.map_tex.get_size())
+	var world_sz := tex_sz / gps.map_scale
+	if world_sz.x <= 1.0 or world_sz.y <= 1.0:
+		return
+	const SEGS := 48
+	if _unit_circle.size() != SEGS:
+		_unit_circle.resize(SEGS)
+		for i in SEGS:
+			var ang := (float(i) / float(SEGS)) * TAU
+			_unit_circle[i] = Vector2(cos(ang), sin(ang))
+	if _c_pts.size() != SEGS:
+		_c_pts.resize(SEGS)
+		_c_uvs.resize(SEGS)
+		_c_cols.resize(SEGS)
+		for i in SEGS:
+			_c_cols[i] = Color.WHITE
+	var inv_w := Vector2(1.0 / world_sz.x, 1.0 / world_sz.y)
+	for i in SEGS:
+		var lp := mid + _unit_circle[i] * rad
+		var wp := l2w(lp)
+		_c_pts[i] = lp
+		_c_uvs[i] = (wp - gps.map_origin) * inv_w
+	draw_polygon(_c_pts, _c_cols, _c_uvs, gps.map_tex)
 
 func _on_screen(p: Vector2, m := 40.0) -> bool:
 	return p.x > -m and p.y > -m and p.x < size.x + m and p.y < size.y + m
@@ -135,18 +172,20 @@ func _draw_poi_icon(q: Vector2, pl: Dictionary, radius: float) -> void:
 	draw_string(f, q + Vector2(-tw * 0.5, fs * 0.36), g, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 func _draw_mini_pois() -> void:
-	var r_lim := size.x * 0.44
+	var r_lim := size.x * 0.42
 	var mid := size * 0.5
+	var max_world_sq := pow((r_lim / maxf(zoom, 0.2)), 2.0)
 	var drawn := 0
-	for pl in gps.pois:
-		if not bool(pl.get("major", false)) and String(pl["kind"]) not in ["hospital", "police", "terminal", "restaurant", "bank", "pharmacy"]:
+	for pl in gps.mini_pois:
+		var p: Vector2 = pl["p"]
+		if p.distance_squared_to(center) > max_world_sq:
 			continue
-		var q := w2l(pl["p"])
+		var q := w2l(p)
 		if q.distance_to(mid) > r_lim:
 			continue
-		_draw_poi_icon(q, pl, 6.0)
+		_draw_poi_icon(q, pl, 5.5)
 		drawn += 1
-		if drawn >= 14:
+		if drawn >= 10:
 			break
 
 func _draw_labels() -> void:
@@ -199,9 +238,18 @@ func _draw_gangs() -> void:
 	if gm == null:
 		return
 	var r := maxf(18.0 * zoom, 5.0)
+	var mid := size * 0.5
+	var mini_lim := minf(size.x, size.y) * 0.5 - r - 3.0
+	var max_w_sq := pow((mini_lim / maxf(zoom, 0.2)) + 25.0, 2.0)
 	for g in gm.gangs:
-		var q := w2l((g as Gang).center2)
-		if not _on_screen(q, r + 30.0):
+		var gc: Vector2 = (g as Gang).center2
+		if is_mini and gc.distance_squared_to(center) > max_w_sq:
+			continue
+		var q := w2l(gc)
+		if is_mini:
+			if q.distance_to(mid) > mini_lim:
+				continue
+		elif not _on_screen(q, r + 30.0):
 			continue
 		var c: Color = (g as Gang).color
 		draw_circle(q, r, Color(c.r, c.g, c.b, 0.16))
@@ -232,10 +280,16 @@ func _draw_route() -> void:
 	var pts := PackedVector2Array()
 	pts.append(w2l(actor_pos))
 	var last := gps.route.size()
+	var mid := size * 0.5
+	var r_lim := minf(size.x, size.y) * 0.5 - 6.0
 	if is_mini:
-		last = mini(gps.route.size(), gps.cur_i + int(200.0 / gps.STEP / maxf(zoom, 0.3)) + 40)
+		last = mini(gps.route.size(), gps.cur_i + int(160.0 / gps.STEP / maxf(zoom, 0.3)) + 30)
 	for i in range(gps.cur_i, last):
-		pts.append(w2l(gps.route[i]))
+		var qp := w2l(gps.route[i])
+		if is_mini and qp.distance_to(mid) > r_lim:
+			pts.append(mid + (qp - mid).normalized() * r_lim)
+			break
+		pts.append(qp)
 	if pts.size() < 2:
 		return
 	var wl := 4.8 if is_mini else 6.0
@@ -255,10 +309,10 @@ func _draw_route() -> void:
 		acc += seg
 		if acc >= step_px:
 			acc = 0.0
-			var mid := a.lerp(b, 0.5)
-			if _on_screen(mid, 10.0):
+			var seg_mid := a.lerp(b, 0.5)
+			if _on_screen(seg_mid, 10.0):
 				var ang := (b - a).angle()
-				draw_set_transform(mid, ang, Vector2.ONE)
+				draw_set_transform(seg_mid, ang, Vector2.ONE)
 				draw_colored_polygon(PackedVector2Array([Vector2(5, 0), Vector2(-3, -3.5), Vector2(-1, 0), Vector2(-3, 3.5)]), Color.WHITE)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

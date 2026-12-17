@@ -12,9 +12,17 @@ func setup(world: Node) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+var _idle_t := 0.0
+
 func _process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
+	if w != null and ((w.wanted != null and w.wanted.level > 0) or w.in_car):
+		queue_redraw()
+		return
+	_idle_t -= delta
+	if _idle_t <= 0.0:
+		_idle_t = 0.5
+		queue_redraw()
 
 func _star(c: Vector2, r: float, col: Color, outline: Color) -> void:
 	var pts := PackedVector2Array()

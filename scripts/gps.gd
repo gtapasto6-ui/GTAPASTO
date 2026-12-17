@@ -55,6 +55,7 @@ var map_size_m := Vector2.ZERO
 var map_scale := 1.25
 
 var pois: Array = []          # {name, kind, kind_es, cat, p, col, blurb, photo}
+var mini_pois: Array = []     # subconjunto pre-filtrado de hitos/servicios para minimapa (O(1) por frame)
 var streets: Array = []       # {n, p, ang, len}
 var custom_markers: Array = [] # {p, name, idx}
 
@@ -173,6 +174,11 @@ func _collect_labels() -> void:
 			"p": c, "col": KIND_COL.get(k, Color(0.9, 0.9, 0.9)),
 			"blurb": meta["blurb"], "photo": meta["photo"], "major": false
 		})
+	mini_pois.clear()
+	for pl in pois:
+		var kk: String = String(pl["kind"])
+		if bool(pl.get("major", false)) or kk in ["hospital", "police", "terminal", "bank"]:
+			mini_pois.append(pl)
 
 	for r in w.data["roads"]:
 		var nm := String(r["name"])

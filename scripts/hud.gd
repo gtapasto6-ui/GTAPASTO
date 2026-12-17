@@ -52,6 +52,7 @@ var _notifs: Array[Dictionary] = []
 var _prompt_alpha := 0.0
 var _mm_ring: Panel
 var _mm_zone_lbl: Label
+var _mini_redraw_t := 0.0
 
 func _label(size: int, bold: bool = false, mono: bool = false) -> Label:
 	var l := Label.new()
@@ -63,29 +64,18 @@ func _label(size: int, bold: bool = false, mono: bool = false) -> Label:
 
 func setup(world: Node) -> void:
 	w = world
-	# --- Minimapa circular estilo Rockstar (clip nativo con Panel redondeado a radio = 108)
-	var mm_clip := Panel.new()
-	mm_clip.anchor_top = 1.0
-	mm_clip.anchor_bottom = 1.0
-	mm_clip.offset_left = 22
-	mm_clip.offset_right = 238
-	mm_clip.offset_top = -256
-	mm_clip.offset_bottom = -40
-	var sb_clip := StyleBoxFlat.new()
-	sb_clip.bg_color = Color(0.06, 0.07, 0.09, 1.0)
-	sb_clip.set_corner_radius_all(108)
-	sb_clip.anti_aliasing = true
-	mm_clip.add_theme_stylebox_override("panel", sb_clip)
-	mm_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	mm_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mm_clip)
-
+	# --- Minimapa circular estilo Rockstar (recorte geometrico directo en MapView sin CLIP_CHILDREN)
 	mini = MapView.new()
 	mini.gps = w.gps
 	mini.is_mini = true
-	mini.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mini.anchor_top = 1.0
+	mini.anchor_bottom = 1.0
+	mini.offset_left = 22
+	mini.offset_right = 238
+	mini.offset_top = -256
+	mini.offset_bottom = -40
 	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mm_clip.add_child(mini)
+	add_child(mini)
 
 	_mm_ring = Panel.new()
 	_mm_ring.anchor_top = 1.0
@@ -410,7 +400,10 @@ func _process(delta: float) -> void:
 	mini.zoom = lerpf(mini.zoom, 0.25 if w.in_plane else lerpf(0.95, 0.50, clampf(spd / 25.0, 0.0, 1.0)), clampf(3.0 * delta, 0.0, 1.0))
 	mini.actor_pos = mini.center
 	mini.actor_yaw = t.rotation.y
-	mini.queue_redraw()
+	_mini_redraw_t -= delta
+	if _mini_redraw_t <= 0.0:
+		_mini_redraw_t = 0.05
+		mini.queue_redraw()
 
 	# Reloj con icono de sol/luna/lluvia (sin errores de propiedad)
 	var icon := "☀"
